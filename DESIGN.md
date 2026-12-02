@@ -498,6 +498,7 @@ Tooltips invert the theme (text-coloured fill, surface-coloured text, 12px). Men
 - **Shadows** use Tailwind's `shadow-md` / `shadow-lg` defaults, not Tattle tokens.
 - **Dark mode** follows the operating system only; there is no manual choice in the dashboard.
 - **Touch targets**: dashboard controls are 32px (24px for `xs`), under the 44px usually recommended on touch screens; no rule enlarges them on mobile.
+- **Contrast below AA** (checked 03/12/2026 on the live app): the closed-state glyph on a highlighted menu row (#8a8c8e on #e9ecef, 2.85:1); placeholders at 70% muted in the New issue dialog (3.24:1 light, 4.19:1 dark); widget placeholders at 85% opacity in light (3.86:1); the widget's default accent #2f55c9 used as text, icon or focus border in dark (2.38–2.64:1), also in the React Native SDK. Proposed fixes, not applied: #858789, 90% muted, 95% opacity, and #7791df for accent text and icons in dark (fills keep #2f55c9).
 - **Focus ring** colour is the accent at 50–60% opacity; its contrast against every surface has not been checked.
 - **Languages**: French arrives with the i18n work, not yet merged.
 - **Motion tokens**: landing reveals last 350, 450 or 500ms depending on the element; `landing-reveal` records the shortest. None of the durations are shared tokens in code.
