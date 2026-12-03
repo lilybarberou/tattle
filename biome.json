@@ -18,7 +18,6 @@
 			"**/vitest.config.ts",
 			"!**/src/routeTree.gen.ts",
 			"!**/src/styles.css",
-			"!**/landing/src/app/globals.css",
 			"!**/.taste-skill",
 			"!**/test-results",
 			"!**/playwright-report"

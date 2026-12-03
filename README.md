@@ -6,6 +6,8 @@ Self-hosted bug reports and feature requests for your web and mobile apps, built
 - **Tracker** (`apps/web`): projects, a Triage inbox, issues with status, priority, labels and assignee, duplicates suggested (by your own AI key, or by near-identical wording) and merged with their reports, the releases each issue was seen in, and regressions flagged when a fixed bug comes back.
 - **For agents**: an MCP server, signed webhooks and API tokens, so an agent can triage new reports, merge duplicates and work on fixes. Merged GitHub pull requests move their issues to Done.
 
+Website: [tattle.bylily.me](https://tattle.bylily.me), built from its own repository, [lilybarberou/tattle-website](https://github.com/lilybarberou/tattle-website). The documentation stays here.
+
 ## Self-host
 
 No source code needed: Tattle ships as a Docker image, `ghcr.io/lilybarberou/tattle`, for Intel/AMD and ARM servers. A server with 1 GB of RAM is enough.
