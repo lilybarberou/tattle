@@ -170,6 +170,7 @@ OAuth discovery follows the MCP spec: `/.well-known/oauth-protected-resource/api
 | `reply_to_reporter` | A message the reporter reads in the widget and by email (write access) |
 | `mark_duplicate` | Marks an issue as a duplicate; its reports move to the original (a done bug getting a newer report is reopened as a regression) |
 | `move_report` | Attaches one report to another issue (same regression rule) |
+| `delete_issue` | Deletes an issue for good, with its reports, screenshots and conversations: for test or junk issues only. `confirm` must be the issue's reference (`"#12"`). Write tokens, or owners and admins when signed in |
 
 Linking a fix: set the issue's pull request with `update_issue` (`pr_url`), or write `Fixes Tattle #12` in the pull request's title or description: a GitHub closing keyword (`fix`, `fixes`, `fixed`, `close`, `closes`, `closed`, `resolve`, `resolves`, `resolved`, any case, optional colon) right before the reference, e.g. `closes tattle#12`. A bare `Tattle #12` or `does not fix Tattle #12` links nothing, and a plain `#12` is left alone: on GitHub it means GitHub's own issue 12.
 
