@@ -42,10 +42,11 @@ export class DataLifecycle extends Context.Service<
 			reportId: string,
 			actor: Actor,
 		) => Effect.Effect<void, NotFound | DbError | StorageError>;
+		/** Deletes the issue and its reports; answers how many reports went. */
 		readonly deleteIssue: (
 			projectId: string,
 			number: number,
-		) => Effect.Effect<void, NotFound | DbError | StorageError>;
+		) => Effect.Effect<{ reports: number }, NotFound | DbError | StorageError>;
 		readonly findReporter: (
 			organizationId: string,
 			query: string,
@@ -159,6 +160,7 @@ export class DataLifecycle extends Context.Service<
 						await tx.delete(issue).where(eq(issue.id, row.id));
 					}),
 				);
+				return { reports: reports.length };
 			});
 
 			// A person is matched by the email or the user id the app gave the widget.
