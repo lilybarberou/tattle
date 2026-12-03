@@ -17,6 +17,8 @@ export const errors = {
 	onlyAdminsInvite: "Only owners and admins can invite people",
 	onlyAdminsRevokeToken:
 		"Only owners and admins can revoke someone else's token",
+	onlyAdminsDeleteIssue:
+		"Only owners and admins of the organization can delete an issue",
 	onlyAdminsAiSettings: "Only owners and admins can change the AI settings",
 	onlyMembersCreateTokens: "Only members can create tokens",
 	onlyPeopleHaveNotificationSettings: "Only people have notification settings",

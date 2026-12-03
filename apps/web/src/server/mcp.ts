@@ -10,6 +10,7 @@ import { buildTrail, trailLine } from "#/shared/trail";
 import { Access, actorOf, type Principal, TOKEN_PREFIX } from "./Access";
 import { Conversations } from "./Conversations";
 import { Database } from "./Database";
+import { DataLifecycle } from "./DataLifecycle";
 import { env } from "./env";
 import { InvalidInput, NotFound } from "./errors";
 import { ISSUE_STATUSES, Issues, type MessageDto } from "./Issues";
@@ -32,6 +33,9 @@ archive_issue puts an issue away without deleting anything: its status, reports 
 stay, and unarchive_issue brings it back. Archived issues are left out of list_issues and
 search_issues unless you pass include_archived; get_issue still opens them, with "archivedAt" set.
 Something new from a user (a report, a message, a duplicate merged into it) unarchives an issue by itself.
+
+delete_issue removes an issue for good, with its reports: only for test or junk issues,
+and only with confirm set to its reference (e.g. "#12"). A real duplicate goes to mark_duplicate.
 
 When you open a pull request for an issue, set its URL with update_issue (pr_url), or write
 "Fixes Tattle #12" (or "closes tattle#12": fix, fixes, fixed, close, closes, closed, resolve,
@@ -180,6 +184,35 @@ export const resolveProject = (principal: Principal, idOrSlug: string) =>
 		return yield* access.requireProject(principal, row.id);
 	});
 
+/**
+ * Deletes an issue for good, as the dashboard does: a write token, or an
+ * owner or admin of the project's organization, and `confirm` set to the
+ * issue's reference so a wrong number deletes nothing.
+ */
+export const deleteIssueAs = (
+	principal: Principal,
+	input: { project: string; number: number; confirm?: string },
+) =>
+	Effect.gen(function* () {
+		const access = yield* Access;
+		yield* access.requireWrite(principal);
+		const p = yield* resolveProject(principal, input.project);
+		if (principal.kind === "user")
+			yield* access.requireAdmin(
+				principal,
+				p.organizationId,
+				"onlyAdminsDeleteIssue",
+			);
+		const reference = `#${input.number}`;
+		if (input.confirm !== reference)
+			return yield* new InvalidInput({
+				message: `Nothing was deleted. To delete issue ${reference} for good, pass confirm: "${reference}"`,
+			});
+		const lifecycle = yield* DataLifecycle;
+		const { reports } = yield* lifecycle.deleteIssue(p.id, input.number);
+		return `Deleted issue ${reference} and its ${reports} ${reports === 1 ? "report" : "reports"}`;
+	});
+
 const buildServer = (principal: Principal) => {
 	const server = new McpServer(
 		{ name: "tattle", version: env.build.version },
@@ -202,6 +235,7 @@ const buildServer = (principal: Principal) => {
 			>;
 		}>,
 		readOnly = false,
+		destructive = false,
 	) =>
 		// The SDK's overloads cannot infer through this generic wrapper; the
 		// schema still validates input at runtime before the callback runs.
@@ -213,7 +247,14 @@ const buildServer = (principal: Principal) => {
 			) => void
 		)(
 			name,
-			{ description, inputSchema, annotations: { readOnlyHint: readOnly } },
+			{
+				description,
+				inputSchema,
+				annotations: {
+					readOnlyHint: readOnly,
+					...(destructive ? { destructiveHint: true } : {}),
+				},
+			},
 			async (input) => {
 				try {
 					return await handler(input);
@@ -641,6 +682,29 @@ const buildServer = (principal: Principal) => {
 					}),
 				),
 			),
+	);
+
+	tool(
+		"delete_issue",
+		'Delete an issue for good: the issue, its reports, their screenshots and the conversations with the reporters. It cannot be undone. Meant for test or junk issues; for a real duplicate, use mark_duplicate instead, which keeps the reports. confirm must be the issue\'s reference, e.g. "#12" for issue 12; anything else deletes nothing. Needs a write token, or an owner or admin of the organization.',
+		z.object({
+			project: projectArg,
+			number: numberArg,
+			confirm: z
+				.string()
+				.optional()
+				.describe('The issue\'s reference, e.g. "#12" to delete issue 12'),
+		}),
+		async (input) => ({
+			content: [
+				{
+					type: "text",
+					text: await run(deleteIssueAs(principal, input)),
+				},
+			],
+		}),
+		false,
+		true,
 	);
 
 	return server;

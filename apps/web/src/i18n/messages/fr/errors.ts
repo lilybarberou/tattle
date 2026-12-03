@@ -17,6 +17,8 @@ export const errors: typeof en = {
 		"Seuls les propriétaires et les admins peuvent inviter des personnes",
 	onlyAdminsRevokeToken:
 		"Seuls les propriétaires et les admins peuvent révoquer le jeton de quelqu'un d'autre",
+	onlyAdminsDeleteIssue:
+		"Seuls les propriétaires et les admins de l'organisation peuvent supprimer un ticket",
 	onlyAdminsAiSettings:
 		"Seuls les propriétaires et les admins peuvent modifier les réglages d'IA",
 	onlyMembersCreateTokens: "Seuls les membres peuvent créer des jetons",
