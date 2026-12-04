@@ -57,6 +57,27 @@
 	--series-bug: #0083a0;
 	--series-feature: #eb6834;
 
+	/*
+	 * Motion. Everyday gestures are short and plain (100 to 240ms, no bounce,
+	 * transform and opacity only); a big moment lasts 0.9 to 1.5s and never
+	 * blocks an action. The springs are the promo video's (motion/src/anim.ts):
+	 * damping, stiffness and mass, read by src/lib/motion.ts.
+	 */
+	--duration-instant: 100ms; /* a press, a menu closing */
+	--duration-quick: 150ms; /* colour, hover, a menu opening, a status */
+	--duration-panel: 180ms; /* the widget panel, a row leaving Triage */
+	--duration-sheet: 240ms; /* a bottom sheet, a toast */
+	--duration-moment: 1200ms; /* a big moment: 900 to 1500ms, never more */
+	--spring-snappy-damping: 18; /* the logo's letters */
+	--spring-snappy-stiffness: 170;
+	--spring-snappy-mass: 0.7;
+	--spring-bouncy-damping: 11; /* the logo, a Done or Sent tick */
+	--spring-bouncy-stiffness: 140;
+	--spring-bouncy-mass: 0.8;
+	--spring-soft-damping: 200; /* text that follows */
+	--spring-soft-stiffness: 120;
+	--spring-soft-mass: 1;
+
 	--radius: 6px;
 	--radius-card: 8px;
 	--radius-sheet: 16px;
@@ -114,6 +135,13 @@
 		--series-feature: #d95926;
 		color-scheme: dark;
 	}
+}
+
+/* The three curves, as Tailwind's `ease-out`, `ease-in` and `ease-std`. */
+@theme static {
+	--ease-out: cubic-bezier(0.2, 0.8, 0.3, 1); /* what comes in */
+	--ease-in: cubic-bezier(0.4, 0, 1, 1); /* what goes out */
+	--ease-std: cubic-bezier(0.4, 0, 0.2, 1); /* what changes in place */
 }
 
 @theme inline {
