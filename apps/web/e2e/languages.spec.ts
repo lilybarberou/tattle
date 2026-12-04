@@ -49,9 +49,9 @@ test("the dashboard switches to French from the user menu, then back to Auto", a
 	await test.step("it is saved on the account", async () => {
 		await dashboard.reload();
 		await expect(html).toHaveAttribute("lang", "fr");
-		await dashboard.goto(`/p/${project.id}/settings`);
+		await dashboard.goto(`/p/${project.id}/settings/general`);
 		await expect(
-			dashboard.getByRole("heading", { name: "Paramètres du projet" }),
+			dashboard.getByRole("heading", { name: "Général" }),
 		).toBeVisible();
 		const [row] = (
 			await db().query('select locale from "user" where id = $1', [owner.id])
@@ -63,7 +63,7 @@ test("the dashboard switches to French from the user menu, then back to Auto", a
 		await openLanguageMenu("Langue", "Automatique (langue du navigateur)");
 		await expect(html).toHaveAttribute("lang", "en");
 		await expect(
-			dashboard.getByRole("heading", { name: "Project settings" }),
+			dashboard.getByRole("heading", { name: "General" }),
 		).toBeVisible();
 	});
 });

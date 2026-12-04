@@ -32,46 +32,44 @@ test("a member triages but cannot touch secrets, integrations or deletions", asy
 	});
 
 	await test.step("project settings keep the admin-only parts read-only", async () => {
-		await page.goto(`/p/${project.id}/settings`);
-		const identity = page.getByRole("region", { name: "Verified identity" });
-		await expect(identity).toContainText(
+		const main = page.getByRole("main");
+		const open = (section: string) =>
+			page.goto(`/p/${project.id}/settings/${section}`);
+		await open("keys");
+		await expect(main).toContainText(
 			"Only owners and admins can see the secret or change this.",
 		);
 		await expect(
-			identity.getByRole("button", { name: "Turn on verified identity" }),
+			main.getByRole("button", { name: "Turn on verified identity" }),
 		).toHaveCount(0);
-		await expect(
-			page.getByRole("region", { name: "Discord and Slack" }),
-		).toContainText("Only owners and admins can add or remove channels.");
-		const webhooks = page.getByRole("region", { name: "Webhooks" });
-		await expect(webhooks).toContainText("Only owners and admins can");
-		await expect(
-			webhooks.getByRole("button", { name: "Add webhook" }),
-		).toHaveCount(0);
-		const github = page.getByRole("region", { name: "GitHub" });
-		await expect(github).toContainText(
-			"Only owners and admins can change this.",
+		await open("chat");
+		await expect(main).toContainText(
+			"Only owners and admins can add or remove channels.",
 		);
-		await expect(github.getByRole("checkbox")).toBeDisabled();
+		await open("webhooks");
+		await expect(main).toContainText("Only owners and admins can");
+		await expect(main.getByRole("button", { name: "Add webhook" })).toHaveCount(
+			0,
+		);
+		await open("github");
+		await expect(main).toContainText("Only owners and admins can change this.");
+		await expect(main.getByRole("checkbox")).toBeDisabled();
 		// The name, allowed sites and public page are project settings too.
-		for (const name of [
-			"General",
-			"Allowed sites",
-			"Public feature requests",
-		]) {
-			const section = page.getByRole("region", { name });
-			await expect(section).toContainText(
+		for (const section of ["general", "origins", "portal"]) {
+			await open(section);
+			await expect(main).toContainText(
 				"Only owners and admins can change this.",
 			);
-			await expect(section.getByRole("button", { name: /^Save/ })).toHaveCount(
-				0,
-			);
+			await expect(main.getByRole("button", { name: /^Save/ })).toHaveCount(0);
 		}
+		await expect(main.getByLabel("Address")).toHaveAttribute("readonly");
+		await open("origins");
+		await expect(main.getByRole("textbox")).toHaveCount(0);
+		// Deleting the project is not even listed.
 		await expect(
-			page.getByRole("region", { name: "Allowed sites" }).getByRole("textbox"),
-		).toHaveAttribute("readonly");
-		await expect(
-			page.getByRole("region", { name: "Delete this project" }),
+			page
+				.getByRole("navigation", { name: "Settings sections" })
+				.getByRole("link", { name: "Danger zone" }),
 		).toHaveCount(0);
 		await a11y(page, "project settings (member)");
 	});
@@ -126,9 +124,9 @@ test("an admin who is not the owner manages secrets and integrations", async ({
 	const admin = await seedUser("Adam");
 	await addMember(organization.id, admin.id, "admin");
 	const page = await signedInPage(admin);
-	await page.goto(`/p/${project.id}/settings`);
+	await page.goto(`/p/${project.id}/settings/keys`);
 
-	const identity = page.getByRole("region", { name: "Verified identity" });
+	const identity = page.getByRole("main");
 	await identity
 		.getByRole("button", { name: "Turn on verified identity" })
 		.click();
@@ -141,11 +139,10 @@ test("an admin who is not the owner manages secrets and integrations", async ({
 		identity.getByRole("button", { name: "Replace the secret" }),
 	).toBeVisible();
 
-	const github = page.getByRole("region", { name: "GitHub" });
+	await page.goto(`/p/${project.id}/settings/github`);
+	const github = page.getByRole("main");
 	// Saved at once: the box follows the server's answer.
-	const sync = github.getByRole("checkbox", {
-		name: "Move issues to Done when their pull request is merged",
-	});
+	const sync = github.getByRole("checkbox", { name: "Sync pull requests" });
 	await sync.click();
 	await expect(sync).toBeChecked();
 	await expect(github).toContainText(`/api/v1/github/${project.id}`);

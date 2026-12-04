@@ -66,11 +66,9 @@ test("a pull request that fixes an issue moves it to In review, then Done when m
 	await dashboard.getByRole("option", { name: /^Todo/ }).click();
 	await expect(properties.getByRole("button", { name: /Todo/ })).toBeVisible();
 
-	await dashboard.goto(`/p/${project.id}/settings`);
-	const github = dashboard.getByRole("region", { name: "GitHub" });
-	const sync = github.getByRole("checkbox", {
-		name: "Move issues to Done when their pull request is merged",
-	});
+	await dashboard.goto(`/p/${project.id}/settings/github`);
+	const github = dashboard.getByRole("main");
+	const sync = github.getByRole("checkbox", { name: "Sync pull requests" });
 	await sync.click();
 	await expect(sync).toBeChecked();
 	const secret =

@@ -131,10 +131,8 @@ test("the issue, triage and settings pages log no console error", async ({
 	});
 
 	await test.step("project settings; the browser checks the address", async () => {
-		await dashboard.goto(`/p/${project.id}/settings`);
-		const address = dashboard
-			.getByRole("region", { name: "Public feature requests" })
-			.getByLabel("Address");
+		await dashboard.goto(`/p/${project.id}/settings/portal`);
+		const address = dashboard.getByRole("main").getByLabel("Address");
 		await address.fill("-not-an-address");
 		expect(
 			await address.evaluate(

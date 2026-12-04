@@ -41,7 +41,7 @@ test("webhooks receive signed events for the triage of a report, filtered by eve
 	const { project } = workspace;
 	const everything = unique("all");
 	const commentsOnly = unique("comments");
-	const settings = dashboard.getByRole("region", { name: "Webhooks" });
+	const settings = dashboard.getByRole("main");
 	// One endpoint's card: the innermost block with its URL and its secret.
 	const card = (box: string) =>
 		settings
@@ -54,7 +54,7 @@ test("webhooks receive signed events for the triage of a report, filtered by eve
 
 	let secret = "";
 	await test.step("add an endpoint for every event, and one for comments only", async () => {
-		await dashboard.goto(`/p/${project.id}/settings`);
+		await dashboard.goto(`/p/${project.id}/settings/webhooks`);
 		await settings
 			.getByLabel("Add an endpoint")
 			.fill(`${RECEIVER_URL}/${everything}`);
@@ -69,14 +69,18 @@ test("webhooks receive signed events for the triage of a report, filtered by eve
 		await settings
 			.getByLabel("Add an endpoint")
 			.fill(`${RECEIVER_URL}/${commentsOnly}`);
-		await settings.getByRole("checkbox", { name: /^comment\.created/ }).click();
+		await settings
+			.getByRole("checkbox", { name: "Comment", exact: true })
+			.click();
 		await settings.getByRole("button", { name: "Add webhook" }).click();
-		await expect(card(commentsOnly)).toContainText("comment.created");
+		await expect(card(commentsOnly)).toContainText("Comment");
 		await a11y(dashboard, "project settings (webhooks)");
 	});
 
 	await test.step("send a test reaches the receiver", async () => {
-		await card(everything).getByRole("button", { name: "Send a test" }).click();
+		await card(everything)
+			.getByRole("button", { name: "Test", exact: true })
+			.click();
 		await expect(
 			dashboard.getByText("Ping delivered (HTTP 200)"),
 		).toBeVisible();
@@ -155,8 +159,9 @@ test("webhooks receive signed events for the triage of a report, filtered by eve
 	});
 
 	await test.step("recent deliveries are listed, and an endpoint can be deleted", async () => {
-		await dashboard.goto(`/p/${project.id}/settings`);
-		await expect(settings.getByRole("table")).toContainText("comment.created");
+		await dashboard.goto(`/p/${project.id}/settings/webhooks`);
+		// Each endpoint lists its last deliveries.
+		await expect(card(commentsOnly)).toContainText("comment.created");
 		await card(commentsOnly)
 			.getByRole("button", { name: "Delete this webhook" })
 			.click();

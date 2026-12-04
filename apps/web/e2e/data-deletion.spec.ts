@@ -139,7 +139,9 @@ test("an access then an erasure request for one person", async ({
 	await test.step("her issue, report, screenshot and device follow-up are gone", async () => {
 		await dashboard.goto(`/p/${project.id}/issues/${own.issueNumber}`);
 		await expect(
-			dashboard.getByRole("heading", { name: "This page doesn't exist" }),
+			dashboard.getByRole("heading", {
+				name: "This issue doesn't exist, or no longer does",
+			}),
 		).toBeVisible();
 		expect(existsSync(file)).toBe(false);
 		const left = await queryOne<{ count: string }>(
@@ -230,10 +232,8 @@ test("deleting a report, an issue, then the whole project", async ({
 	});
 
 	await test.step("delete the project: its widget key stops working", async () => {
-		await dashboard.goto(`/p/${project.id}/settings`);
-		const danger = dashboard.getByRole("region", {
-			name: "Delete this project",
-		});
+		await dashboard.goto(`/p/${project.id}/settings/danger`);
+		const danger = dashboard.getByRole("main");
 		const button = danger.getByRole("button", {
 			name: `Delete ${project.name}`,
 		});
