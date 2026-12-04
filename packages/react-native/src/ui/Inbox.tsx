@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import type { Strings } from "../i18n";
 import { MAX_MESSAGE_LENGTH } from "../payload";
+import { initials, STEPS, stepOf } from "../progress";
 import {
 	fetchThread,
 	markRead,
@@ -38,6 +39,13 @@ const formatDate = (iso: string, locale: Locale) => {
 	}
 };
 
+/** Each step has its color, on a dot: the words stay in the text color. */
+const STEP_COLORS: Partial<Record<ReporterStatus, string>> = {
+	planned: "#2f70bb",
+	in_progress: "#a86f0c",
+	fixed: "#1e7b4f",
+};
+
 function StatusPill({
 	t,
 	theme,
@@ -49,24 +57,70 @@ function StatusPill({
 	status: ReporterStatus;
 	type: "bug" | "feature";
 }) {
-	const active = status === "in_progress" || status === "fixed";
+	const color = STEP_COLORS[status] ?? theme.muted;
 	return (
-		<View
-			style={[
-				styles.pill,
-				{ backgroundColor: theme.subtle },
-				active && { borderColor: theme.accent },
-			]}
-		>
-			<Text
+		<View style={[styles.pill, { backgroundColor: theme.subtle }]}>
+			<View
 				style={[
-					styles.pillText,
-					theme.font("600"),
-					{ color: active ? theme.accent : theme.fg },
+					StyleSheet.absoluteFill,
+					styles.pillTint,
+					{ backgroundColor: color },
 				]}
-			>
+			/>
+			<View style={[styles.pillDot, { backgroundColor: color }]} />
+			<Text style={[styles.pillText, theme.font("600"), { color: theme.fg }]}>
 				{statusLabel(t, status, type)}
 			</Text>
+		</View>
+	);
+}
+
+/** Received, planned, in progress, fixed: where the report is, as a bar. */
+function Steps({
+	t,
+	theme,
+	status,
+	type,
+}: {
+	t: Strings;
+	theme: Theme;
+	status: ReporterStatus;
+	type: "bug" | "feature";
+}) {
+	const current = stepOf(status);
+	// Not kept: it left the steps, its pill says so.
+	if (current < 0)
+		return (
+			<View style={styles.threadHead}>
+				<StatusPill t={t} theme={theme} status={status} type={type} />
+			</View>
+		);
+	return (
+		<View
+			style={styles.steps}
+			accessible
+			accessibilityLabel={`${t.progress}: ${statusLabel(t, status, type)}`}
+		>
+			{STEPS.map((step, i) => (
+				<View key={step} style={styles.step}>
+					<View
+						style={[
+							styles.stepBar,
+							{ backgroundColor: i <= current ? theme.accent : theme.border },
+						]}
+					/>
+					<Text
+						numberOfLines={1}
+						style={[
+							styles.stepText,
+							theme.font(i === current ? "600" : "400"),
+							{ color: i === current ? theme.fg : theme.muted },
+						]}
+					>
+						{statusLabel(t, step, type)}
+					</Text>
+				</View>
+			))}
 		</View>
 	);
 }
@@ -143,6 +197,7 @@ export function ReportList({
 	reports,
 	failed,
 	onOpen,
+	onNew,
 }: {
 	t: Strings;
 	theme: Theme;
@@ -150,18 +205,39 @@ export function ReportList({
 	reports: ReportSummary[];
 	failed: boolean;
 	onOpen: (id: string) => void;
+	/** Writes a new report, from the list. */
+	onNew?: () => void;
 }) {
+	const newReport = onNew ? (
+		<Pressable
+			onPress={onNew}
+			accessibilityRole="button"
+			style={({ pressed }) => [
+				styles.newReport,
+				{ backgroundColor: theme.subtle, borderRadius: theme.buttonRadius },
+				pressed && styles.pressed,
+			]}
+		>
+			<Icon name="plus" color={theme.fg} size={18} />
+			<Text style={[styles.sendText, theme.font("600"), { color: theme.fg }]}>
+				{t.newReport}
+			</Text>
+		</Pressable>
+	) : null;
 	if (reports.length === 0)
 		return (
-			<Text
-				style={[
-					styles.empty,
-					theme.font("400"),
-					{ color: failed ? theme.danger : theme.muted },
-				]}
-			>
-				{failed ? t.loadFailed : t.noReports}
-			</Text>
+			<View style={styles.list}>
+				<Text
+					style={[
+						styles.empty,
+						theme.font("400"),
+						{ color: failed ? theme.danger : theme.muted },
+					]}
+				>
+					{failed ? t.loadFailed : t.noReports}
+				</Text>
+				{newReport}
+			</View>
 		);
 	return (
 		<View style={styles.list}>
@@ -173,7 +249,10 @@ export function ReportList({
 					accessibilityHint={report.unread > 0 ? t.unreadReplies : undefined}
 					style={({ pressed }) => [
 						styles.item,
-						{ borderColor: theme.border, borderRadius: theme.radius },
+						{
+							borderColor: report.unread > 0 ? theme.accent : theme.border,
+							borderRadius: theme.radius,
+						},
 						pressed && { backgroundColor: theme.subtle },
 					]}
 				>
@@ -184,15 +263,20 @@ export function ReportList({
 						>
 							{report.title}
 						</Text>
+						{/* A reply waiting is said in words, not with a dot. */}
 						<Text
 							style={[
 								styles.itemMeta,
-								theme.font("400"),
-								{ color: theme.muted },
+								theme.font(report.unread > 0 ? "600" : "400"),
+								{ color: report.unread > 0 ? theme.accent : theme.muted },
 							]}
 						>
-							{report.type === "bug" ? t.typeBug : t.typeFeature} ·{" "}
-							{formatDate(report.updatedAt, locale)}
+							{report.unread > 0
+								? t.unreadReplies
+								: report.type === "bug"
+									? t.typeBug
+									: t.typeFeature}{" "}
+							· {formatDate(report.updatedAt, locale)}
 						</Text>
 					</View>
 					<View style={styles.itemSide}>
@@ -202,12 +286,10 @@ export function ReportList({
 							status={report.status}
 							type={report.type}
 						/>
-						{report.unread > 0 && (
-							<View style={[styles.dot, { backgroundColor: theme.accent }]} />
-						)}
 					</View>
 				</Pressable>
 			))}
+			{newReport}
 		</View>
 	);
 }
@@ -333,72 +415,127 @@ export function ThreadScreen({
 
 	return (
 		<View style={styles.thread}>
-			<View style={styles.threadHead}>
-				<Text
-					style={[styles.threadTitle, theme.font("600"), { color: theme.fg }]}
-				>
-					{thread.title}
-				</Text>
-				<StatusPill
-					t={t}
-					theme={theme}
-					status={thread.status}
-					type={thread.type}
-				/>
-			</View>
-			{bubbles.map((b) => (
-				<View
-					key={b.id}
-					style={[
-						styles.bubble,
-						{
-							borderRadius: theme.radius,
-							backgroundColor: theme.subtle,
-							alignSelf: b.mine ? "flex-end" : "flex-start",
-						},
-						b.mine && { borderWidth: 1, borderColor: theme.accent },
-					]}
-				>
-					<Text
+			<Steps t={t} theme={theme} status={thread.status} type={thread.type} />
+			{/* Mine on the right, tinted; the team's on the left, with a face. */}
+			{bubbles.map((b) => {
+				const r = theme.radius + 3;
+				const bubble = (
+					<View
+						key="bubble"
 						style={[
-							styles.bubbleMeta,
-							theme.font("400"),
-							{ color: theme.muted },
+							styles.bubble,
+							{
+								backgroundColor: b.mine ? theme.bg : theme.subtle,
+								borderTopLeftRadius: r,
+								borderTopRightRadius: r,
+								borderBottomLeftRadius: b.mine ? r : 4,
+								borderBottomRightRadius: b.mine ? 4 : r,
+							},
 						]}
 					>
-						{b.name} · {formatDate(b.at, locale)}
-					</Text>
-					<Text
-						style={[styles.bubbleText, theme.font("400"), { color: theme.fg }]}
-					>
-						{b.body}
-					</Text>
-				</View>
-			))}
-			<TextInput
-				testID="tattle-reply"
-				value={body}
-				onChangeText={(value) => {
-					setBody(value);
-					if (error) setError(null);
-				}}
-				placeholder={t.replyPlaceholder}
-				placeholderTextColor={theme.muted}
-				accessibilityLabel={t.replyLabel}
-				multiline
-				maxLength={MAX_MESSAGE_LENGTH}
-				textAlignVertical="top"
+						{b.mine && (
+							<View
+								style={[
+									StyleSheet.absoluteFill,
+									styles.mineTint,
+									{ backgroundColor: theme.accent },
+								]}
+							/>
+						)}
+						<Text
+							style={[
+								styles.bubbleMeta,
+								theme.font("400"),
+								{ color: b.mine ? theme.fg : theme.muted },
+								b.mine && styles.mineMeta,
+							]}
+						>
+							{b.name} · {formatDate(b.at, locale)}
+						</Text>
+						<Text
+							style={[
+								styles.bubbleText,
+								theme.font("400"),
+								{ color: theme.fg },
+							]}
+						>
+							{b.body}
+						</Text>
+					</View>
+				);
+				return b.mine ? (
+					<View key={b.id} style={styles.mine}>
+						{bubble}
+					</View>
+				) : (
+					<View key={b.id} style={styles.theirs}>
+						<View
+							style={[styles.avatar, { backgroundColor: theme.fg }]}
+							accessibilityElementsHidden
+							importantForAccessibility="no-hide-descendants"
+						>
+							<Text
+								style={[
+									styles.avatarText,
+									theme.font("600"),
+									{ color: theme.bg },
+								]}
+							>
+								{initials(b.name)}
+							</Text>
+						</View>
+						{bubble}
+					</View>
+				);
+			})}
+			<View
 				style={[
-					styles.input,
-					theme.font("400"),
+					styles.replyRow,
 					{
 						borderRadius: theme.radius,
-						color: theme.fg,
 						borderColor: theme.border,
 						backgroundColor: theme.bg,
 					},
 				]}
-			/>
+			>
+				<TextInput
+					testID="tattle-reply"
+					value={body}
+					onChangeText={(value) => {
+						setBody(value);
+						if (error) setError(null);
+					}}
+					placeholder={t.replyPlaceholder}
+					placeholderTextColor={theme.muted}
+					accessibilityLabel={t.replyLabel}
+					multiline
+					maxLength={MAX_MESSAGE_LENGTH}
+					textAlignVertical="top"
+					style={[styles.input, theme.font("400"), { color: theme.fg }]}
+				/>
+				<Pressable
+					testID="tattle-reply-send"
+					onPress={send}
+					disabled={sending}
+					accessibilityRole="button"
+					accessibilityLabel={sending ? t.sending : t.send}
+					accessibilityState={{ busy: sending }}
+					style={({ pressed }) => [
+						styles.send,
+						{
+							backgroundColor: theme.accent,
+							borderRadius: offset(theme.buttonRadius, -2),
+						},
+						(pressed || sending) && styles.pressed,
+					]}
+				>
+					{sending ? (
+						<ActivityIndicator size="small" color={theme.accentFg} />
+					) : (
+						<Icon name="send" color={theme.accentFg} size={18} />
+					)}
+				</Pressable>
+			</View>
 			{error && (
 				<Text
 					style={[
@@ -415,29 +552,6 @@ export function ThreadScreen({
 					{error}
 				</Text>
 			)}
-			<Pressable
-				testID="tattle-reply-send"
-				onPress={send}
-				disabled={sending}
-				accessibilityRole="button"
-				accessibilityState={{ busy: sending }}
-				style={({ pressed }) => [
-					styles.send,
-					{ backgroundColor: theme.accent, borderRadius: theme.buttonRadius },
-					(pressed || sending) && styles.pressed,
-				]}
-			>
-				{sending && <ActivityIndicator size="small" color={theme.accentFg} />}
-				<Text
-					style={[
-						styles.sendText,
-						theme.font("600"),
-						{ color: theme.accentFg },
-					]}
-				>
-					{sending ? t.sending : t.send}
-				</Text>
-			</Pressable>
 		</View>
 	);
 }
@@ -474,13 +588,28 @@ const styles = StyleSheet.create({
 	itemTitle: { fontSize: 15 },
 	itemMeta: { fontSize: 12.5 },
 	itemSide: { alignItems: "flex-end", gap: 6 },
-	dot: { width: 9, height: 9, borderRadius: 5 },
 	pill: {
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 5,
 		paddingHorizontal: 9,
 		paddingVertical: 3,
 		borderRadius: 999,
-		borderWidth: 1,
-		borderColor: "transparent",
+		overflow: "hidden",
+	},
+	pillTint: { opacity: 0.12 },
+	pillDot: { width: 7, height: 7, borderRadius: 4 },
+	steps: { flexDirection: "row", gap: 4 },
+	step: { flex: 1, gap: 5 },
+	stepBar: { height: 4, borderRadius: 2 },
+	stepText: { fontSize: 12 },
+	newReport: {
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: 8,
+		minHeight: 48,
+		marginTop: 4,
 	},
 	pillText: { fontSize: 12 },
 	empty: { fontSize: 14, textAlign: "center", paddingVertical: 20 },
@@ -493,17 +622,47 @@ const styles = StyleSheet.create({
 		gap: 10,
 	},
 	threadTitle: { flex: 1, fontSize: 16 },
-	bubble: { maxWidth: "88%", paddingHorizontal: 12, paddingVertical: 8 },
+	mine: { alignSelf: "flex-end", maxWidth: "84%" },
+	theirs: {
+		flexDirection: "row",
+		alignItems: "flex-end",
+		gap: 8,
+		maxWidth: "92%",
+	},
+	avatar: {
+		width: 28,
+		height: 28,
+		borderRadius: 14,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	avatarText: { fontSize: 11 },
+	bubble: {
+		flexShrink: 1,
+		paddingHorizontal: 12,
+		paddingVertical: 9,
+		overflow: "hidden",
+	},
+	mineTint: { opacity: 0.12 },
+	mineMeta: { opacity: 0.75 },
 	bubbleMeta: { fontSize: 12, marginBottom: 2 },
 	bubbleText: { fontSize: 15 },
-	input: {
+	replyRow: {
+		flexDirection: "row",
+		alignItems: "flex-end",
+		gap: 8,
 		borderWidth: 1,
-		paddingHorizontal: 13,
-		paddingVertical: 11,
-		fontSize: 16,
-		minHeight: 80,
-		maxHeight: 160,
+		padding: 5,
+		paddingLeft: 0,
 		marginTop: 4,
+	},
+	input: {
+		flex: 1,
+		paddingHorizontal: 12,
+		paddingVertical: 10,
+		fontSize: 16,
+		minHeight: 42,
+		maxHeight: 140,
 	},
 	error: {
 		fontSize: 14,
@@ -512,11 +671,10 @@ const styles = StyleSheet.create({
 		overflow: "hidden",
 	},
 	send: {
-		flexDirection: "row",
+		width: 44,
+		height: 42,
 		alignItems: "center",
 		justifyContent: "center",
-		gap: 8,
-		minHeight: 46,
 	},
 	sendText: { fontSize: 16 },
 	pressed: { opacity: 0.75 },

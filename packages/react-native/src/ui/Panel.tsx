@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	ActivityIndicator,
 	Animated,
 	Image,
 	KeyboardAvoidingView,
 	Modal,
+	PanResponder,
 	Platform,
 	Pressable,
 	ScrollView,
@@ -15,7 +16,7 @@ import {
 	View,
 } from "react-native";
 import { applyBeforeSend, ReportDropped } from "../collection";
-import type { Strings } from "../i18n";
+import { fill, type Strings } from "../i18n";
 import {
 	buildPayload,
 	IngestError,
@@ -26,13 +27,18 @@ import { type ReportSummary, reporterKey } from "../reporter";
 import { state } from "../state";
 import type { AppInfo, BeforeSend, Locale, TattleType } from "../types";
 import { type Annotation, Annotator } from "./Annotator";
+import { haptic } from "./haptics";
 import { ReportList, ReportsEntry, ThreadScreen } from "./Inbox";
 import { Icon } from "./icons";
 import { useInsets } from "./insets";
-import { useSheetMotion } from "./motion";
+import { useReduceMotion, useSheetMotion } from "./motion";
+import { SuccessMoment } from "./Success";
 import { offset, type Theme } from "./theme";
 
-const SUCCESS_CLOSE_MS = 2500;
+/** How long the "sent" sheet stays before it closes on its own. */
+const SUCCESS_CLOSE_MS = 6000;
+/** Dragged this far down (or flung), the sheet closes. */
+const DISMISS_DISTANCE = 120;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface Shot {
@@ -105,11 +111,46 @@ export function Panel({
 	const [message, setMessage] = useState("");
 	const [email, setEmail] = useState("");
 	const [error, setError] = useState<string | null>(null);
+	/** The send failed for want of a network: the message is kept, say so. */
+	const [offline, setOffline] = useState(false);
+	/** A send failed: the button says it will try again. */
+	const [retrying, setRetrying] = useState(false);
+	/** Where the team will also answer, shown once the report is sent. */
+	const [sentTo, setSentTo] = useState("");
 	const [sending, setSending] = useState(false);
+	const reduceMotion = useReduceMotion();
 	const lastCapture = useRef<string | null>(null);
 	const openId = useRef(0);
 	const [sheetHeight, setSheetHeight] = useState(window.height);
 	const motion = useSheetMotion(visible, theme.animation, sheetHeight);
+
+	// The sheet follows the finger down from its handle and header, and
+	// closes past a threshold; otherwise it springs back.
+	const drag = useRef(new Animated.Value(0)).current;
+	const onCloseRef = useRef(onClose);
+	onCloseRef.current = onClose;
+	const dismiss = useMemo(
+		() =>
+			PanResponder.create({
+				onMoveShouldSetPanResponder: (_e, g) =>
+					g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+				onPanResponderMove: (_e, g) => drag.setValue(Math.max(0, g.dy)),
+				onPanResponderRelease: (_e, g) => {
+					if (g.dy > DISMISS_DISTANCE || g.vy > 1.2) onCloseRef.current();
+					else
+						Animated.spring(drag, {
+							toValue: 0,
+							friction: 8,
+							useNativeDriver: true,
+						}).start();
+				},
+				onPanResponderTerminate: () => drag.setValue(0),
+			}),
+		[drag],
+	);
+	useEffect(() => {
+		if (visible) drag.setValue(0);
+	}, [visible, drag]);
 
 	const capture = async (id: number) => {
 		setCapturing(true);
@@ -136,6 +177,7 @@ export function Panel({
 		setView(initialView);
 		setThreadId(null);
 		setError(null);
+		setOffline(false);
 		setShot(null);
 		lastCapture.current = null;
 		void capture(id);
@@ -148,6 +190,11 @@ export function Panel({
 		return () => clearTimeout(timer);
 	}, [view, onClose]);
 
+	const clearError = () => {
+		setError(null);
+		setOffline(false);
+	};
+
 	const userEmail =
 		typeof state.user?.email === "string" && state.user.email.trim() !== "";
 
@@ -158,7 +205,7 @@ export function Panel({
 		const typed = email.trim();
 		if (!userEmail && typed && !EMAIL_RE.test(typed))
 			return setError(t.invalidEmail);
-		setError(null);
+		clearError();
 		setSending(true);
 		try {
 			const payload = buildPayload({
@@ -178,16 +225,22 @@ export function Panel({
 				config.apiUrl,
 				await applyBeforeSend(payload, config.beforeSend),
 			);
+			setSentTo(userEmail ? String(state.user?.email ?? "").trim() : typed);
 			setMessage("");
 			setEmail("");
 			setShot(null);
+			setRetrying(false);
 			setView("success");
+			haptic("success");
 			// "My reports" appears with this first report.
 			void inbox.refresh();
 		} catch (err) {
+			setRetrying(true);
+			const isOffline = err instanceof IngestError && err.status === 0;
+			setOffline(isOffline);
 			setError(
-				err instanceof IngestError && err.status === 0
-					? t.networkError
+				isOffline
+					? t.offlineBody
 					: err instanceof ReportDropped
 						? t.genericError
 						: (err instanceof Error && err.message) || t.genericError,
@@ -209,6 +262,10 @@ export function Panel({
 	};
 
 	const inboxView = view === "list" || view === "thread";
+	const threadTitle =
+		view === "thread"
+			? inbox.reports.find((r) => r.id === threadId)?.title
+			: undefined;
 
 	const shotSize =
 		screenSize.width > 0
@@ -264,6 +321,12 @@ export function Panel({
 						onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}
 						style={[
 							motion.sheetStyle,
+							{
+								transform: [
+									...(motion.sheetStyle.transform ?? []),
+									{ translateY: drag },
+								],
+							},
 							styles.sheet,
 							{
 								backgroundColor: theme.bg,
@@ -274,68 +337,70 @@ export function Panel({
 						]}
 						accessibilityViewIsModal
 					>
-						<View style={[styles.grabber, { backgroundColor: theme.border }]} />
-						<View style={styles.header}>
-							<View style={styles.headerStart}>
-								{inboxView && (
-									<Pressable
-										onPress={back}
-										hitSlop={8}
-										accessibilityRole="button"
-										accessibilityLabel={t.back}
-										style={[
-											styles.iconButton,
-											styles.backButton,
-											{ borderRadius: offset(theme.buttonRadius, -2) },
-										]}
+						<View {...dismiss.panHandlers}>
+							<View
+								style={[styles.grabber, { backgroundColor: theme.border }]}
+							/>
+							<View style={styles.header}>
+								<View style={styles.headerStart}>
+									{inboxView && (
+										<Pressable
+											onPress={back}
+											hitSlop={8}
+											accessibilityRole="button"
+											accessibilityLabel={t.back}
+											style={[
+												styles.iconButton,
+												styles.backButton,
+												{ borderRadius: offset(theme.buttonRadius, -2) },
+											]}
+										>
+											<Icon name="back" color={theme.fg} />
+										</Pressable>
+									)}
+									<Text
+										style={[styles.title, theme.title, { color: theme.fg }]}
+										accessibilityRole="header"
 									>
-										<Icon name="back" color={theme.fg} />
-									</Pressable>
-								)}
-								<Text
-									style={[styles.title, theme.title, { color: theme.fg }]}
-									accessibilityRole="header"
+										{threadTitle ||
+											(inboxView
+												? t.myReports
+												: view === "success"
+													? ""
+													: t.title)}
+									</Text>
+								</View>
+								<Pressable
+									onPress={onClose}
+									hitSlop={8}
+									accessibilityRole="button"
+									accessibilityLabel={t.close}
+									style={[
+										styles.iconButton,
+										{ borderRadius: offset(theme.buttonRadius, -2) },
+									]}
 								>
-									{inboxView ? t.myReports : t.title}
-								</Text>
+									<Icon name="close" color={theme.muted} />
+								</Pressable>
 							</View>
-							<Pressable
-								onPress={onClose}
-								hitSlop={8}
-								accessibilityRole="button"
-								accessibilityLabel={t.close}
-								style={[
-									styles.iconButton,
-									{ borderRadius: offset(theme.buttonRadius, -2) },
-								]}
-							>
-								<Icon name="close" color={theme.muted} />
-							</Pressable>
 						</View>
 
 						{view === "success" ? (
-							<View style={styles.success}>
-								<View style={styles.successIcon}>
-									<View
-										style={[
-											StyleSheet.absoluteFill,
-											styles.successTint,
-											{ backgroundColor: theme.accent },
-										]}
-									/>
-									<Icon name="check" color={theme.accent} size={26} />
-								</View>
-								<Text
-									style={[
-										styles.successText,
-										theme.font("600"),
-										{ color: theme.fg },
-									]}
-									accessibilityLiveRegion="polite"
-								>
-									{t.success}
-								</Text>
-							</View>
+							<SuccessMoment
+								t={t}
+								theme={theme}
+								next={
+									sentTo
+										? fill(t.successReplyEmail, { email: sentTo })
+										: t.successReply
+								}
+								animate={!reduceMotion}
+								onClose={onClose}
+								onReports={() => {
+									setView("list");
+									void inbox.refresh();
+								}}
+							/>
 						) : inboxView ? (
 							<ScrollView
 								style={styles.scroll}
@@ -368,6 +433,7 @@ export function Panel({
 											setThreadId(id);
 											setView("thread");
 										}}
+										onNew={() => setView("form")}
 									/>
 								)}
 							</ScrollView>
@@ -435,6 +501,47 @@ export function Panel({
 									})}
 								</View>
 
+								<View style={styles.field}>
+									<Text
+										style={[
+											styles.label,
+											theme.font("600"),
+											{ color: theme.fg },
+										]}
+									>
+										{type === "bug" ? t.messageLabelBug : t.messageLabelFeature}
+									</Text>
+									<TextInput
+										testID="tattle-message"
+										value={message}
+										onChangeText={(value) => {
+											setMessage(value);
+											if (error) clearError();
+										}}
+										placeholder={
+											type === "bug" ? t.placeholderBug : t.placeholderFeature
+										}
+										placeholderTextColor={theme.muted}
+										multiline
+										maxLength={MAX_MESSAGE_LENGTH}
+										textAlignVertical="top"
+										accessibilityLabel={
+											type === "bug" ? t.messageLabelBug : t.messageLabelFeature
+										}
+										style={[
+											styles.input,
+											styles.textarea,
+											theme.font("400"),
+											{
+												borderRadius: theme.radius,
+												color: theme.fg,
+												borderColor: theme.border,
+												backgroundColor: theme.bg,
+											},
+										]}
+									/>
+								</View>
+
 								{type === "bug" &&
 									(shot ? (
 										<View
@@ -465,19 +572,31 @@ export function Panel({
 												/>
 											</Pressable>
 											<View style={styles.shotActions}>
-												<SmallButton
-													icon="edit"
-													label={t.editShot}
-													theme={theme}
-													onPress={() => setView("editor")}
-												/>
-												<SmallButton
-													icon="trash"
-													label={t.removeShot}
-													theme={theme}
-													danger
-													onPress={() => setShot(null)}
-												/>
+												<Text
+													style={[
+														styles.shotLabel,
+														theme.font("400"),
+														{ color: theme.muted },
+													]}
+												>
+													{t.shotLabel}
+												</Text>
+												<View style={styles.shotButtons}>
+													<SmallButton
+														icon="edit"
+														label={t.editShot}
+														theme={theme}
+														onPress={() => setView("editor")}
+													/>
+													<SmallButton
+														icon="trash"
+														label={t.removeShot}
+														iconOnly
+														theme={theme}
+														danger
+														onPress={() => setShot(null)}
+													/>
+												</View>
 											</View>
 										</View>
 									) : (
@@ -529,47 +648,6 @@ export function Panel({
 										</View>
 									))}
 
-								<View style={styles.field}>
-									<Text
-										style={[
-											styles.label,
-											theme.font("600"),
-											{ color: theme.fg },
-										]}
-									>
-										{type === "bug" ? t.messageLabelBug : t.messageLabelFeature}
-									</Text>
-									<TextInput
-										testID="tattle-message"
-										value={message}
-										onChangeText={(value) => {
-											setMessage(value);
-											if (error) setError(null);
-										}}
-										placeholder={
-											type === "bug" ? t.placeholderBug : t.placeholderFeature
-										}
-										placeholderTextColor={theme.muted}
-										multiline
-										maxLength={MAX_MESSAGE_LENGTH}
-										textAlignVertical="top"
-										accessibilityLabel={
-											type === "bug" ? t.messageLabelBug : t.messageLabelFeature
-										}
-										style={[
-											styles.input,
-											styles.textarea,
-											theme.font("400"),
-											{
-												borderRadius: theme.radius,
-												color: theme.fg,
-												borderColor: theme.border,
-												backgroundColor: theme.bg,
-											},
-										]}
-									/>
-								</View>
-
 								{!userEmail && (
 									<View style={styles.field}>
 										<Text
@@ -580,6 +658,13 @@ export function Panel({
 											]}
 										>
 											{t.emailLabel}
+											{t.emailHint ? (
+												<Text
+													style={[theme.font("400"), { color: theme.muted }]}
+												>
+													{` ${t.emailHint}`}
+												</Text>
+											) : null}
 										</Text>
 										<TextInput
 											testID="tattle-email"
@@ -607,22 +692,58 @@ export function Panel({
 									</View>
 								)}
 
-								{error && (
-									<Text
-										style={[
-											styles.error,
-											theme.font("400"),
-											{
-												color: theme.danger,
-												backgroundColor: theme.dangerBg,
-												borderRadius: offset(theme.radius, -1),
-											},
-										]}
-										accessibilityLiveRegion="assertive"
-									>
-										{error}
-									</Text>
-								)}
+								{error &&
+									(offline ? (
+										// Offline: the fear is losing the message, so say it is kept.
+										<View
+											style={[
+												styles.offline,
+												{
+													backgroundColor: theme.dangerBg,
+													borderRadius: offset(theme.radius, -1),
+												},
+											]}
+											accessible
+											accessibilityLiveRegion="assertive"
+										>
+											<Icon name="offline" color={theme.danger} size={18} />
+											<View style={styles.offlineText}>
+												<Text
+													style={[
+														styles.offlineTitle,
+														theme.font("600"),
+														{ color: theme.danger },
+													]}
+												>
+													{t.offlineTitle}
+												</Text>
+												<Text
+													style={[
+														styles.offlineBody,
+														theme.font("400"),
+														{ color: theme.fg },
+													]}
+												>
+													{error}
+												</Text>
+											</View>
+										</View>
+									) : (
+										<Text
+											style={[
+												styles.error,
+												theme.font("400"),
+												{
+													color: theme.danger,
+													backgroundColor: theme.dangerBg,
+													borderRadius: offset(theme.radius, -1),
+												},
+											]}
+											accessibilityLiveRegion="assertive"
+										>
+											{error}
+										</Text>
+									))}
 
 								<Pressable
 									testID="tattle-send"
@@ -657,8 +778,14 @@ export function Panel({
 											},
 										]}
 									>
-										{sending && (
+										{sending ? (
 											<ActivityIndicator size="small" color={theme.accentFg} />
+										) : (
+											<Icon
+												name={retrying ? "refresh" : "send"}
+												color={theme.accentFg}
+												size={18}
+											/>
 										)}
 										<Text
 											style={[
@@ -667,10 +794,19 @@ export function Panel({
 												{ color: theme.accentFg },
 											]}
 										>
-											{sending ? t.sending : t.send}
+											{sending ? t.sending : retrying ? t.retry : t.send}
 										</Text>
 									</View>
 								</Pressable>
+								<Text
+									style={[
+										styles.attached,
+										theme.font("400"),
+										{ color: theme.muted },
+									]}
+								>
+									{t.attached}
+								</Text>
 							</ScrollView>
 						)}
 					</Animated.View>
@@ -683,12 +819,15 @@ export function Panel({
 function SmallButton({
 	icon,
 	label,
+	iconOnly,
 	theme,
 	danger,
 	onPress,
 }: {
 	icon: "edit" | "trash";
 	label: string;
+	/** The label only for screen readers. */
+	iconOnly?: boolean;
 	theme: Theme;
 	danger?: boolean;
 	onPress: () => void;
@@ -698,8 +837,10 @@ function SmallButton({
 		<Pressable
 			onPress={onPress}
 			accessibilityRole="button"
+			accessibilityLabel={label}
 			style={({ pressed }) => [
 				styles.smallButton,
+				iconOnly && styles.smallIconButton,
 				{
 					backgroundColor: theme.subtle,
 					borderRadius: offset(theme.buttonRadius, -2),
@@ -708,9 +849,11 @@ function SmallButton({
 			]}
 		>
 			<Icon name={icon} color={color} size={16} />
-			<Text style={[styles.smallButtonText, theme.font("500"), { color }]}>
-				{label}
-			</Text>
+			{!iconOnly && (
+				<Text style={[styles.smallButtonText, theme.font("500"), { color }]}>
+					{label}
+				</Text>
+			)}
 		</Pressable>
 	);
 }
@@ -797,13 +940,30 @@ const styles = StyleSheet.create({
 	},
 	thumb: { width: 64, height: 96, borderWidth: 1 },
 	shotActions: { flex: 1, gap: 8, alignItems: "flex-start" },
+	shotLabel: { fontSize: 13 },
+	shotButtons: { flexDirection: "row", gap: 8 },
 	smallButton: {
 		flexDirection: "row",
 		alignItems: "center",
 		gap: 6,
-		minHeight: 34,
+		minHeight: 44,
 		paddingHorizontal: 12,
 	},
+	smallIconButton: {
+		width: 44,
+		paddingHorizontal: 0,
+		justifyContent: "center",
+	},
+	offline: {
+		flexDirection: "row",
+		alignItems: "flex-start",
+		gap: 10,
+		padding: 12,
+	},
+	offlineText: { flex: 1, gap: 2 },
+	offlineTitle: { fontSize: 14 },
+	offlineBody: { fontSize: 14 },
+	attached: { fontSize: 12.5, textAlign: "center", marginTop: -6 },
 	smallButtonText: { fontSize: 14 },
 	input: {
 		borderWidth: 1,
@@ -824,23 +984,8 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 		gap: 8,
-		minHeight: 48,
+		minHeight: 52,
 	},
 	submitText: { fontSize: 16 },
 	pressed: { opacity: 0.75 },
-	success: {
-		alignItems: "center",
-		gap: 14,
-		paddingTop: 28,
-		paddingBottom: 36,
-	},
-	successIcon: {
-		width: 56,
-		height: 56,
-		borderRadius: 28,
-		alignItems: "center",
-		justifyContent: "center",
-	},
-	successTint: { borderRadius: 28, opacity: 0.14 },
-	successText: { fontSize: 16 },
 });

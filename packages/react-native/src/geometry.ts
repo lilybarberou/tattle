@@ -1,7 +1,7 @@
 export type Tool = "rect" | "ellipse" | "arrow" | "pen" | "blur";
 
 /** Coordinates are in points of the annotation canvas. */
-export type Shape =
+export type Shape = (
 	| {
 			tool: "rect" | "ellipse" | "arrow" | "blur";
 			x1: number;
@@ -9,7 +9,11 @@ export type Shape =
 			x2: number;
 			y2: number;
 	  }
-	| { tool: "pen"; points: number[] };
+	| { tool: "pen"; points: number[] }
+) & {
+	/** Stroke color; red when missing. */
+	color?: string;
+};
 
 export interface Box {
 	x: number;

@@ -1,17 +1,21 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	Animated,
 	PanResponder,
 	StyleSheet,
+	Text,
 	useWindowDimensions,
 	View,
 } from "react-native";
 import type { Insets } from "../optional";
+import { haptic } from "./haptics";
 import { Badge } from "./Inbox";
-import { Icon } from "./icons";
+import { Bubble } from "./icons";
 import { useInsets } from "./insets";
+import { useReduceMotion } from "./motion";
 import type { Theme } from "./theme";
 
+/** Height of the button, and width when round. */
 const SIZE = 52;
 const MARGIN = 12;
 const TAP_SLOP = 6;
@@ -24,11 +28,15 @@ interface Bounds {
 	width: number;
 	height: number;
 	insets: Insets;
+	/** The button's own width: a pill with words is wider than it is tall. */
+	button: number;
 }
 
 /** Left position of the button resting on one edge. */
 const edgeX = (b: Bounds, toLeft: boolean) =>
-	toLeft ? MARGIN + b.insets.left : b.width - SIZE - MARGIN - b.insets.right;
+	toLeft
+		? MARGIN + b.insets.left
+		: b.width - b.button - MARGIN - b.insets.right;
 
 /** Keeps the button between the safe area's top and bottom. */
 const clampY = (b: Bounds, y: number) => {
@@ -44,12 +52,15 @@ const clampY = (b: Bounds, y: number) => {
 export function Launcher({
 	side,
 	label,
+	text = null,
 	theme,
 	unread = 0,
 	onPress,
 }: {
 	side: "left" | "right";
 	label: string;
+	/** The words next to the icon ("Feedback?"); null for a round button. */
+	text?: string | null;
 	theme: Theme;
 	/** Team replies not read yet, shown as a badge. */
 	unread?: number;
@@ -57,8 +68,11 @@ export function Launcher({
 }) {
 	const { width, height } = useWindowDimensions();
 	const insets = useInsets();
-	const bounds = useRef<Bounds>({ width, height, insets });
-	bounds.current = { width, height, insets };
+	const reduceMotion = useReduceMotion();
+	const [buttonWidth, setButtonWidth] = useState(SIZE);
+	const bounds = useRef<Bounds>({ width, height, insets, button: buttonWidth });
+	bounds.current = { width, height, insets, button: buttonWidth };
+	const hop = useRef(new Animated.Value(0)).current;
 	const onPressRef = useRef(onPress);
 	onPressRef.current = onPress;
 
@@ -73,15 +87,48 @@ export function Launcher({
 		}),
 	).current;
 
-	// Keep the button on its edge when the window changes (rotation, split view).
+	// Keep the button on its edge when the window or its width changes
+	// (rotation, split view, the words measured).
 	const { top, bottom, left, right } = insets;
 	useEffect(() => {
-		const b = { width, height, insets: { top, bottom, left, right } };
+		const b = {
+			width,
+			height,
+			insets: { top, bottom, left, right },
+			button: buttonWidth,
+		};
 		position.setValue({
 			x: edgeX(b, resting.current.left),
 			y: clampY(b, resting.current.y),
 		});
-	}, [position, width, height, top, bottom, left, right]);
+	}, [position, width, height, top, bottom, left, right, buttonWidth]);
+
+	// The team replied: a small jump, and one light tap in the hand.
+	// The first count after the app starts is not news: it jumps, no tap.
+	const lastUnread = useRef(unread);
+	const firstCount = useRef(unread === 0);
+	useEffect(() => {
+		const grew = unread > lastUnread.current;
+		lastUnread.current = unread;
+		if (!grew) return;
+		if (firstCount.current) firstCount.current = false;
+		else haptic("light");
+		if (reduceMotion) return;
+		hop.setValue(0);
+		Animated.sequence([
+			Animated.timing(hop, {
+				toValue: -14,
+				duration: 180,
+				useNativeDriver: true,
+			}),
+			Animated.spring(hop, {
+				toValue: 0,
+				friction: 4,
+				tension: 160,
+				useNativeDriver: true,
+			}),
+		]).start();
+	}, [unread, reduceMotion, hop]);
 
 	const responder = useMemo(
 		() =>
@@ -106,7 +153,7 @@ export function Launcher({
 						Math.abs(gesture.dx) < TAP_SLOP && Math.abs(gesture.dy) < TAP_SLOP;
 					if (!tapped) {
 						const centerX =
-							edgeX(b, resting.current.left) + gesture.dx + SIZE / 2;
+							edgeX(b, resting.current.left) + gesture.dx + b.button / 2;
 						resting.current = {
 							left: centerX < b.width / 2,
 							y: clampY(b, clampY(b, resting.current.y) + gesture.dy),
@@ -140,8 +187,10 @@ export function Launcher({
 			accessibilityRole="button"
 			accessibilityLabel={label}
 			onAccessibilityTap={onPress}
+			onLayout={(e) => setButtonWidth(e.nativeEvent.layout.width)}
 			style={[
 				styles.button,
+				text ? styles.pill : styles.round,
 				{
 					backgroundColor: theme.accent,
 					shadowColor: theme.accent,
@@ -149,7 +198,19 @@ export function Launcher({
 				},
 			]}
 		>
-			<Icon name="bug" color={theme.accentFg} size={24} />
+			<Animated.View
+				style={[styles.content, { transform: [{ translateY: hop }] }]}
+			>
+				<Bubble color={theme.accentFg} cutout={theme.accent} size={22} />
+				{text ? (
+					<Text
+						numberOfLines={1}
+						style={[styles.text, theme.font("600"), { color: theme.accentFg }]}
+					>
+						{text}
+					</Text>
+				) : null}
+			</Animated.View>
 			{unread > 0 && (
 				<View
 					style={[styles.badge, { borderColor: theme.accent }]}
@@ -167,7 +228,6 @@ const styles = StyleSheet.create({
 		position: "absolute",
 		left: 0,
 		top: 0,
-		width: SIZE,
 		height: SIZE,
 		borderRadius: SIZE / 2,
 		alignItems: "center",
@@ -177,6 +237,10 @@ const styles = StyleSheet.create({
 		shadowRadius: 12,
 		elevation: 6,
 	},
+	round: { width: SIZE },
+	pill: { paddingLeft: 15, paddingRight: 18, maxWidth: 220 },
+	content: { flexDirection: "row", alignItems: "center", gap: 8 },
+	text: { fontSize: 15, flexShrink: 1 },
 	badge: {
 		position: "absolute",
 		top: -4,

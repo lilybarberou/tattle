@@ -98,9 +98,17 @@ export interface TattleOptions {
 	showButton?: boolean;
 	/** Screen edge the button starts on. Default "right". */
 	buttonSide?: "left" | "right";
+	/**
+	 * The floating button: "label", a pill with an icon and words
+	 * ("Feedback?"), or "round", the icon alone in a circle. Default "label".
+	 */
+	buttonStyle?: "label" | "round";
 	/** Default from the device language ("fr" if it starts with "fr", else "en"). */
 	locale?: Locale;
-	/** Any React Native color. Default "#2f55c9". Same as `theme.accent`. */
+	/**
+	 * Any React Native color. Default ink: "#18181b", and "#f4f4f5" in dark
+	 * mode. Same as `theme.accent`.
+	 */
 	accentColor?: string;
 	/** Colors, fonts and corner radius, to match your app's design. */
 	theme?: TattleTheme;

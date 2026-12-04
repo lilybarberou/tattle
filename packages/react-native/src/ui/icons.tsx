@@ -36,12 +36,36 @@ const paths = {
 	undo: svg(
 		'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
 	),
+	send: svg('<path d="M21 3 10.5 13.5"/><path d="m21 3-6.5 18-4-7.5L3 9.5z"/>'),
+	plus: svg('<path d="M12 5v14M5 12h14"/>'),
+	refresh: svg(
+		'<path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/>',
+	),
+	offline: svg(
+		'<path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2-1.5"/><path d="M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5"/><path d="M12 20h.01"/>',
+	),
 	clear: svg(
 		'<path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 19"/><path d="M22 21H7M5 11l9 9"/>',
 	),
 };
 
 export type IconName = keyof typeof paths;
+
+/** A filled speech bubble, its three dots in `cutout` (the button's color). */
+export function Bubble({
+	color,
+	cutout,
+	size = 22,
+}: {
+	color: string;
+	cutout: string;
+	size?: number;
+}) {
+	const dot = (cx: number) =>
+		`<circle cx="${cx}" cy="12" r="1.3" fill="${cutout}"/>`;
+	const xml = `<svg viewBox="0 0 24 24"><path d="M12 2.8a9.2 9.2 0 0 0-8 13.7l-1.2 4.1a.6.6 0 0 0 .7.7l4.2-1.2A9.2 9.2 0 1 0 12 2.8z" fill="${color}"/>${dot(8)}${dot(12)}${dot(16)}</svg>`;
+	return <SvgXml xml={xml} width={size} height={size} />;
+}
 
 export function Icon({
 	name,

@@ -9,7 +9,7 @@ import {
 import { StyleSheet, useColorScheme, View } from "react-native";
 import { captureView, type ViewRef } from "../capture";
 import { applyCollection } from "../collection";
-import { detectLocale, getStrings, type Strings } from "../i18n";
+import { detectLocale, resolveStrings } from "../i18n";
 import { ingestUrl } from "../payload";
 import {
 	fetchReports,
@@ -87,6 +87,7 @@ export function TattleProvider({
 	apiUrl,
 	showButton = true,
 	buttonSide = "right",
+	buttonStyle = "label",
 	locale,
 	accentColor,
 	theme: themeInput,
@@ -107,15 +108,10 @@ export function TattleProvider({
 	const [initialView, setInitialView] = useState<"form" | "list">("form");
 	const resolvedLocale: Locale =
 		locale === "fr" || locale === "en" ? locale : detectLocale();
-	const t = useMemo(() => {
-		const base = getStrings(resolvedLocale);
-		const custom: Partial<Strings> = {};
-		if (strings && typeof strings === "object")
-			for (const [key, value] of Object.entries(strings))
-				if (typeof value === "string" && key in base)
-					custom[key as keyof Strings] = value;
-		return { ...base, ...custom };
-	}, [resolvedLocale, strings]);
+	const t = useMemo(
+		() => resolveStrings(resolvedLocale, strings),
+		[resolvedLocale, strings],
+	);
 	const theme = useMemo(
 		() => buildTheme(themeInput, scheme, accentColor || undefined),
 		[themeInput, scheme, accentColor],
@@ -234,6 +230,7 @@ export function TattleProvider({
 			{configured && showButton && !open && (
 				<Launcher
 					side={buttonSide}
+					text={buttonStyle === "round" ? null : t.launcherText}
 					label={
 						unread > 0
 							? `${t.launcher}, ${t.unreadReplies}: ${unread}`
