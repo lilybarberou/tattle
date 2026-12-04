@@ -10,6 +10,7 @@ import { TooltipProvider } from "#/components/ui/tooltip";
 import { messages } from "#/i18n";
 import { I18nProvider } from "#/i18n/react";
 import { pageLocale } from "#/i18n/route";
+import { THEME_COLORS, THEME_SCRIPT } from "#/lib/theme";
 import { getLocaleFn } from "#/server/fns";
 import appCss from "../styles.css?url";
 
@@ -48,20 +49,29 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 function RootDocument({ children }: { children: React.ReactNode }) {
 	const locale = useMatches({ select: (matches) => pageLocale(matches) });
 	return (
-		<html lang={locale}>
+		// data-theme is set by THEME_SCRIPT before React runs: not a mismatch.
+		<html lang={locale} suppressHydrationWarning>
 			<head>
 				<HeadContent />
 				{/* Tints the browser chrome to match the app frame (--ground). Written
-				    here: HeadContent keeps one meta per name, so it dropped the light one. */}
+				    here: HeadContent keeps one meta per name, so it dropped the light one.
+				    A chosen theme rewrites both. */}
 				<meta
 					name="theme-color"
 					media="(prefers-color-scheme: light)"
-					content="#f4f6f8"
+					content={THEME_COLORS.light}
+					suppressHydrationWarning
 				/>
 				<meta
 					name="theme-color"
 					media="(prefers-color-scheme: dark)"
-					content="#0c0c0d"
+					content={THEME_COLORS.dark}
+					suppressHydrationWarning
+				/>
+				{/* The chosen theme, before the first paint: no white flash at night. */}
+				<script
+					// biome-ignore lint/security/noDangerouslySetInnerHtml: a constant of ours
+					dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
 				/>
 			</head>
 			<body>

@@ -30,6 +30,13 @@ export const app = {
 	language: {
 		saveFailed: "The language was not changed",
 	},
+	theme: {
+		label: "Theme",
+		change: "Change the theme",
+		system: "System",
+		light: "Light",
+		dark: "Dark",
+	},
 	command: {
 		title: "Search",
 		description: "Search issues or run a command",

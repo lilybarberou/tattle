@@ -10,8 +10,22 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Dark mode follows the OS setting. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/*
+ * Dark mode: the theme chosen in the account menu (System, Light or Dark),
+ * which a script in <head> writes as data-theme on <html> before the first
+ * paint (src/lib/theme.ts). Without that attribute (no JavaScript), the
+ * system's setting.
+ */
+@custom-variant dark {
+	&:where([data-theme="dark"], [data-theme="dark"] *) {
+		@slot;
+	}
+	@media (prefers-color-scheme: dark) {
+		&:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+			@slot;
+		}
+	}
+}
 
 /*
  * Style: framed sheet. The sidebar and the 48px top bar share one tinted frame
@@ -100,17 +114,23 @@
 	--ring: var(--accent);
 }
 
-@media (prefers-color-scheme: dark) {
-	:root {
+/*
+ * The night: a neutral black, surfaces one step up (ground, sheet, hover).
+ * Borders, rules, muted text and the Declined state sit one notch higher than
+ * a plain dark theme, so cards stand off the sheet and quiet text stays
+ * readable (muted 7.9:1 on the sheet).
+ */
+:root {
+	@variant dark {
 		--ground: #0c0c0d;
 		--surface: #141415;
-		--raised: #1c1c1e;
-		--active: #232325;
-		--border: #262628;
-		--rule: #1d1d1f;
+		--raised: #1d1d20;
+		--active: #26262a;
+		--border: #2b2b2e;
+		--rule: #222225;
 		--control: #3a3a3d;
 		--text: #f2f2f3;
-		--muted: #a3a3a8;
+		--muted: #a9a9ae;
 		--accent: #4fb3c8;
 		--accent-soft: #11292f;
 		--primary: #f2f2f3;
@@ -123,10 +143,10 @@
 		--pill-negative-ink: #ef6b6b;
 		--pill-warning-bg: #2a2214;
 		--pill-warning-ink: #e5b45a;
-		--pill-neutral-bg: #232325;
+		--pill-neutral-bg: #26262a;
 		--pill-neutral-ink: #d0d0d4;
 		--state-triage: #e5b45a;
-		--state-open: #a3a3a8;
+		--state-open: #a9a9ae;
 		--state-progress: #6ea4e6;
 		--state-review: #4fb3c8;
 		--state-done: #3fc07a;

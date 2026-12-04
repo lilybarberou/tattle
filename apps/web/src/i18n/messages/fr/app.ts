@@ -31,6 +31,13 @@ export const app: typeof en = {
 	language: {
 		saveFailed: "La langue n'a pas été changée",
 	},
+	theme: {
+		label: "Thème",
+		change: "Changer de thème",
+		system: "Système",
+		light: "Clair",
+		dark: "Sombre",
+	},
 	command: {
 		title: "Rechercher",
 		description: "Rechercher un ticket ou lancer une commande",

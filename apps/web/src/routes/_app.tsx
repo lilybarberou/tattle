@@ -20,10 +20,13 @@ import {
 	ListIcon,
 	LogOutIcon,
 	MenuIcon,
+	MonitorIcon,
+	MoonIcon,
 	PlusIcon,
 	SearchIcon,
 	SettingsIcon,
 	ShieldIcon,
+	SunIcon,
 	UsersIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -67,6 +70,7 @@ import {
 } from "#/i18n/locales";
 import { useI18n } from "#/i18n/react";
 import { authClient } from "#/lib/auth-client";
+import { THEME_PREFERENCES, type ThemePreference, useTheme } from "#/lib/theme";
 import { cn } from "#/lib/utils";
 import {
 	getSessionFn,
@@ -294,6 +298,7 @@ function SidebarContent({
 							</Link>
 						</DropdownMenuItem>
 						<LanguageMenu />
+						<ThemeMenu />
 						<DropdownMenuItem
 							onSelect={async () => {
 								await authClient.signOut();
@@ -367,6 +372,83 @@ function LanguageMenu() {
 				</DropdownMenuRadioGroup>
 			</DropdownMenuSubContent>
 		</DropdownMenuSub>
+	);
+}
+
+const THEME_ICONS = {
+	system: MonitorIcon,
+	light: SunIcon,
+	dark: MoonIcon,
+} satisfies Record<ThemePreference, typeof SunIcon>;
+
+/** System, Light or Dark, kept on this device. */
+function ThemeChoices() {
+	const { m } = useI18n();
+	const { preference, setPreference } = useTheme();
+	return (
+		<DropdownMenuRadioGroup
+			value={preference}
+			onValueChange={(value) => {
+				const next = THEME_PREFERENCES.find((p) => p === value);
+				if (next) setPreference(next);
+			}}
+		>
+			{THEME_PREFERENCES.map((choice) => {
+				const Icon = THEME_ICONS[choice];
+				return (
+					<DropdownMenuRadioItem key={choice} value={choice}>
+						<Icon className="size-4 text-muted-foreground" />
+						{m.app.theme[choice]}
+					</DropdownMenuRadioItem>
+				);
+			})}
+		</DropdownMenuRadioGroup>
+	);
+}
+
+/** In the account menu, under the language. */
+function ThemeMenu() {
+	const { m } = useI18n();
+	const { theme } = useTheme();
+	const Icon = theme === "dark" ? MoonIcon : SunIcon;
+	return (
+		<DropdownMenuSub>
+			<DropdownMenuSubTrigger>
+				<Icon className="size-4" />
+				<span className="flex-1">{m.app.theme.label}</span>
+			</DropdownMenuSubTrigger>
+			<DropdownMenuSubContent className="w-44">
+				<ThemeChoices />
+			</DropdownMenuSubContent>
+		</DropdownMenuSub>
+	);
+}
+
+/** The same choice from the top bar, on a wide screen. */
+function ThemeButton() {
+	const { m } = useI18n();
+	const { theme } = useTheme();
+	const Icon = theme === "dark" ? MoonIcon : SunIcon;
+	return (
+		<DropdownMenu>
+			<DropdownMenuTrigger asChild>
+				<Button
+					size="icon-sm"
+					variant="ghost"
+					className="max-md:hidden"
+					aria-label={m.app.theme.change}
+					title={m.app.theme.change}
+				>
+					<Icon className="size-4" />
+				</Button>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="end" className="w-44">
+				<DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+					{m.app.theme.label}
+				</DropdownMenuLabel>
+				<ThemeChoices />
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }
 
@@ -462,6 +544,7 @@ function AppLayout() {
 						>
 							<SearchIcon className="size-4" />
 						</Button>
+						<ThemeButton />
 						<Button
 							size="sm"
 							className="md:hidden"
