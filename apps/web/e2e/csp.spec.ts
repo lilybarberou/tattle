@@ -34,13 +34,13 @@ test("the widget works under the Content-Security-Policy its README documents", 
 	await widget.getByRole("button", { name: "Capture the screen" }).click();
 	const editor = site.getByRole("dialog", { name: "Annotate screenshot" });
 	await expect(editor).toBeVisible();
-	await editor.getByRole("button", { name: "Done" }).click();
+	await editor.getByRole("button", { name: "Attach" }).click();
 	await expect(
 		widget.getByRole("img", { name: "Annotated screenshot" }),
 	).toBeVisible();
 	await widget.getByRole("textbox", { name: "What went wrong?" }).fill(message);
 	await widget.getByRole("button", { name: "Send" }).click();
-	await expect(widget.getByText("Thanks! We got it.")).toBeVisible();
+	await expect(widget.getByText("Thanks, it's sent")).toBeVisible();
 
 	// Its Shadow DOM stylesheet applied: the panel has its background.
 	expect(
