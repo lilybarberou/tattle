@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
 	BotIcon,
 	ChartColumnIcon,
@@ -8,8 +9,7 @@ import {
 	ListIcon,
 	PlusIcon,
 	SettingsIcon,
-} from "lucide-react";
-import { useEffect, useState } from "react";
+} from "#/components/icons";
 import {
 	Command,
 	CommandEmpty,

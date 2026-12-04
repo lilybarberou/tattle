@@ -8,12 +8,22 @@ import {
 	useRouter,
 	useRouterState,
 } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import {
+	type AppActions,
+	AppActionsContext,
+	useAppActions,
+} from "#/components/app-actions";
+import { Brand } from "#/components/brand";
+import { CommandMenu } from "#/components/command-menu";
 import {
 	BellIcon,
 	BotIcon,
 	ChartColumnIcon,
 	CheckIcon,
 	ChevronsUpDownIcon,
+	type Icon as IconType,
 	InboxIcon,
 	LanguagesIcon,
 	LightbulbIcon,
@@ -28,16 +38,7 @@ import {
 	ShieldIcon,
 	SunIcon,
 	UsersIcon,
-} from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
-import {
-	type AppActions,
-	AppActionsContext,
-	useAppActions,
-} from "#/components/app-actions";
-import { Brand } from "#/components/brand";
-import { CommandMenu } from "#/components/command-menu";
+} from "#/components/icons";
 import { Face } from "#/components/issue-meta";
 import {
 	type NewIssueDefaults,
@@ -112,7 +113,7 @@ function NavLink({
 }: {
 	to: string;
 	params?: Record<string, string>;
-	icon: typeof InboxIcon;
+	icon: IconType;
 	children: React.ReactNode;
 	count?: number;
 	onNavigate?: () => void;
@@ -125,12 +126,22 @@ function NavLink({
 			className="flex h-8 items-center gap-2.5 rounded-md px-2 text-muted-foreground hover:bg-active/70 hover:text-ink"
 			activeProps={{ className: "bg-active text-ink" }}
 		>
-			<Icon className="size-4" />
-			<span className="flex-1 truncate">{children}</span>
-			{count !== undefined && count > 0 && (
-				<span className="num rounded-full bg-surface px-1.5 text-xs font-medium text-ink">
-					{count}
-				</span>
+			{({ isActive }) => (
+				<>
+					{/* The current place takes the filled icon. */}
+					<Icon className="size-4" weight={isActive ? "fill" : "regular"} />
+					<span className="flex-1 truncate">{children}</span>
+					{count !== undefined && count > 0 && (
+						<span
+							className={cn(
+								"num rounded-full px-1.5 text-xs font-medium",
+								isActive ? "bg-brand text-surface" : "bg-surface text-ink",
+							)}
+						>
+							{count}
+						</span>
+					)}
+				</>
 			)}
 		</Link>
 	);
@@ -379,7 +390,7 @@ const THEME_ICONS = {
 	system: MonitorIcon,
 	light: SunIcon,
 	dark: MoonIcon,
-} satisfies Record<ThemePreference, typeof SunIcon>;
+} satisfies Record<ThemePreference, IconType>;
 
 /** System, Light or Dark, kept on this device. */
 function ThemeChoices() {

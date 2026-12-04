@@ -1,8 +1,8 @@
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
-import { SendIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BrandMark } from "#/components/brand";
+import { SendIcon } from "#/components/icons";
 import { LanguageSwitcher } from "#/components/language-switcher";
 import { RelativeTime } from "#/components/time";
 import { Button } from "#/components/ui/button";

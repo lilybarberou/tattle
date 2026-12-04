@@ -5,6 +5,10 @@ import {
 	useNavigate,
 	useRouter,
 } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import * as z from "zod/mini";
+import { DuplicateSuggestion } from "#/components/duplicate-suggestion";
 import {
 	ArrowLeftIcon,
 	CheckIcon,
@@ -13,11 +17,7 @@ import {
 	MaximizeIcon,
 	MergeIcon,
 	XIcon,
-} from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
-import * as z from "zod/mini";
-import { DuplicateSuggestion } from "#/components/duplicate-suggestion";
+} from "#/components/icons";
 import {
 	AwaitingReply,
 	Face,

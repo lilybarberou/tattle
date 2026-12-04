@@ -1,8 +1,8 @@
 import { Link, notFound, useRouter } from "@tanstack/react-router";
-import { ChevronUpIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import * as z from "zod/mini";
+import { ChevronUpIcon, PlusIcon } from "#/components/icons";
 import { DEFAULT_LOCALE, LOCALES, type Locale, messages } from "#/i18n";
 import { portalPath } from "#/i18n/portal-address";
 import { useI18n } from "#/i18n/react";

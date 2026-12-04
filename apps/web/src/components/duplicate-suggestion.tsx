@@ -1,5 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { MergeIcon, SparklesIcon, TextSearchIcon, XIcon } from "lucide-react";
+import {
+	MergeIcon,
+	SparklesIcon,
+	TextSearchIcon,
+	XIcon,
+} from "#/components/icons";
 import { StatusIcon } from "#/components/issue-meta";
 import { Button } from "#/components/ui/button";
 import { useI18n } from "#/i18n/react";

@@ -1,8 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { BotIcon } from "lucide-react";
 import { useState } from "react";
 import * as z from "zod/mini";
 import { AuthShell, authErrorMessage } from "#/components/auth-shell";
+import { BotIcon } from "#/components/icons";
 import { Button } from "#/components/ui/button";
 import { useI18n } from "#/i18n/react";
 import { authClient, followRedirect } from "#/lib/auth-client";

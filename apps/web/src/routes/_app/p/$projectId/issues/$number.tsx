@@ -6,6 +6,9 @@ import {
 	useNavigate,
 	useRouter,
 } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { DuplicateSuggestion } from "#/components/duplicate-suggestion";
 import {
 	ChevronDownIcon,
 	ChevronRightIcon,
@@ -14,11 +17,8 @@ import {
 	PencilIcon,
 	SearchIcon,
 	SendIcon,
-	Trash2Icon,
-} from "lucide-react";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { DuplicateSuggestion } from "#/components/duplicate-suggestion";
+	TrashIcon,
+} from "#/components/icons";
 import {
 	Face,
 	IssueNumber,
@@ -231,7 +231,7 @@ function ReportBlock({
 										className="text-muted-foreground"
 										onClick={() => setConfirming(true)}
 									>
-										<Trash2Icon />
+										<TrashIcon />
 										{m.issues.page.deleteReport}
 									</Button>
 								)}
@@ -991,7 +991,7 @@ function IssuePage() {
 									className="-ml-2 text-muted-foreground"
 									onClick={() => setDeleting(true)}
 								>
-									<Trash2Icon className="size-4" />
+									<TrashIcon className="size-4" />
 									{p.deleteIssue}
 								</Button>
 							)}

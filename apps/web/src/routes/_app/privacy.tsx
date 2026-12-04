@@ -1,7 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { DownloadIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { DownloadIcon, SearchIcon, TrashIcon } from "#/components/icons";
 import { PageHeader } from "#/components/page-header";
 import { SettingsSection } from "#/components/settings-section";
 import { Button } from "#/components/ui/button";
@@ -161,7 +161,7 @@ function PrivacyPage() {
 													className="text-negative"
 													onClick={() => setConfirming(true)}
 												>
-													<Trash2Icon className="size-4" />
+													<TrashIcon className="size-4" />
 													{t.erase}
 												</Button>
 											) : (

@@ -1,5 +1,5 @@
-import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState } from "react";
+import { CheckIcon, CopyIcon } from "#/components/icons";
 import { useI18n } from "#/i18n/react";
 
 export function CodeBlock({ code, label }: { code: string; label?: string }) {

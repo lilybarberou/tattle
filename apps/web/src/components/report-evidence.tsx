@@ -1,5 +1,5 @@
-import { ExternalLinkIcon, ImageOffIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { ExternalLinkIcon, ImageOffIcon } from "#/components/icons";
 import { DEFAULT_LOCALE, type Locale, messages } from "#/i18n";
 import { useI18n } from "#/i18n/react";
 import { cn } from "#/lib/utils";

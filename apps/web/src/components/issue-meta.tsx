@@ -3,7 +3,7 @@ import {
 	BugIcon,
 	LightbulbIcon,
 	MessageCircleIcon,
-} from "lucide-react";
+} from "#/components/icons";
 import { useI18n } from "#/i18n/react";
 import { cn } from "#/lib/utils";
 import { type IssueStatus, PRIORITY_LABELS } from "#/shared/issues";

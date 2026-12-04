@@ -1,8 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { PlusIcon, SearchIcon, UsersIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import * as z from "zod/mini";
 import { useAppActions } from "#/components/app-actions";
+import { PlusIcon, SearchIcon, UsersIcon } from "#/components/icons";
 import {
 	AwaitingReply,
 	Face,

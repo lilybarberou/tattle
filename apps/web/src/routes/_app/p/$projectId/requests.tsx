@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { PlusIcon } from "lucide-react";
 import * as z from "zod/mini";
 import { useAppActions } from "#/components/app-actions";
+import { PlusIcon } from "#/components/icons";
 import { StatusIcon } from "#/components/issue-meta";
 import { PageHeader } from "#/components/page-header";
 import { Button } from "#/components/ui/button";

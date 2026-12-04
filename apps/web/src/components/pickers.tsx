@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import {
 	CheckIcon,
 	PackageIcon,
 	PlusIcon,
 	TagIcon,
 	UserRoundXIcon,
-} from "lucide-react";
-import { useState } from "react";
+} from "#/components/icons";
 import {
 	Command,
 	CommandEmpty,
