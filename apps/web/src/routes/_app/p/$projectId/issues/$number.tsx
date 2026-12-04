@@ -6,7 +6,7 @@ import {
 	useNavigate,
 	useRouter,
 } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { DuplicateSuggestion } from "#/components/duplicate-suggestion";
 import {
@@ -45,6 +45,7 @@ import { RelativeTime } from "#/components/time";
 import { Button } from "#/components/ui/button";
 import type { Messages } from "#/i18n";
 import { useI18n } from "#/i18n/react";
+import { useMomentWhen } from "#/lib/moments";
 import { useInlineConfirm } from "#/lib/use-inline-confirm";
 import { cn } from "#/lib/utils";
 import {
@@ -494,6 +495,9 @@ function IssuePage() {
 	const { projectId } = Route.useParams();
 	const router = useRouter();
 	const { issue } = detail;
+	// Done before your eyes (a merged pull request, or set here): a big moment.
+	const statusAnchor = useRef<HTMLDivElement>(null);
+	useMomentWhen(issue.status === "done", "done", statusAnchor);
 	const [title, setTitle] = useState(issue.title);
 	const [comment, setComment] = useState("");
 	const [merging, setMerging] = useState(false);
@@ -816,11 +820,13 @@ function IssuePage() {
 			>
 				<div className="space-y-1 lg:sticky lg:top-5">
 					<PropertyRow label={p.status}>
-						<StatusPicker
-							value={issue.status}
-							onChange={(status) => update({ status })}
-							className="w-full"
-						/>
+						<div ref={statusAnchor} className="rounded-md">
+							<StatusPicker
+								value={issue.status}
+								onChange={(status) => update({ status })}
+								className="w-full"
+							/>
+						</div>
 					</PropertyRow>
 					<PropertyRow label={p.priority}>
 						<PriorityPicker

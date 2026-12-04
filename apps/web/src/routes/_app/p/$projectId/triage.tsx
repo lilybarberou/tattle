@@ -8,6 +8,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import * as z from "zod/mini";
+import { AnimatedLogo } from "#/components/animated-logo";
 import { DuplicateSuggestion } from "#/components/duplicate-suggestion";
 import {
 	ArrowLeftIcon,
@@ -37,6 +38,7 @@ import { ShortTime } from "#/components/time";
 import { Button } from "#/components/ui/button";
 import type { Messages } from "#/i18n";
 import { useI18n } from "#/i18n/react";
+import { celebrate, noteTriageDecision } from "#/lib/moments";
 import { lenient } from "#/lib/search-params";
 import { cn } from "#/lib/utils";
 import {
@@ -163,6 +165,23 @@ function InboxRow({
 	);
 }
 
+/**
+ * The big moment of the dashboard: the last decision taken, the queue is
+ * empty. The logo arrives as in the promo video and bubbles leave it.
+ */
+function TriageEmptied({ className }: { className?: string }) {
+	const logo = useRef<HTMLSpanElement>(null);
+	useEffect(() => {
+		// Hidden twin (the phone's or the desktop's): it stays quiet.
+		if (logo.current?.offsetParent) celebrate("triage-empty", logo.current);
+	}, []);
+	return (
+		<span ref={logo} className={cn("inline-flex", className)}>
+			<AnimatedLogo size={48} gesture="arrive" />
+		</span>
+	);
+}
+
 function TriagePage() {
 	const { m, number } = useI18n();
 	const { issues, detail, recent } = Route.useLoaderData();
@@ -174,6 +193,10 @@ function TriagePage() {
 	const [busy, setBusy] = useState(false);
 	const [mobileDetail, setMobileDetail] = useState(false);
 	const listRef = useRef<HTMLUListElement>(null);
+	// A decision was taken on this screen: the queue emptying is then the
+	// big moment, not a queue that was already empty when opened.
+	const decided = useRef(false);
+	const emptied = issues.length === 0 && decided.current;
 
 	const project = projects.find((p) => p.id === projectId);
 	const selected = detail?.issue ?? null;
@@ -192,7 +215,8 @@ function TriagePage() {
 		[navigate],
 	);
 
-	// After a decision, move on to the next report in the queue.
+	// After a decision, move on to the next report in the queue. Decisions
+	// hold the big moments back: no party while the queue is being worked.
 	const decide = useCallback(
 		async (label: string, action: () => Promise<unknown>) => {
 			if (!selected || busy) return;
@@ -200,6 +224,9 @@ function TriagePage() {
 			const next = issues[index + 1] ?? issues[index - 1];
 			try {
 				await action();
+				noteTriageDecision();
+				decided.current = true;
+				if (!next) setMobileDetail(false);
 				toast.success(label);
 				await select(next?.number);
 				await router.invalidate();
@@ -333,7 +360,11 @@ function TriagePage() {
 				</header>
 				{issues.length === 0 ? (
 					<div className="mx-5 mt-2 flex flex-col items-start gap-3 rounded-lg border border-dashed p-5">
-						<InboxIcon className="size-5 text-muted-foreground" />
+						{emptied ? (
+							<TriageEmptied className="lg:hidden" />
+						) : (
+							<InboxIcon className="size-5 text-muted-foreground" />
+						)}
 						<p>{m.triage.emptyText}</p>
 						<Link
 							to="/p/$projectId/settings"
@@ -584,7 +615,12 @@ function TriagePage() {
 						</div>
 					</>
 				) : (
-					<div className="flex h-full items-center justify-center p-10 text-center text-muted-foreground max-lg:hidden">
+					<div className="flex h-full flex-col items-center justify-center gap-4 p-10 text-center text-muted-foreground max-lg:hidden">
+						{emptied ? (
+							<TriageEmptied />
+						) : (
+							issues.length === 0 && <AnimatedLogo size={48} />
+						)}
 						<p>
 							{m.triage.allCaughtUp}
 							{project && (
