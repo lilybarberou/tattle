@@ -99,6 +99,18 @@ describe("a member of one organization", () => {
 		expect(workspace.projects[0]?.triageCount).toBe(0);
 	});
 
+	it("sees how many issues wait in each project's Triage", async () => {
+		const { mine, theirs } = await twoWorkspaces();
+		for (const status of ["triage", "triage", "backlog"] as const) {
+			await fns.createIssueFn({
+				data: { projectId: mine.project.id, type: "bug", title: "Bug", status },
+			});
+		}
+		const workspace = await fns.getWorkspaceFn();
+		expect(workspace.projects[0]?.triageCount).toBe(2);
+		expect(theirs.project.id).not.toBe(mine.project.id);
+	});
+
 	it("cannot read or change another organization's project", async () => {
 		const { theirs } = await twoWorkspaces();
 		const projectId = theirs.project.id;

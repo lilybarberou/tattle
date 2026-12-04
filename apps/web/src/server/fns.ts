@@ -284,7 +284,9 @@ export const getWorkspaceFn = createServerFn({ method: "GET" }).handler(() =>
 							name: project.name,
 							slug: project.slug,
 							organizationId: project.organizationId,
-							triageCount: sql<number>`(select count(*) from ${issue} where ${issue.projectId} = ${project.id} and ${issue.status} = 'triage')::int`,
+							// Qualified by hand: drizzle writes bare column names in a
+							// one-table select, so "project_id" = "id" read both from issue.
+							triageCount: sql<number>`(select count(*) from ${issue} where ${issue}.project_id = ${project}.id and ${issue}.status = 'triage')::int`,
 							labelColors: project.labelColors,
 						})
 						.from(project)
