@@ -1,7 +1,11 @@
 import { openAnnotator, type Shape } from "../annotate";
 import { type Capture, captureViewport } from "../capture";
 import { applyBeforeSend } from "../collection";
-import { getStrings, type Strings } from "../i18n";
+import { getBreadcrumbs } from "../collectors/breadcrumbs";
+import { getConsoleEntries } from "../collectors/console";
+import { getDeviceInfo } from "../collectors/device";
+import { getNetworkEntries } from "../collectors/network";
+import { fill, resolveStrings, type Strings } from "../i18n";
 import { Latest } from "../latest";
 import { resolveMotion } from "../motion";
 import {
@@ -10,6 +14,8 @@ import {
 	MAX_MESSAGE_LENGTH,
 	sendPayload,
 } from "../payload";
+import { COUNTER_FROM } from "../progress";
+import { redactUrl } from "../redact";
 import {
 	fetchReports,
 	fetchThread,
@@ -21,9 +27,10 @@ import {
 	sendMessage,
 	type Thread,
 } from "../reporter";
-import { resolveScheme, themeVariables } from "../theme";
+import { resolveScheme, themeVariables, usesDefaultAccent } from "../theme";
 import type {
 	BeforeSend,
+	ButtonStyle,
 	ColorScheme,
 	Locale,
 	Position,
@@ -32,6 +39,7 @@ import type {
 	TattleUser,
 } from "../types";
 import { h, iconButton, trapTab } from "./dom";
+import { burst, jump, popIn, pulse, riseIn } from "./flair";
 import { icons } from "./icons";
 import { renderList, renderThread } from "./inbox";
 import { styles } from "./styles";
@@ -41,6 +49,7 @@ export interface WidgetConfig {
 	apiUrl: string;
 	position: Position;
 	showButton: boolean;
+	buttonStyle: ButtonStyle;
 	locale: Locale;
 	accentColor: string | undefined;
 	theme: TattleTheme;
@@ -66,11 +75,15 @@ interface Shot {
 const HOST_TAG = "tattle-widget";
 const HOST_STYLE =
 	"all: initial !important; display: block !important; position: fixed !important; top: 0 !important; left: 0 !important; width: 0 !important; height: 0 !important; overflow: visible !important; z-index: 2147483647 !important; pointer-events: auto !important;";
-const SUCCESS_CLOSE_MS = 2500;
+/** How long the "sent" panel stays, unless the pointer or focus is on it. */
+const SUCCESS_CLOSE_MS = 6000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const media = (query: string): MediaQueryList | null =>
 	typeof matchMedia === "function" ? matchMedia(query) : null;
+
+const stringOf = (value: unknown): string =>
+	typeof value === "string" ? value.trim() : "";
 
 const nextFrame = () =>
 	new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -82,6 +95,7 @@ export class Widget {
 	private readonly root: HTMLDivElement;
 	private readonly launcher: HTMLButtonElement | null = null;
 	private readonly launcherIcon: HTMLSpanElement | null = null;
+	private readonly launcherText: HTMLSpanElement | null = null;
 	private readonly launcherBadge: HTMLSpanElement | null = null;
 	private readonly backBtn: HTMLButtonElement;
 	private readonly titleEl: HTMLHeadingElement;
@@ -97,10 +111,17 @@ export class Widget {
 	private readonly panel: HTMLDivElement;
 	private readonly form: HTMLFormElement;
 	private readonly success: HTMLDivElement;
+	private readonly successIcon: HTMLDivElement;
+	private readonly successTitle: HTMLParagraphElement;
+	private readonly successNext: HTMLParagraphElement;
+	private readonly successActions: HTMLDivElement;
+	private readonly attachedToggle: HTMLButtonElement;
+	private readonly attachedList: HTMLUListElement;
 	private readonly typeButtons: Record<TattleType, HTMLButtonElement>;
 	private readonly shotSection: HTMLDivElement;
 	private readonly captureBtn: HTMLButtonElement;
 	private readonly shotRow: HTMLDivElement;
+	private readonly captureHint: HTMLParagraphElement;
 	private readonly shotImg: HTMLImageElement;
 	private readonly editShotBtn: HTMLButtonElement;
 	private readonly messageLabel: HTMLLabelElement;
@@ -111,6 +132,15 @@ export class Widget {
 	private readonly error: HTMLParagraphElement;
 	private readonly submit: HTMLButtonElement;
 
+	/** A send failed: the button says it will try again. */
+	private retrying = false;
+	/** Email the team will answer to, shown once the report is sent. */
+	private sentTo = "";
+	/** The success moment and the launcher's jumps, cancelled when hidden. */
+	private flair: Animation[] = [];
+	private lastUnread = 0;
+	private lastScrollY = 0;
+	private successHeld = false;
 	private type: TattleType = "bug";
 	private shot: Shot | null = null;
 	private busy: "capturing" | "sending" | null = null;
@@ -144,7 +174,7 @@ export class Widget {
 		private readonly config: WidgetConfig,
 		private readonly deps: WidgetDeps,
 	) {
-		const t = { ...getStrings(config.locale), ...config.strings };
+		const t = resolveStrings(config.locale, config.strings);
 		this.t = t;
 		this.theme = config.theme;
 		this.colorScheme = config.colorScheme;
@@ -166,16 +196,27 @@ export class Widget {
 				"aria-expanded": "false",
 				"aria-controls": "fb-panel",
 			});
+			if (config.buttonStyle === "round")
+				this.launcher.classList.add("fb-round");
 			this.launcherIcon = h("span", {
 				class: "fb-launcher-icon",
-				html: icons.bug,
+				html: icons.bubble,
 			});
+			this.launcherText = h(
+				"span",
+				{ class: "fb-launcher-text", "aria-hidden": "true" },
+				t.launcherText,
+			);
 			this.launcherBadge = h("span", {
 				class: "fb-count-badge",
 				"aria-hidden": "true",
 				hidden: true,
 			});
-			this.launcher.append(this.launcherIcon, this.launcherBadge);
+			this.launcher.append(
+				this.launcherIcon,
+				this.launcherText,
+				this.launcherBadge,
+			);
 			this.launcher.addEventListener("click", () =>
 				this.isOpen ? this.close() : this.open(),
 			);
@@ -248,14 +289,24 @@ export class Widget {
 			"div",
 			{ class: "fb-shot", hidden: true },
 			this.shotImg,
-			h("div", { class: "fb-shot-actions" }, this.editShotBtn, removeShotBtn),
+			h(
+				"div",
+				{ class: "fb-shot-side" },
+				h("span", { class: "fb-shot-label" }, t.shotLabel),
+				h("div", { class: "fb-shot-actions" }, this.editShotBtn, removeShotBtn),
+			),
+		);
+		this.captureHint = h(
+			"p",
+			{ class: "fb-hint", id: "fb-capture-hint" },
+			t.captureHint,
 		);
 		this.shotSection = h(
 			"div",
 			{ class: "fb-field" },
 			this.captureBtn,
 			this.shotRow,
-			h("p", { class: "fb-hint", id: "fb-capture-hint" }, t.captureHint),
+			this.captureHint,
 		);
 
 		// Message
@@ -270,15 +321,16 @@ export class Widget {
 			required: true,
 			maxlength: MAX_MESSAGE_LENGTH,
 			placeholder: t.placeholderBug,
-			rows: 5,
+			rows: 4,
 		});
+		// Only near the limit: an empty "0 / 5000" says nothing useful.
 		this.count = h(
 			"span",
-			{ class: "fb-count", "aria-hidden": "true" },
+			{ class: "fb-count", "aria-hidden": "true", hidden: true },
 			`0 / ${MAX_MESSAGE_LENGTH}`,
 		);
 		this.message.addEventListener("input", () => {
-			this.count.textContent = `${this.message.value.length} / ${MAX_MESSAGE_LENGTH}`;
+			this.renderCount();
 			if (this.message.getAttribute("aria-invalid")) this.clearError();
 		});
 		const messageField = h(
@@ -305,7 +357,13 @@ export class Widget {
 		this.emailField = h(
 			"div",
 			{ class: "fb-field" },
-			h("label", { class: "fb-label", for: "fb-email" }, t.emailLabel),
+			h(
+				"label",
+				{ class: "fb-label", for: "fb-email" },
+				t.emailLabel,
+				t.emailHint ? " " : null,
+				t.emailHint ? h("span", { class: "fb-label-hint" }, t.emailHint) : null,
+			),
 			this.email,
 		);
 
@@ -315,10 +373,34 @@ export class Widget {
 			id: "fb-error",
 			hidden: true,
 		});
-		this.submit = h(
+		this.submit = h("button", {
+			type: "submit",
+			class: "fb-btn fb-btn-primary fb-submit",
+		});
+		this.renderSubmit();
+
+		// What goes with the report, said in one line, listed on demand.
+		this.attachedList = h("ul", {
+			class: "fb-attached-list",
+			id: "fb-attached-list",
+			hidden: true,
+		});
+		this.attachedToggle = h(
 			"button",
-			{ type: "submit", class: "fb-btn fb-btn-primary fb-submit" },
-			t.send,
+			{
+				type: "button",
+				class: "fb-link",
+				"aria-expanded": "false",
+				"aria-controls": "fb-attached-list",
+			},
+			t.attachedShow,
+		);
+		this.attachedToggle.addEventListener("click", () => this.toggleAttached());
+		const attached = h(
+			"p",
+			{ class: "fb-hint fb-attached" },
+			h("span", { html: icons.shield, "aria-hidden": "true" }),
+			h("span", {}, t.attached, " ", this.attachedToggle),
 		);
 
 		// "My reports": shown once this person has sent something.
@@ -343,7 +425,7 @@ export class Widget {
 			maxlength: MAX_MESSAGE_LENGTH,
 			placeholder: t.replyPlaceholder,
 			"aria-label": t.replyLabel,
-			rows: 3,
+			rows: 1,
 		});
 		this.reply.addEventListener("input", () => {
 			if (!this.replyError.hidden) this.replyError.hidden = true;
@@ -353,17 +435,24 @@ export class Widget {
 			role: "alert",
 			hidden: true,
 		});
-		this.replySubmit = h(
-			"button",
-			{ type: "submit", class: "fb-btn fb-btn-primary fb-submit" },
+		this.replySubmit = iconButton(
+			icons.send,
 			t.send,
+			"fb-btn fb-btn-primary fb-reply-send",
+			{ type: "submit" },
 		);
+		// Enter sends, Shift+Enter starts a new line.
+		this.reply.addEventListener("keydown", (event) => {
+			if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+				event.preventDefault();
+				replyForm.requestSubmit?.();
+			}
+		});
 		const replyForm = h(
 			"form",
 			{ class: "fb-field", novalidate: true },
-			this.reply,
+			h("div", { class: "fb-reply-row" }, this.reply, this.replySubmit),
 			this.replyError,
-			this.replySubmit,
 		);
 		replyForm.addEventListener("submit", (event) => {
 			event.preventDefault();
@@ -381,9 +470,12 @@ export class Widget {
 			{ class: "fb-body", novalidate: true },
 			this.inboxEntry,
 			seg,
-			this.shotSection,
+			// The message first: the only thing required.
 			messageField,
+			this.shotSection,
 			this.emailField,
+			attached,
+			this.attachedList,
 			this.error,
 			this.submit,
 		);
@@ -392,12 +484,59 @@ export class Widget {
 			void this.send();
 		});
 
+		this.successIcon = h("div", {
+			class: "fb-success-icon",
+			html: icons.check,
+		});
+		this.successTitle = h("p", {}, t.success);
+		this.successNext = h("p", { class: "fb-success-next" });
+		const successClose = h(
+			"button",
+			{ type: "button", class: "fb-btn fb-btn-ghost" },
+			t.close,
+		);
+		successClose.addEventListener("click", () => this.close());
+		const successInbox = h(
+			"button",
+			{ type: "button", class: "fb-btn fb-btn-primary", html: icons.chat },
+			t.myReports,
+		);
+		successInbox.addEventListener("click", () => {
+			this.reset();
+			this.showList();
+		});
+		this.successActions = h(
+			"div",
+			{ class: "fb-success-actions" },
+			successClose,
+			successInbox,
+		);
 		this.success = h(
 			"div",
-			{ class: "fb-success", role: "status", hidden: true },
-			h("div", { class: "fb-success-icon", html: icons.check }),
-			h("p", {}, t.success),
+			{ class: "fb-success", hidden: true },
+			this.successIcon,
+			h(
+				"div",
+				{ class: "fb-success-text", role: "status" },
+				this.successTitle,
+				this.successNext,
+			),
+			this.successActions,
 		);
+		// The panel waits while it is pointed at or focused.
+		const hold = (held: boolean) => () => {
+			this.successHeld = held;
+			if (this.success.hidden) return;
+			if (held) clearTimeout(this.successTimer);
+			else this.scheduleSuccessClose();
+		};
+		this.success.addEventListener("pointerenter", hold(true));
+		this.success.addEventListener("pointerleave", hold(false));
+		this.success.addEventListener("focusin", hold(true));
+		this.success.addEventListener("focusout", (event) => {
+			if (!this.success.contains(event.relatedTarget as Node | null))
+				hold(false)();
+		});
 
 		const closeBtn = iconButton(icons.close, t.close, "fb-icon-btn");
 		closeBtn.addEventListener("click", () => this.close());
@@ -452,10 +591,26 @@ export class Widget {
 		document.body.append(this.host);
 		document.addEventListener("keydown", this.onDocumentKey, true);
 		this.darkQuery?.addEventListener?.("change", this.applyTheme);
-		// "inherit" reads the font of <body>, which may not have existed before.
-		if (this.theme.fontFamily === "inherit") this.applyTheme();
+		// "inherit" reads the font of <body>, which may not have existed before,
+		// and the page's --tattle-accent only reaches the host once it is in it.
+		this.applyTheme();
+		if (this.launcher) {
+			this.lastScrollY = window.scrollY;
+			window.addEventListener("scroll", this.onScroll, { passive: true });
+		}
 		this.scheduleRefresh();
 	}
+
+	/** On a phone, the launcher folds into a circle while the page scrolls down. */
+	private onScroll = (): void => {
+		if (!this.launcher) return;
+		const y = window.scrollY;
+		const delta = y - this.lastScrollY;
+		if (Math.abs(delta) < 6) return;
+		this.lastScrollY = y;
+		const compact = !!this.sheetQuery?.matches && delta > 0 && y > 40;
+		this.launcher.classList.toggle("fb-compact", compact);
+	};
 
 	setTheme(theme: TattleTheme): void {
 		this.theme = theme;
@@ -479,13 +634,22 @@ export class Widget {
 			if (font) theme.fontFamily = font;
 			else delete theme.fontFamily;
 		}
+		const pageAccent =
+			this.host.isConnected &&
+			getComputedStyle(this.host).getPropertyValue("--tattle-accent").trim() !==
+				"";
 		const vars = themeVariables(
 			theme,
 			dark ? "dark" : "light",
 			this.config.accentColor,
+			pageAccent,
 		);
 		for (const [name, value] of Object.entries(vars))
 			this.root.style.setProperty(name, value);
+		this.root.classList.toggle(
+			"fb-ink",
+			usesDefaultAccent(theme, this.config.accentColor, pageAccent),
+		);
 		this.root.style.colorScheme = dark ? "dark" : "light";
 	};
 
@@ -531,6 +695,7 @@ export class Widget {
 		this.showPanel();
 		this.launcher?.setAttribute("aria-expanded", "true");
 		this.launcher?.setAttribute("aria-label", this.t.closeLauncher);
+		this.launcher?.classList.remove("fb-compact");
 		if (this.launcherIcon) this.launcherIcon.innerHTML = icons.close;
 		const coarse =
 			typeof matchMedia === "function" &&
@@ -548,7 +713,7 @@ export class Widget {
 		this.isOpen = false;
 		if (this.launcher) {
 			this.launcher.setAttribute("aria-expanded", "false");
-			if (this.launcherIcon) this.launcherIcon.innerHTML = icons.bug;
+			if (this.launcherIcon) this.launcherIcon.innerHTML = icons.bubble;
 			this.renderUnread();
 		}
 		const target = this.lastFocus;
@@ -579,6 +744,7 @@ export class Widget {
 
 	private hidePanel(): void {
 		this.stopMotion();
+		this.stopFlair();
 		this.panel.hidden = true;
 		this.backdrop.hidden = true;
 		this.panel.inert = false;
@@ -643,8 +809,13 @@ export class Widget {
 				? `${this.t.myReports} · ${this.t.unreadReplies}: ${unread}`
 				: this.t.myReports,
 		);
+		const grew = unread > this.lastUnread;
+		this.lastUnread = unread;
 		if (!this.launcher || !this.launcherBadge) return;
 		const showBadge = unread > 0 && !this.isOpen;
+		// The team replied: the launcher jumps once (never with reduced motion).
+		if (grew && showBadge && !this.launcher.hidden && !this.reducedMotion())
+			this.flair.push(...jump(this.launcher), ...popIn(this.launcherBadge, 0));
 		this.launcherBadge.hidden = !showBadge;
 		this.launcherBadge.textContent = unread > 9 ? "9+" : String(unread);
 		if (!this.isOpen)
@@ -664,6 +835,7 @@ export class Widget {
 		this.backBtn.hidden = view === "form";
 		this.titleEl.textContent =
 			view === "form" ? this.t.title : this.t.myReports;
+		if (view === "form" && !this.attachedList.hidden) this.toggleAttached();
 		if (view !== "thread") {
 			this.thread = null;
 			this.threadRequest.cancel();
@@ -675,6 +847,16 @@ export class Widget {
 	}
 
 	private renderListView(): void {
+		const newReport = h(
+			"button",
+			{
+				type: "button",
+				class: "fb-btn fb-btn-ghost fb-submit",
+				html: icons.plus,
+			},
+			this.t.newReport,
+		);
+		newReport.addEventListener("click", () => this.setView("form"));
 		this.listView.replaceChildren(
 			renderList(
 				this.t,
@@ -682,6 +864,7 @@ export class Widget {
 				this.reports,
 				(id) => void this.openThread(id),
 			),
+			newReport,
 		);
 	}
 
@@ -716,6 +899,8 @@ export class Widget {
 		}
 		if (!current()) return;
 		this.thread = thread;
+		// The conversation's own title, as a messaging app shows a contact.
+		if (thread.title) this.titleEl.textContent = thread.title;
 		this.renderThreadView();
 		if (!this.reports.find((r) => r.id === id)?.unread) return;
 		try {
@@ -736,7 +921,7 @@ export class Widget {
 		this.threadContent.replaceChildren(
 			renderThread(this.t, this.config.locale, this.thread),
 		);
-		const last = this.threadContent.querySelector(".fb-msg:last-child");
+		const last = this.threadContent.querySelector(".fb-msgs > li:last-child");
 		last?.scrollIntoView?.({ block: "nearest" });
 	}
 
@@ -819,6 +1004,15 @@ export class Widget {
 		}
 	}
 
+	private reducedMotion(): boolean {
+		return !!this.reducedMotionQuery?.matches;
+	}
+
+	private stopFlair(): void {
+		for (const animation of this.flair) animation.cancel();
+		this.flair = [];
+	}
+
 	private stopMotion(): void {
 		this.motionId++;
 		for (const animation of this.motion) animation.cancel();
@@ -832,7 +1026,9 @@ export class Widget {
 		clearTimeout(this.successTimer);
 		clearTimeout(this.refreshTimer);
 		document.removeEventListener("keydown", this.onDocumentKey, true);
+		window.removeEventListener("scroll", this.onScroll);
 		this.darkQuery?.removeEventListener?.("change", this.applyTheme);
+		this.stopFlair();
 		this.host.remove();
 		this.destroyed = true;
 		this.isOpen = false;
@@ -858,6 +1054,7 @@ export class Widget {
 		const shot = this.shot;
 		this.shotRow.hidden = !shot;
 		this.captureBtn.hidden = !!shot;
+		this.captureHint.hidden = !!shot;
 		if (shot) this.shotImg.src = shot.dataUrl;
 		else this.shotImg.removeAttribute("src");
 	}
@@ -930,6 +1127,7 @@ export class Widget {
 	}
 
 	private showError(message: string, field?: HTMLElement): void {
+		this.error.classList.remove("fb-error-rich");
 		this.error.textContent = message;
 		this.error.hidden = false;
 		if (field) {
@@ -952,13 +1150,72 @@ export class Widget {
 		this.busy = sending ? "sending" : null;
 		this.submit.disabled = sending;
 		this.form.setAttribute("aria-busy", String(sending));
-		this.submit.replaceChildren(
-			...(sending
-				? [
-						h("span", { class: "fb-spinner", "aria-hidden": "true" }),
-						this.t.sending,
-					]
-				: [this.t.send]),
+		this.renderSubmit();
+	}
+
+	/** "Send", "Sending…" or, after a failure, "Try again". */
+	private renderSubmit(): void {
+		const t = this.t;
+		if (this.busy === "sending")
+			this.submit.replaceChildren(
+				h("span", { class: "fb-spinner", "aria-hidden": "true" }),
+				t.sending,
+			);
+		else
+			this.submit.replaceChildren(
+				h("span", {
+					html: this.retrying ? icons.refresh : icons.send,
+					"aria-hidden": "true",
+					style: "display:contents",
+				}),
+				this.retrying ? t.retry : t.send,
+			);
+	}
+
+	private renderCount(): void {
+		const length = this.message.value.length;
+		this.count.hidden = length < MAX_MESSAGE_LENGTH * COUNTER_FROM;
+		this.count.textContent = `${length} / ${MAX_MESSAGE_LENGTH}`;
+	}
+
+	/** The list of what goes with the report: the page, the browser, the logs. */
+	private toggleAttached(): void {
+		const open = this.attachedList.hidden;
+		this.attachedList.hidden = !open;
+		this.attachedToggle.setAttribute("aria-expanded", String(open));
+		this.attachedToggle.textContent = open
+			? this.t.attachedHide
+			: this.t.attachedShow;
+		if (!open) return;
+		const t = this.t;
+		let browser = "";
+		try {
+			const device = getDeviceInfo();
+			browser = [
+				`${device.browser.name} ${device.browser.version}`.trim(),
+				`${device.os.name} ${device.os.version}`.trim(),
+				`${device.viewport.width}×${device.viewport.height}`,
+			]
+				.filter(Boolean)
+				.join(" · ");
+		} catch {
+			// no device details: the line is left out
+		}
+		const errors = getConsoleEntries().filter((e) => e.level === "error");
+		const row = (label: string, value: string) =>
+			h("li", {}, h("b", {}, `${label} `), value);
+		this.attachedList.replaceChildren(
+			row(t.attachedPage, redactUrl(location.href)),
+			...(browser ? [row(t.attachedBrowser, browser)] : []),
+			h(
+				"li",
+				{},
+				fill(t.attachedLogs, {
+					errors: errors.length,
+					requests: getNetworkEntries().length,
+					steps: getBreadcrumbs().length,
+				}),
+			),
 		);
 	}
 
@@ -994,33 +1251,80 @@ export class Widget {
 			// "My reports" appears with this first report.
 			this.scheduleRefresh();
 		} catch (error) {
+			// The button now says what it will do: try again.
+			this.retrying = true;
 			this.setSending(false);
 			if (this.destroyed) return;
-			const message =
-				error instanceof IngestError
-					? error.status === 0
-						? t.networkError
-						: error.message || t.genericError
-					: t.genericError;
-			this.showError(message);
+			if (error instanceof IngestError && error.status === 0) {
+				// Offline: the fear is losing the message, so say it is kept.
+				this.error.classList.add("fb-error-rich");
+				this.error.replaceChildren(
+					h("span", { html: icons.offline, "aria-hidden": "true" }),
+					h(
+						"span",
+						{},
+						h("b", {}, t.offlineTitle),
+						h("span", {}, t.offlineBody),
+					),
+				);
+				this.error.hidden = false;
+			} else
+				this.showError(
+					error instanceof IngestError
+						? error.message || t.genericError
+						: t.genericError,
+				);
 			this.submit.focus();
 			return;
 		}
 		this.setSending(false);
 		if (this.destroyed) return;
+		this.sentTo = typedEmail || stringOf(this.deps.getUser()?.email);
+		this.showSuccess();
+	}
+
+	/** "Thanks, it's sent", where the reply will come, and a small moment. */
+	private showSuccess(): void {
+		const t = this.t;
+		this.successNext.textContent = this.sentTo
+			? fill(t.successReplyEmail, { email: this.sentTo })
+			: t.successReply;
 		this.form.hidden = true;
 		this.success.hidden = false;
 		this.panel.focus({ preventScroll: true });
+		this.successHeld = false;
+		this.scheduleSuccessClose();
+		this.stopFlair();
+		if (this.reducedMotion()) return;
+		const icon = this.successIcon;
+		this.flair.push(
+			...popIn(icon),
+			...riseIn([this.successTitle, this.successNext, this.successActions]),
+			...burst(
+				this.success,
+				icon.offsetLeft + icon.offsetWidth / 2,
+				icon.offsetTop + icon.offsetHeight / 2,
+			),
+		);
+		if (this.launcher && !this.launcher.hidden)
+			this.flair.push(...pulse(this.launcher));
+	}
+
+	private scheduleSuccessClose(): void {
 		clearTimeout(this.successTimer);
+		if (this.successHeld) return;
 		this.successTimer = setTimeout(() => this.close(), SUCCESS_CLOSE_MS);
 	}
 
 	private reset(): void {
 		clearTimeout(this.successTimer);
+		this.stopFlair();
 		this.form.reset();
 		this.message.value = "";
 		this.email.value = "";
-		this.count.textContent = `0 / ${MAX_MESSAGE_LENGTH}`;
+		this.retrying = false;
+		this.renderSubmit();
+		this.renderCount();
 		this.shot = null;
 		this.renderShot();
 		this.clearError();

@@ -4,6 +4,11 @@ export type TattleStrings = Strings;
 export type TattleType = "bug" | "feature";
 export type Locale = "fr" | "en";
 export type Position = "bottom-right" | "bottom-left";
+/**
+ * The floating button: "label", a pill with an icon and words ("Feedback?"),
+ * or "round", the icon alone in a circle.
+ */
+export type ButtonStyle = "label" | "round";
 /** "system" follows `prefers-color-scheme`. */
 export type ColorScheme = "light" | "dark" | "system";
 
@@ -83,9 +88,14 @@ export interface InitOptions {
 	position?: Position;
 	/** Default true. */
 	showButton?: boolean;
+	/** Default "label": an icon and "Feedback?". "round" shows the icon alone. */
+	buttonStyle?: ButtonStyle;
 	/** Default from navigator.language ("fr" if it starts with "fr", else "en"). */
 	locale?: Locale;
-	/** CSS color, default "#2f55c9". Same as `theme.accent`. */
+	/**
+	 * CSS color. Default ink: "#18181b", and "#f4f4f5" in dark mode.
+	 * Same as `theme.accent`.
+	 */
 	accentColor?: string;
 	/** Colors, font and corner radius, to match your app's design. */
 	theme?: TattleTheme;

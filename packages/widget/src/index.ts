@@ -30,6 +30,7 @@ export type {
 	BeforeSend,
 	Breadcrumb,
 	BreadcrumbInput,
+	ButtonStyle,
 	CollectOptions,
 	ColorScheme,
 	ConsoleEntry,
@@ -98,6 +99,7 @@ export function init(options: InitOptions): void {
 			position:
 				options.position === "bottom-left" ? "bottom-left" : "bottom-right",
 			showButton: options.showButton !== false,
+			buttonStyle: options.buttonStyle === "round" ? "round" : "label",
 			locale:
 				options.locale === "fr" || options.locale === "en"
 					? options.locale
