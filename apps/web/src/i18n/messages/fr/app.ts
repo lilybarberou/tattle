@@ -9,6 +9,7 @@ export const app: typeof en = {
 		projectNav: "Projet",
 		workspaceNav: "Espace de travail",
 		triage: "Triage",
+		replies: "À répondre",
 		issues: "Tickets",
 		requests: "Demandes",
 		overview: "Vue d'ensemble",

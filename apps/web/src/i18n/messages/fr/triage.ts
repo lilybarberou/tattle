@@ -75,6 +75,22 @@ export const triage: typeof en = {
 		results: "Résultats",
 		similar: "Tickets similaires",
 	},
+	replies: {
+		title: "À répondre",
+		waiting: (count) =>
+			p(count, {
+				one: "# personne attend une réponse de l'équipe, la plus ancienne d'abord.",
+				other:
+					"# personnes attendent une réponse de l'équipe, la plus ancienne d'abord.",
+			}),
+		nobody: "Personne n'attend de réponse.",
+		emptyText:
+			"Quand quelqu'un vous écrit depuis le widget ou par e-mail, sa conversation arrive ici jusqu'à ce que l'équipe réponde.",
+		quote: (text) => `« ${text} »`,
+		queueLabel: "Conversations qui attendent une réponse",
+		about: (number, title) => `À propos de #${number} ${title}`,
+		keyMove: "suivante et précédente",
+	},
 	requests: {
 		title: "Demandes",
 		shippedCount: (count) =>

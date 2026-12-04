@@ -8,6 +8,7 @@ export const app = {
 		projectNav: "Project",
 		workspaceNav: "Workspace",
 		triage: "Triage",
+		replies: "To answer",
 		issues: "Issues",
 		requests: "Feature requests",
 		overview: "Overview",

@@ -30,6 +30,7 @@ import {
 	ListIcon,
 	LogOutIcon,
 	MenuIcon,
+	MessageCircleIcon,
 	MonitorIcon,
 	MoonIcon,
 	PlusIcon,
@@ -110,6 +111,7 @@ function NavLink({
 	icon: Icon,
 	children,
 	count,
+	tone = "neutral",
 	onNavigate,
 }: {
 	to: string;
@@ -117,6 +119,8 @@ function NavLink({
 	icon: IconType;
 	children: React.ReactNode;
 	count?: number;
+	/** Accent: people are waiting on the team. */
+	tone?: "neutral" | "accent";
 	onNavigate?: () => void;
 }) {
 	return (
@@ -136,7 +140,11 @@ function NavLink({
 						<span
 							className={cn(
 								"num rounded-full px-1.5 text-xs font-medium",
-								isActive ? "bg-brand text-surface" : "bg-surface text-ink",
+								isActive
+									? "bg-brand text-surface"
+									: tone === "accent"
+										? "bg-brand-soft text-brand"
+										: "bg-surface text-ink",
 							)}
 						>
 							{count}
@@ -244,6 +252,16 @@ function SidebarContent({
 					onNavigate={onNavigate}
 				>
 					{m.app.nav.triage}
+				</NavLink>
+				<NavLink
+					to="/p/$projectId/replies"
+					params={params}
+					icon={MessageCircleIcon}
+					count={current.awaitingCount}
+					tone="accent"
+					onNavigate={onNavigate}
+				>
+					{m.app.nav.replies}
 				</NavLink>
 				<NavLink
 					to="/p/$projectId/issues"

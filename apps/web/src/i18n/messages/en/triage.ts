@@ -66,6 +66,22 @@ export const triage = {
 		results: "Results",
 		similar: "Similar issues",
 	},
+	replies: {
+		title: "To answer",
+		waiting: (count: number) =>
+			p(count, {
+				one: "# person waits for an answer from the team, the longest waiting first.",
+				other:
+					"# people wait for an answer from the team, the longest waiting first.",
+			}),
+		nobody: "No one is waiting for an answer.",
+		emptyText:
+			"When someone writes to you from the widget or by email, their conversation lands here until the team answers.",
+		quote: (text: string) => `“${text}”`,
+		queueLabel: "Conversations waiting for an answer",
+		about: (number: number, title: string) => `About #${number} ${title}`,
+		keyMove: "next and previous",
+	},
 	requests: {
 		title: "Feature requests",
 		shippedCount: (count: number) => `${n(count)} shipped.`,
