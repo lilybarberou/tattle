@@ -74,7 +74,7 @@ function IssueRow({
 			<Link
 				to="/p/$projectId/issues/$number"
 				params={{ projectId, number: String(issue.number) }}
-				className="grid h-11 grid-cols-[14px_44px_auto_minmax(0,1fr)_auto] items-center gap-3 px-6 hover:bg-raised max-sm:h-auto max-sm:grid-cols-[14px_minmax(0,1fr)_auto] max-sm:py-2.5"
+				className="grid h-11 grid-cols-[24px_40px_auto_minmax(0,1fr)_auto] items-center gap-3 px-6 hover:bg-raised max-sm:h-auto max-sm:grid-cols-[14px_minmax(0,1fr)_auto] max-sm:py-2.5"
 			>
 				<PriorityIcon priority={issue.priority} />
 				<IssueNumber number={issue.number} className="max-sm:hidden" />
