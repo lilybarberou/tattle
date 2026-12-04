@@ -42,6 +42,17 @@ import { Route as ApiV1MyReportsSplatRouteImport } from './routes/api/v1/my-repo
 import { Route as ApiV1UnsubscribeTokenRouteImport } from './routes/api/v1/unsubscribe.$token'
 import { Route as AppPProjectIdIssuesIndexRouteImport } from './routes/_app/p/$projectId/issues/index'
 import { Route as AppPProjectIdIssuesNumberRouteImport } from './routes/_app/p/$projectId/issues/$number'
+import { Route as AppPProjectIdSettingsIndexRouteImport } from './routes/_app/p/$projectId/settings/index'
+import { Route as AppPProjectIdSettingsChatRouteImport } from './routes/_app/p/$projectId/settings/chat'
+import { Route as AppPProjectIdSettingsDangerRouteImport } from './routes/_app/p/$projectId/settings/danger'
+import { Route as AppPProjectIdSettingsGeneralRouteImport } from './routes/_app/p/$projectId/settings/general'
+import { Route as AppPProjectIdSettingsGithubRouteImport } from './routes/_app/p/$projectId/settings/github'
+import { Route as AppPProjectIdSettingsInstallRouteImport } from './routes/_app/p/$projectId/settings/install'
+import { Route as AppPProjectIdSettingsKeysRouteImport } from './routes/_app/p/$projectId/settings/keys'
+import { Route as AppPProjectIdSettingsMembersRouteImport } from './routes/_app/p/$projectId/settings/members'
+import { Route as AppPProjectIdSettingsOriginsRouteImport } from './routes/_app/p/$projectId/settings/origins'
+import { Route as AppPProjectIdSettingsPortalRouteImport } from './routes/_app/p/$projectId/settings/portal'
+import { Route as AppPProjectIdSettingsWebhooksRouteImport } from './routes/_app/p/$projectId/settings/webhooks'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -209,6 +220,72 @@ const AppPProjectIdIssuesNumberRoute =
     path: '/issues/$number',
     getParentRoute: () => AppPProjectIdRoute,
   } as any)
+const AppPProjectIdSettingsIndexRoute =
+  AppPProjectIdSettingsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppPProjectIdSettingsRoute,
+  } as any)
+const AppPProjectIdSettingsChatRoute =
+  AppPProjectIdSettingsChatRouteImport.update({
+    id: '/chat',
+    path: '/chat',
+    getParentRoute: () => AppPProjectIdSettingsRoute,
+  } as any)
+const AppPProjectIdSettingsDangerRoute =
+  AppPProjectIdSettingsDangerRouteImport.update({
+    id: '/danger',
+    path: '/danger',
+    getParentRoute: () => AppPProjectIdSettingsRoute,
+  } as any)
+const AppPProjectIdSettingsGeneralRoute =
+  AppPProjectIdSettingsGeneralRouteImport.update({
+    id: '/general',
+    path: '/general',
+    getParentRoute: () => AppPProjectIdSettingsRoute,
+  } as any)
+const AppPProjectIdSettingsGithubRoute =
+  AppPProjectIdSettingsGithubRouteImport.update({
+    id: '/github',
+    path: '/github',
+    getParentRoute: () => AppPProjectIdSettingsRoute,
+  } as any)
+const AppPProjectIdSettingsInstallRoute =
+  AppPProjectIdSettingsInstallRouteImport.update({
+    id: '/install',
+    path: '/install',
+    getParentRoute: () => AppPProjectIdSettingsRoute,
+  } as any)
+const AppPProjectIdSettingsKeysRoute =
+  AppPProjectIdSettingsKeysRouteImport.update({
+    id: '/keys',
+    path: '/keys',
+    getParentRoute: () => AppPProjectIdSettingsRoute,
+  } as any)
+const AppPProjectIdSettingsMembersRoute =
+  AppPProjectIdSettingsMembersRouteImport.update({
+    id: '/members',
+    path: '/members',
+    getParentRoute: () => AppPProjectIdSettingsRoute,
+  } as any)
+const AppPProjectIdSettingsOriginsRoute =
+  AppPProjectIdSettingsOriginsRouteImport.update({
+    id: '/origins',
+    path: '/origins',
+    getParentRoute: () => AppPProjectIdSettingsRoute,
+  } as any)
+const AppPProjectIdSettingsPortalRoute =
+  AppPProjectIdSettingsPortalRouteImport.update({
+    id: '/portal',
+    path: '/portal',
+    getParentRoute: () => AppPProjectIdSettingsRoute,
+  } as any)
+const AppPProjectIdSettingsWebhooksRoute =
+  AppPProjectIdSettingsWebhooksRouteImport.update({
+    id: '/webhooks',
+    path: '/webhooks',
+    getParentRoute: () => AppPProjectIdSettingsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -235,14 +312,25 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/overview': typeof AppPProjectIdOverviewRoute
   '/p/$projectId/replies': typeof AppPProjectIdRepliesRoute
   '/p/$projectId/requests': typeof AppPProjectIdRequestsRoute
-  '/p/$projectId/settings': typeof AppPProjectIdSettingsRoute
+  '/p/$projectId/settings': typeof AppPProjectIdSettingsRouteWithChildren
   '/p/$projectId/triage': typeof AppPProjectIdTriageRoute
   '/api/v1/github/$projectId': typeof ApiV1GithubProjectIdRoute
   '/api/v1/my-reports/$': typeof ApiV1MyReportsSplatRoute
   '/api/v1/unsubscribe/$token': typeof ApiV1UnsubscribeTokenRoute
   '/p/$projectId/': typeof AppPProjectIdIndexRoute
   '/p/$projectId/issues/$number': typeof AppPProjectIdIssuesNumberRoute
+  '/p/$projectId/settings/chat': typeof AppPProjectIdSettingsChatRoute
+  '/p/$projectId/settings/danger': typeof AppPProjectIdSettingsDangerRoute
+  '/p/$projectId/settings/general': typeof AppPProjectIdSettingsGeneralRoute
+  '/p/$projectId/settings/github': typeof AppPProjectIdSettingsGithubRoute
+  '/p/$projectId/settings/install': typeof AppPProjectIdSettingsInstallRoute
+  '/p/$projectId/settings/keys': typeof AppPProjectIdSettingsKeysRoute
+  '/p/$projectId/settings/members': typeof AppPProjectIdSettingsMembersRoute
+  '/p/$projectId/settings/origins': typeof AppPProjectIdSettingsOriginsRoute
+  '/p/$projectId/settings/portal': typeof AppPProjectIdSettingsPortalRoute
+  '/p/$projectId/settings/webhooks': typeof AppPProjectIdSettingsWebhooksRoute
   '/p/$projectId/issues/': typeof AppPProjectIdIssuesIndexRoute
+  '/p/$projectId/settings/': typeof AppPProjectIdSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/consent': typeof ConsentRoute
@@ -268,14 +356,24 @@ export interface FileRoutesByTo {
   '/p/$projectId/overview': typeof AppPProjectIdOverviewRoute
   '/p/$projectId/replies': typeof AppPProjectIdRepliesRoute
   '/p/$projectId/requests': typeof AppPProjectIdRequestsRoute
-  '/p/$projectId/settings': typeof AppPProjectIdSettingsRoute
   '/p/$projectId/triage': typeof AppPProjectIdTriageRoute
   '/api/v1/github/$projectId': typeof ApiV1GithubProjectIdRoute
   '/api/v1/my-reports/$': typeof ApiV1MyReportsSplatRoute
   '/api/v1/unsubscribe/$token': typeof ApiV1UnsubscribeTokenRoute
   '/p/$projectId': typeof AppPProjectIdIndexRoute
   '/p/$projectId/issues/$number': typeof AppPProjectIdIssuesNumberRoute
+  '/p/$projectId/settings/chat': typeof AppPProjectIdSettingsChatRoute
+  '/p/$projectId/settings/danger': typeof AppPProjectIdSettingsDangerRoute
+  '/p/$projectId/settings/general': typeof AppPProjectIdSettingsGeneralRoute
+  '/p/$projectId/settings/github': typeof AppPProjectIdSettingsGithubRoute
+  '/p/$projectId/settings/install': typeof AppPProjectIdSettingsInstallRoute
+  '/p/$projectId/settings/keys': typeof AppPProjectIdSettingsKeysRoute
+  '/p/$projectId/settings/members': typeof AppPProjectIdSettingsMembersRoute
+  '/p/$projectId/settings/origins': typeof AppPProjectIdSettingsOriginsRoute
+  '/p/$projectId/settings/portal': typeof AppPProjectIdSettingsPortalRoute
+  '/p/$projectId/settings/webhooks': typeof AppPProjectIdSettingsWebhooksRoute
   '/p/$projectId/issues': typeof AppPProjectIdIssuesIndexRoute
+  '/p/$projectId/settings': typeof AppPProjectIdSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -304,14 +402,25 @@ export interface FileRoutesById {
   '/_app/p/$projectId/overview': typeof AppPProjectIdOverviewRoute
   '/_app/p/$projectId/replies': typeof AppPProjectIdRepliesRoute
   '/_app/p/$projectId/requests': typeof AppPProjectIdRequestsRoute
-  '/_app/p/$projectId/settings': typeof AppPProjectIdSettingsRoute
+  '/_app/p/$projectId/settings': typeof AppPProjectIdSettingsRouteWithChildren
   '/_app/p/$projectId/triage': typeof AppPProjectIdTriageRoute
   '/api/v1/github/$projectId': typeof ApiV1GithubProjectIdRoute
   '/api/v1/my-reports/$': typeof ApiV1MyReportsSplatRoute
   '/api/v1/unsubscribe/$token': typeof ApiV1UnsubscribeTokenRoute
   '/_app/p/$projectId/': typeof AppPProjectIdIndexRoute
   '/_app/p/$projectId/issues/$number': typeof AppPProjectIdIssuesNumberRoute
+  '/_app/p/$projectId/settings/chat': typeof AppPProjectIdSettingsChatRoute
+  '/_app/p/$projectId/settings/danger': typeof AppPProjectIdSettingsDangerRoute
+  '/_app/p/$projectId/settings/general': typeof AppPProjectIdSettingsGeneralRoute
+  '/_app/p/$projectId/settings/github': typeof AppPProjectIdSettingsGithubRoute
+  '/_app/p/$projectId/settings/install': typeof AppPProjectIdSettingsInstallRoute
+  '/_app/p/$projectId/settings/keys': typeof AppPProjectIdSettingsKeysRoute
+  '/_app/p/$projectId/settings/members': typeof AppPProjectIdSettingsMembersRoute
+  '/_app/p/$projectId/settings/origins': typeof AppPProjectIdSettingsOriginsRoute
+  '/_app/p/$projectId/settings/portal': typeof AppPProjectIdSettingsPortalRoute
+  '/_app/p/$projectId/settings/webhooks': typeof AppPProjectIdSettingsWebhooksRoute
   '/_app/p/$projectId/issues/': typeof AppPProjectIdIssuesIndexRoute
+  '/_app/p/$projectId/settings/': typeof AppPProjectIdSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -347,7 +456,18 @@ export interface FileRouteTypes {
     | '/api/v1/unsubscribe/$token'
     | '/p/$projectId/'
     | '/p/$projectId/issues/$number'
+    | '/p/$projectId/settings/chat'
+    | '/p/$projectId/settings/danger'
+    | '/p/$projectId/settings/general'
+    | '/p/$projectId/settings/github'
+    | '/p/$projectId/settings/install'
+    | '/p/$projectId/settings/keys'
+    | '/p/$projectId/settings/members'
+    | '/p/$projectId/settings/origins'
+    | '/p/$projectId/settings/portal'
+    | '/p/$projectId/settings/webhooks'
     | '/p/$projectId/issues/'
+    | '/p/$projectId/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/consent'
@@ -373,14 +493,24 @@ export interface FileRouteTypes {
     | '/p/$projectId/overview'
     | '/p/$projectId/replies'
     | '/p/$projectId/requests'
-    | '/p/$projectId/settings'
     | '/p/$projectId/triage'
     | '/api/v1/github/$projectId'
     | '/api/v1/my-reports/$'
     | '/api/v1/unsubscribe/$token'
     | '/p/$projectId'
     | '/p/$projectId/issues/$number'
+    | '/p/$projectId/settings/chat'
+    | '/p/$projectId/settings/danger'
+    | '/p/$projectId/settings/general'
+    | '/p/$projectId/settings/github'
+    | '/p/$projectId/settings/install'
+    | '/p/$projectId/settings/keys'
+    | '/p/$projectId/settings/members'
+    | '/p/$projectId/settings/origins'
+    | '/p/$projectId/settings/portal'
+    | '/p/$projectId/settings/webhooks'
     | '/p/$projectId/issues'
+    | '/p/$projectId/settings'
   id:
     | '__root__'
     | '/_app'
@@ -415,7 +545,18 @@ export interface FileRouteTypes {
     | '/api/v1/unsubscribe/$token'
     | '/_app/p/$projectId/'
     | '/_app/p/$projectId/issues/$number'
+    | '/_app/p/$projectId/settings/chat'
+    | '/_app/p/$projectId/settings/danger'
+    | '/_app/p/$projectId/settings/general'
+    | '/_app/p/$projectId/settings/github'
+    | '/_app/p/$projectId/settings/install'
+    | '/_app/p/$projectId/settings/keys'
+    | '/_app/p/$projectId/settings/members'
+    | '/_app/p/$projectId/settings/origins'
+    | '/_app/p/$projectId/settings/portal'
+    | '/_app/p/$projectId/settings/webhooks'
     | '/_app/p/$projectId/issues/'
+    | '/_app/p/$projectId/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -673,14 +814,124 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdIssuesNumberRouteImport
       parentRoute: typeof AppPProjectIdRoute
     }
+    '/_app/p/$projectId/settings/': {
+      id: '/_app/p/$projectId/settings/'
+      path: '/'
+      fullPath: '/p/$projectId/settings/'
+      preLoaderRoute: typeof AppPProjectIdSettingsIndexRouteImport
+      parentRoute: typeof AppPProjectIdSettingsRoute
+    }
+    '/_app/p/$projectId/settings/chat': {
+      id: '/_app/p/$projectId/settings/chat'
+      path: '/chat'
+      fullPath: '/p/$projectId/settings/chat'
+      preLoaderRoute: typeof AppPProjectIdSettingsChatRouteImport
+      parentRoute: typeof AppPProjectIdSettingsRoute
+    }
+    '/_app/p/$projectId/settings/danger': {
+      id: '/_app/p/$projectId/settings/danger'
+      path: '/danger'
+      fullPath: '/p/$projectId/settings/danger'
+      preLoaderRoute: typeof AppPProjectIdSettingsDangerRouteImport
+      parentRoute: typeof AppPProjectIdSettingsRoute
+    }
+    '/_app/p/$projectId/settings/general': {
+      id: '/_app/p/$projectId/settings/general'
+      path: '/general'
+      fullPath: '/p/$projectId/settings/general'
+      preLoaderRoute: typeof AppPProjectIdSettingsGeneralRouteImport
+      parentRoute: typeof AppPProjectIdSettingsRoute
+    }
+    '/_app/p/$projectId/settings/github': {
+      id: '/_app/p/$projectId/settings/github'
+      path: '/github'
+      fullPath: '/p/$projectId/settings/github'
+      preLoaderRoute: typeof AppPProjectIdSettingsGithubRouteImport
+      parentRoute: typeof AppPProjectIdSettingsRoute
+    }
+    '/_app/p/$projectId/settings/install': {
+      id: '/_app/p/$projectId/settings/install'
+      path: '/install'
+      fullPath: '/p/$projectId/settings/install'
+      preLoaderRoute: typeof AppPProjectIdSettingsInstallRouteImport
+      parentRoute: typeof AppPProjectIdSettingsRoute
+    }
+    '/_app/p/$projectId/settings/keys': {
+      id: '/_app/p/$projectId/settings/keys'
+      path: '/keys'
+      fullPath: '/p/$projectId/settings/keys'
+      preLoaderRoute: typeof AppPProjectIdSettingsKeysRouteImport
+      parentRoute: typeof AppPProjectIdSettingsRoute
+    }
+    '/_app/p/$projectId/settings/members': {
+      id: '/_app/p/$projectId/settings/members'
+      path: '/members'
+      fullPath: '/p/$projectId/settings/members'
+      preLoaderRoute: typeof AppPProjectIdSettingsMembersRouteImport
+      parentRoute: typeof AppPProjectIdSettingsRoute
+    }
+    '/_app/p/$projectId/settings/origins': {
+      id: '/_app/p/$projectId/settings/origins'
+      path: '/origins'
+      fullPath: '/p/$projectId/settings/origins'
+      preLoaderRoute: typeof AppPProjectIdSettingsOriginsRouteImport
+      parentRoute: typeof AppPProjectIdSettingsRoute
+    }
+    '/_app/p/$projectId/settings/portal': {
+      id: '/_app/p/$projectId/settings/portal'
+      path: '/portal'
+      fullPath: '/p/$projectId/settings/portal'
+      preLoaderRoute: typeof AppPProjectIdSettingsPortalRouteImport
+      parentRoute: typeof AppPProjectIdSettingsRoute
+    }
+    '/_app/p/$projectId/settings/webhooks': {
+      id: '/_app/p/$projectId/settings/webhooks'
+      path: '/webhooks'
+      fullPath: '/p/$projectId/settings/webhooks'
+      preLoaderRoute: typeof AppPProjectIdSettingsWebhooksRouteImport
+      parentRoute: typeof AppPProjectIdSettingsRoute
+    }
   }
 }
+
+interface AppPProjectIdSettingsRouteChildren {
+  AppPProjectIdSettingsChatRoute: typeof AppPProjectIdSettingsChatRoute
+  AppPProjectIdSettingsDangerRoute: typeof AppPProjectIdSettingsDangerRoute
+  AppPProjectIdSettingsGeneralRoute: typeof AppPProjectIdSettingsGeneralRoute
+  AppPProjectIdSettingsGithubRoute: typeof AppPProjectIdSettingsGithubRoute
+  AppPProjectIdSettingsInstallRoute: typeof AppPProjectIdSettingsInstallRoute
+  AppPProjectIdSettingsKeysRoute: typeof AppPProjectIdSettingsKeysRoute
+  AppPProjectIdSettingsMembersRoute: typeof AppPProjectIdSettingsMembersRoute
+  AppPProjectIdSettingsOriginsRoute: typeof AppPProjectIdSettingsOriginsRoute
+  AppPProjectIdSettingsPortalRoute: typeof AppPProjectIdSettingsPortalRoute
+  AppPProjectIdSettingsWebhooksRoute: typeof AppPProjectIdSettingsWebhooksRoute
+  AppPProjectIdSettingsIndexRoute: typeof AppPProjectIdSettingsIndexRoute
+}
+
+const AppPProjectIdSettingsRouteChildren: AppPProjectIdSettingsRouteChildren = {
+  AppPProjectIdSettingsChatRoute: AppPProjectIdSettingsChatRoute,
+  AppPProjectIdSettingsDangerRoute: AppPProjectIdSettingsDangerRoute,
+  AppPProjectIdSettingsGeneralRoute: AppPProjectIdSettingsGeneralRoute,
+  AppPProjectIdSettingsGithubRoute: AppPProjectIdSettingsGithubRoute,
+  AppPProjectIdSettingsInstallRoute: AppPProjectIdSettingsInstallRoute,
+  AppPProjectIdSettingsKeysRoute: AppPProjectIdSettingsKeysRoute,
+  AppPProjectIdSettingsMembersRoute: AppPProjectIdSettingsMembersRoute,
+  AppPProjectIdSettingsOriginsRoute: AppPProjectIdSettingsOriginsRoute,
+  AppPProjectIdSettingsPortalRoute: AppPProjectIdSettingsPortalRoute,
+  AppPProjectIdSettingsWebhooksRoute: AppPProjectIdSettingsWebhooksRoute,
+  AppPProjectIdSettingsIndexRoute: AppPProjectIdSettingsIndexRoute,
+}
+
+const AppPProjectIdSettingsRouteWithChildren =
+  AppPProjectIdSettingsRoute._addFileChildren(
+    AppPProjectIdSettingsRouteChildren,
+  )
 
 interface AppPProjectIdRouteChildren {
   AppPProjectIdOverviewRoute: typeof AppPProjectIdOverviewRoute
   AppPProjectIdRepliesRoute: typeof AppPProjectIdRepliesRoute
   AppPProjectIdRequestsRoute: typeof AppPProjectIdRequestsRoute
-  AppPProjectIdSettingsRoute: typeof AppPProjectIdSettingsRoute
+  AppPProjectIdSettingsRoute: typeof AppPProjectIdSettingsRouteWithChildren
   AppPProjectIdTriageRoute: typeof AppPProjectIdTriageRoute
   AppPProjectIdIndexRoute: typeof AppPProjectIdIndexRoute
   AppPProjectIdIssuesNumberRoute: typeof AppPProjectIdIssuesNumberRoute
@@ -691,7 +942,7 @@ const AppPProjectIdRouteChildren: AppPProjectIdRouteChildren = {
   AppPProjectIdOverviewRoute: AppPProjectIdOverviewRoute,
   AppPProjectIdRepliesRoute: AppPProjectIdRepliesRoute,
   AppPProjectIdRequestsRoute: AppPProjectIdRequestsRoute,
-  AppPProjectIdSettingsRoute: AppPProjectIdSettingsRoute,
+  AppPProjectIdSettingsRoute: AppPProjectIdSettingsRouteWithChildren,
   AppPProjectIdTriageRoute: AppPProjectIdTriageRoute,
   AppPProjectIdIndexRoute: AppPProjectIdIndexRoute,
   AppPProjectIdIssuesNumberRoute: AppPProjectIdIssuesNumberRoute,

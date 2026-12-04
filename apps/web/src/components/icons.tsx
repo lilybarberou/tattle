@@ -41,12 +41,18 @@ export {
 	/** A probable duplicate. */
 	CopySimpleIcon as DuplicateIcon,
 	DownloadSimpleIcon as DownloadIcon,
+	/** Show a password. */
+	EyeIcon,
+	/** Hide a password. */
+	EyeSlashIcon as EyeOffIcon,
 	/** Filter a list. */
 	FunnelSimpleIcon as FilterIcon,
 	/** Project settings. */
 	GearSixIcon as SettingsIcon,
 	GitMergeIcon as MergeIcon,
 	GitPullRequestIcon,
+	/** An allowed site. */
+	GlobeIcon,
 	ImageBrokenIcon as ImageOffIcon,
 	/** A screenshot. */
 	ImageIcon,

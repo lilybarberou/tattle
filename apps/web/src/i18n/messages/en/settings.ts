@@ -3,6 +3,20 @@ export const settings = {
 	title: "Project settings",
 	description: (name: string, key: string) => `${name} · public key ${key}`,
 	ownersAndAdminsOnly: "Only owners and admins can change this.",
+	navTitle: "Settings",
+	navLabel: "Settings sections",
+	nav: {
+		general: "General",
+		install: "Install the widget",
+		keys: "Keys and identity",
+		origins: "Allowed sites",
+		chat: "Discord and Slack",
+		webhooks: "Webhooks",
+		github: "GitHub",
+		portal: "Public requests",
+		members: "Members",
+		danger: "Danger zone",
+	},
 	general: {
 		title: "General",
 		description:
@@ -27,6 +41,45 @@ export const settings = {
 			"Swift, Kotlin, Flutter, React Native or a backend: send reports with one JSON request. The",
 		apiLink: "ingest API reference",
 		apiAfter: "lists every field.",
+		keyLine: (name: string) => `${name} · public key`,
+		copyKey: "Copy the public key",
+		keyCopied: "Public key copied",
+		tabReactNative: "React Native",
+		tabOther: "Other app (API)",
+		pasteBefore: "Paste it before",
+		pasteAfter: "on every page. Then say who is signed in with",
+		rnIntro:
+			"Wrap your app with the provider, around your navigation: what it wraps is what screenshots show.",
+		rnPackageBefore: "The package is not on npm yet: the",
+		rnPackageLink: "SDK's guide",
+		rnPackageAfter: "says how to install it.",
+		stepsLabel: "Installation steps",
+		steps: {
+			keyTitle: "Key created",
+			keyText: (name: string) => `For ${name}`,
+			originTitle: "Site allowed",
+			originNone:
+				"Any site can send reports for now. List yours before going live.",
+			originAfterReport:
+				"Reports already come in. List your sites to keep the others out.",
+			originAdd: "Add a site",
+			originList: (first: string, more: number) =>
+				more > 0 ? `${first} and ${more} more` : first,
+			waitTitle: "Waiting for the first report…",
+			waitText: "Open your site or app and send a test.",
+			reportTitle: "First report received",
+			reportFrom: (where: string) => `From ${where}`,
+			openIssue: (number: number) => `Open #${number}`,
+			openTriage: "See it in Triage",
+		},
+	},
+	keys: {
+		title: "Keys and identity",
+		description:
+			"The public key goes in your app's code. The identity secret stays on your server.",
+		publicKey: "Public key",
+		publicKeyHelp:
+			"It is public: it sits in your pages' code. It only lets reports in, from your allowed sites.",
 	},
 	origins: {
 		title: "Allowed sites",
@@ -36,6 +89,16 @@ export const settings = {
 		mobile: "Mobile apps are not affected: they send no site address.",
 		label: "One address per line",
 		save: "Save sites",
+		list: "Sites allowed to send reports",
+		addLabel: "Add a site",
+		addPlaceholder: "shop.example.com",
+		add: "Add",
+		hint: "The https:// is added for you. A pasted page address keeps its site only.",
+		remove: (site: string) => `Remove ${site}`,
+		invalid: (value: string) => `“${value}” is not a site address.`,
+		already: (site: string) => `${site} is already listed.`,
+		added: (site: string) => `${site} added`,
+		removed: (site: string) => `${site} removed`,
 	},
 	identity: {
 		title: "Verified identity",
@@ -119,6 +182,25 @@ export const settings = {
 		delivered: "Delivered",
 		failed: "Failed",
 		retrying: "Retrying",
+		test: "Test",
+		healthOk: (status: number | null) =>
+			status ? `Delivered · ${status}` : "Delivered",
+		healthRetrying: (tries: number) =>
+			`Failed, trying again (${tries} ${tries === 1 ? "try" : "tries"})`,
+		healthFailing: (failures: number) =>
+			failures === 1 ? "1 failure" : `${failures} failures in a row`,
+		healthIdle: "Nothing sent yet",
+		deliveryResult: (status: number | null, tries: number) =>
+			`${status ? `${status} · ` : ""}${tries} ${tries === 1 ? "try" : "tries"}`,
+		eventShort: {
+			"report.created": "Report received",
+			"issue.created": "Issue opened",
+			"issue.updated": "Issue changed",
+			"comment.created": "Comment",
+			"message.created": "Message",
+		},
+		noneMeansAll: "None checked: every event.",
+		recentFor: (url: string) => `Recent deliveries to ${url}`,
 	},
 	github: {
 		title: "GitHub",
@@ -151,6 +233,20 @@ export const settings = {
 		newSecret: "New secret",
 		oldStops: "The old one stops working at once.",
 		lastDelivery: "Last delivery",
+		toggleShort: "Sync pull requests",
+		connected: "Connected",
+		waiting: "Waiting for GitHub",
+		off: "Off",
+		stepsLabel: "Connect a repository",
+		stepOpenTitle: "Open Settings → Webhooks → Add webhook in the repository",
+		stepOpenText: "On GitHub, in the repository your pull requests go to.",
+		stepPasteTitle: "Paste the address and the secret",
+		stepPasteText: "Content type: application/json.",
+		stepEventsTitle: "Check “Pull requests” only",
+		stepEventsText:
+			"Under “Let me select individual events”, then Add webhook. GitHub sends a test right away.",
+		stepPingWait: "Waiting for GitHub's test…",
+		stepPingTitle: "Test received",
 	},
 	portal: {
 		title: "Public feature requests",
@@ -159,6 +255,12 @@ export const settings = {
 		publish: "Publish the page",
 		address: "Address",
 		open: "Open the public page",
+	},
+	members: {
+		title: "Members",
+		description: (organization: string) =>
+			`Everyone in ${organization} sees this project, triages it and answers its reporters.`,
+		manage: "Invite or manage members",
 	},
 	danger: {
 		title: "Delete this project",

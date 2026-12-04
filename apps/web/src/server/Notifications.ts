@@ -449,7 +449,7 @@ export class Notifications extends Context.Service<
 								}),
 								action: {
 									label: emails.webhook.action(chat),
-									url: `${env.baseUrl}/p/${p.id}/settings#${chat ? "notifications" : "webhooks"}`,
+									url: `${env.baseUrl}/p/${p.id}/settings/${chat ? "chat" : "webhooks"}`,
 								},
 							};
 						});
