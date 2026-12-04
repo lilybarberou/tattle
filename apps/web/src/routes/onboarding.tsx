@@ -1,4 +1,9 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	Link,
+	redirect,
+	useNavigate,
+} from "@tanstack/react-router";
 import { useState } from "react";
 import { AnimatedLogo } from "#/components/animated-logo";
 import { authErrorMessage } from "#/components/auth-shell";
@@ -23,6 +28,8 @@ function Onboarding() {
 	const { m } = useI18n();
 	const t = m.auth.onboarding;
 	const existingOrg = workspace.organizations[0];
+	// A first project ends the onboarding; another one is a new project.
+	const another = workspace.projects.length > 0;
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 
@@ -54,7 +61,7 @@ function Onboarding() {
 				data: { organizationId, name: String(form.get("project")) },
 			});
 			await navigate({
-				to: "/p/$projectId/settings",
+				to: "/p/$projectId/settings/install",
 				params: { projectId: created.id },
 			});
 		} catch (e) {
@@ -71,8 +78,12 @@ function Onboarding() {
 				className="w-full max-w-sm rounded-2xl border bg-surface p-7 space-y-5"
 			>
 				<div className="space-y-1">
-					<h1 className="text-xl font-semibold">{t.title}</h1>
-					<p className="text-muted-foreground">{t.intro}</p>
+					<h1 className="text-xl font-semibold">
+						{another ? t.newTitle : t.title}
+					</h1>
+					<p className="text-muted-foreground">
+						{existingOrg ? t.inOrganization(existingOrg.name) : t.intro}
+					</p>
 				</div>
 				{!existingOrg && (
 					<div className="space-y-1.5">
@@ -92,12 +103,34 @@ function Onboarding() {
 						name="project"
 						required
 						placeholder={t.projectPlaceholder}
+						maxLength={80}
+						autoFocus
+						className="max-md:h-11"
 					/>
 				</div>
-				{error && <p className="text-destructive">{error}</p>}
-				<Button type="submit" className="w-full" disabled={pending}>
-					{t.create}
-				</Button>
+				{error && (
+					<p role="alert" className="text-destructive">
+						{error}
+					</p>
+				)}
+				<div className="space-y-2">
+					<Button
+						type="submit"
+						className="h-11 w-full md:h-10"
+						disabled={pending}
+					>
+						{t.create}
+					</Button>
+					{another && (
+						<Button
+							asChild
+							variant="ghost"
+							className="h-11 w-full text-muted-foreground md:h-10"
+						>
+							<Link to="/">{t.cancel}</Link>
+						</Button>
+					)}
+				</div>
 			</form>
 		</main>
 	);
