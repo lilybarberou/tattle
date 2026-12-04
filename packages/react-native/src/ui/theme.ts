@@ -6,7 +6,10 @@ import type {
 	ThemeColors,
 } from "../types";
 
-export const DEFAULT_ACCENT = "#2f55c9";
+/** Ink: near black by day, near white by night (`dark`), in any app. */
+export const DEFAULT_ACCENT = "#18181b";
+/** Text on an accent the app chose, as before the ink default. */
+const CUSTOM_ACCENT_TEXT = "#ffffff";
 const DEFAULT_RADIUS = 11;
 const DEFAULT_TITLE_SIZE = 17;
 
@@ -35,6 +38,8 @@ const light: BaseColors = {
 
 const dark: BaseColors = {
 	...light,
+	accent: "#f4f4f5",
+	accentText: "#18181b",
 	background: "#1c1c21",
 	text: "#f4f4f5",
 	mutedText: "#a1a1aa",
@@ -78,6 +83,8 @@ export interface Theme {
 	selectedFg: string;
 	selectedIcon: string;
 	selectedBorder: string;
+	/** True with the default ink: on the editor's dark, its buttons turn light. */
+	defaultAccent: boolean;
 	/** The solid edge under the send button, or null. */
 	accentEdge: string | null;
 	/** Font and size of the sheet's title. */
@@ -134,11 +141,16 @@ export function buildTheme(
 	scheme: "light" | "dark",
 	accentColor?: string,
 ): Theme {
+	const own = colors(input);
+	const ownDark = scheme === "dark" ? colors(input?.dark) : {};
+	const customAccent = !!(accentColor || own.accent || ownDark.accent);
 	const c: BaseColors & ThemeColors = {
 		...(scheme === "dark" ? dark : light),
+		// An accent the app chose keeps white text, at night too.
+		...(customAccent ? { accentText: CUSTOM_ACCENT_TEXT } : {}),
 		...(accentColor ? { accent: accentColor } : {}),
-		...colors(input),
-		...(scheme === "dark" ? colors(input?.dark) : {}),
+		...own,
+		...ownDark,
 	};
 	const radius = nonNegative(input?.radius) ?? DEFAULT_RADIUS;
 	const family = text(input?.fontFamily);
@@ -168,6 +180,7 @@ export function buildTheme(
 		selectedIcon: c.selectedText ?? c.accent,
 		selectedBorder: c.selectedBorder ?? c.border,
 		accentEdge: c.accentEdge ?? null,
+		defaultAccent: !customAccent,
 		title: {
 			...(titleFamily
 				? { fontFamily: titleFamily, fontWeight: "normal" }
