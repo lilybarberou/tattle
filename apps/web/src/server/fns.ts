@@ -41,6 +41,12 @@ import {
 	WEBHOOK_EVENTS,
 	WEBHOOK_FORMATS,
 } from "#/shared/issues";
+import {
+	LABEL_COLORS,
+	MAX_LABEL_LENGTH,
+	normalizeLabel,
+	readLabelColors,
+} from "#/shared/labels";
 import { NOTIFICATION_TYPES } from "#/shared/notifications";
 import { isPortalSlug } from "#/shared/portal-slug";
 import {
@@ -279,13 +285,22 @@ export const getWorkspaceFn = createServerFn({ method: "GET" }).handler(() =>
 							slug: project.slug,
 							organizationId: project.organizationId,
 							triageCount: sql<number>`(select count(*) from ${issue} where ${issue.projectId} = ${project.id} and ${issue.status} = 'triage')::int`,
+							labelColors: project.labelColors,
 						})
 						.from(project)
 						.where(inArray(project.organizationId, [...p.organizationIds]))
 						.orderBy(project.createdAt),
 				),
 			]);
-			return { baseUrl, build, organizations, projects };
+			return {
+				baseUrl,
+				build,
+				organizations,
+				projects: projects.map((row) => ({
+					...row,
+					labelColors: readLabelColors(row.labelColors),
+				})),
+			};
 		}),
 	),
 );
@@ -743,6 +758,66 @@ export const listAssigneesFn = createServerFn({ method: "GET" })
 					members,
 					agents,
 				};
+			}),
+		),
+	);
+
+// ---------- Labels ----------
+
+/** The project's labels in use, the most used first: the picker's choices. */
+export const listLabelsFn = createServerFn({ method: "GET" })
+	.validator(z.object({ projectId: z.string() }))
+	.handler(({ data }) =>
+		run(
+			Effect.gen(function* () {
+				const { project: row } = yield* withProject(data.projectId);
+				const database = yield* Database;
+				const used = yield* database.query((db) =>
+					db
+						.select({
+							label: sql<string>`l.label`,
+							count: sql<number>`count(*)::int`,
+						})
+						.from(
+							sql`${issue} cross join lateral unnest(${issue.labels}) as l(label)`,
+						)
+						.where(eq(issue.projectId, row.id))
+						.groupBy(sql`l.label`)
+						.orderBy(sql`count(*) desc`, sql`l.label`)
+						.limit(200),
+				);
+				return used.map((u) => u.label);
+			}),
+		),
+	);
+
+/**
+ * Sets the colour of one of the project's labels, a new one or one in use.
+ * Every member may: labels are part of triage.
+ */
+export const setLabelColorFn = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			projectId: z.string(),
+			label: z.string().trim().min(1).max(MAX_LABEL_LENGTH),
+			color: z.enum(LABEL_COLORS),
+		}),
+	)
+	.handler(({ data }) =>
+		run(
+			Effect.gen(function* () {
+				const { project: row } = yield* withProject(data.projectId);
+				const database = yield* Database;
+				const label = normalizeLabel(data.label);
+				yield* database.query((db) =>
+					db
+						.update(project)
+						.set({
+							labelColors: sql`${project.labelColors} || jsonb_build_object(${label}::text, ${data.color}::text)`,
+						})
+						.where(eq(project.id, row.id)),
+				);
+				return { label, color: data.color };
 			}),
 		),
 	);

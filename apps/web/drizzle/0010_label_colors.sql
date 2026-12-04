@@ -1,0 +1,1 @@
+ALTER TABLE "project" ADD COLUMN "label_colors" jsonb DEFAULT '{}'::jsonb NOT NULL;

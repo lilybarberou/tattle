@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
+	ArrowLeftIcon,
 	CheckIcon,
 	PackageIcon,
 	PlusIcon,
@@ -22,19 +23,15 @@ import {
 } from "#/components/ui/popover";
 import { useI18n } from "#/i18n/react";
 import { cn } from "#/lib/utils";
-import { listAssigneesFn } from "#/server/fns";
+import { listAssigneesFn, listLabelsFn } from "#/server/fns";
 import {
 	ISSUE_STATUSES,
 	type IssueStatus,
 	PRIORITY_LABELS,
 } from "#/shared/issues";
-import {
-	Face,
-	LabelChip,
-	PriorityIcon,
-	StatusIcon,
-	TypeIcon,
-} from "./issue-meta";
+import { LABEL_COLORS, normalizeLabel } from "#/shared/labels";
+import { Face, PriorityIcon, StatusIcon, TypeIcon } from "./issue-meta";
+import { LabelChip, LabelDot, useLabelColors } from "./labels";
 
 export type AssigneeValue = {
 	type: "user" | "agent";
@@ -419,79 +416,156 @@ export function LabelsPicker({
 	className?: string;
 }) {
 	const { m } = useI18n();
+	const t = m.issues.pickers;
 	const [open, setOpen] = useState(false);
 	const [search, setSearch] = useState("");
+	// The label whose colour is being chosen, in place of the list.
+	const [editing, setEditing] = useState<string | null>(null);
+	const { projectId, colors, setColor, nextColor } = useLabelColors();
+	const { data: used } = useQuery({
+		queryKey: ["labels", projectId],
+		queryFn: () => listLabelsFn({ data: { projectId: projectId ?? "" } }),
+		enabled: open && projectId !== null,
+		staleTime: 60_000,
+	});
 	const known = ["ui", "checkout", "payments", "mobile", "performance", "auth"];
-	const choices = [...new Set([...value, ...known])];
-	const typed = search.trim().toLowerCase();
+	const choices = [
+		...new Set([...value, ...(used ?? []), ...Object.keys(colors), ...known]),
+	];
+	const typed = normalizeLabel(search);
 	const toggle = (label: string) =>
 		onChange(
 			value.includes(label)
 				? value.filter((l) => l !== label)
 				: [...value, label],
 		);
+	// The next free colour first: Enter keeps it.
+	const createOrder = [
+		nextColor,
+		...LABEL_COLORS.filter((color) => color !== nextColor),
+	];
 	return (
-		<Popover open={open} onOpenChange={setOpen}>
+		<Popover
+			open={open}
+			onOpenChange={(next) => {
+				setOpen(next);
+				if (!next) setEditing(null);
+			}}
+		>
 			<PopoverTrigger asChild>
 				<Trigger className={cn("h-auto min-h-8 flex-wrap py-1.5", className)}>
 					{value.length === 0 ? (
 						<>
 							<TagIcon className="size-3.5 text-muted-foreground" />
-							<span className="text-muted-foreground">
-								{m.issues.pickers.addLabels}
-							</span>
+							<span className="text-muted-foreground">{t.addLabels}</span>
 						</>
 					) : (
 						value.map((label) => <LabelChip key={label}>{label}</LabelChip>)
 					)}
 				</Trigger>
 			</PopoverTrigger>
-			<PopoverContent
-				className="w-60 p-0"
-				align="start"
-				aria-label={m.issues.pickers.labels}
-			>
-				<Command label={m.issues.pickers.labels}>
-					<CommandInput
-						placeholder={m.issues.pickers.findLabel}
-						value={search}
-						onValueChange={setSearch}
-					/>
-					<CommandList>
-						<CommandGroup>
-							{choices.map((label) => (
-								<CommandItem
-									key={label}
-									value={label}
-									onSelect={() => toggle(label)}
-								>
-									<span
-										className={cn(
-											"flex size-4 items-center justify-center rounded-sm border border-control",
-											value.includes(label) &&
-												"border-primary bg-primary text-primary-foreground",
-										)}
+			<PopoverContent className="w-60 p-0" align="start" aria-label={t.labels}>
+				{editing ? (
+					<Command label={t.labelColor(editing)}>
+						<CommandList>
+							<CommandGroup heading={t.labelColor(editing)}>
+								{LABEL_COLORS.map((color) => (
+									<CommandItem
+										key={color}
+										value={color}
+										onSelect={() => {
+											void setColor(editing, color);
+											setEditing(null);
+										}}
 									>
-										{value.includes(label) && <CheckIcon className="size-3" />}
-									</span>
-									{label}
+										<LabelDot
+											label={editing}
+											color={color}
+											className="size-2"
+										/>
+										<span className="flex-1">{m.common.labelColor[color]}</span>
+										{colors[editing] === color && (
+											<CheckIcon className="size-4" />
+										)}
+									</CommandItem>
+								))}
+							</CommandGroup>
+							<CommandGroup>
+								<CommandItem value="back" onSelect={() => setEditing(null)}>
+									<ArrowLeftIcon />
+									{t.backToLabels}
 								</CommandItem>
-							))}
+							</CommandGroup>
+						</CommandList>
+					</Command>
+				) : (
+					<Command label={t.labels}>
+						<CommandInput
+							placeholder={t.findLabel}
+							value={search}
+							onValueChange={setSearch}
+						/>
+						<CommandList>
+							<CommandGroup>
+								{choices.map((label) => (
+									<CommandItem
+										key={label}
+										value={label}
+										onSelect={() => toggle(label)}
+									>
+										<span
+											className={cn(
+												"flex size-4 items-center justify-center rounded-sm border border-control",
+												value.includes(label) &&
+													"border-primary bg-primary text-primary-foreground",
+											)}
+										>
+											{value.includes(label) && (
+												<CheckIcon className="size-3" />
+											)}
+										</span>
+										<LabelDot label={label} className="size-2" />
+										{label}
+									</CommandItem>
+								))}
+								{typed && choices.includes(typed) && projectId && (
+									<CommandItem
+										value={`colour ${typed}`}
+										onSelect={() => setEditing(typed)}
+									>
+										<LabelDot label={typed} className="ml-1 size-2" />
+										{t.changeLabelColor(typed)}
+									</CommandItem>
+								)}
+							</CommandGroup>
 							{typed && !choices.includes(typed) && (
-								<CommandItem
-									value={`create ${typed}`}
-									onSelect={() => {
-										toggle(typed);
-										setSearch("");
-									}}
-								>
-									<PlusIcon />
-									{m.issues.pickers.createLabel(typed)}
-								</CommandItem>
+								<CommandGroup heading={t.createLabel(typed)}>
+									{createOrder.map((color) => (
+										<CommandItem
+											key={color}
+											value={`create ${typed} ${color}`}
+											onSelect={() => {
+												void setColor(typed, color);
+												toggle(typed);
+												setSearch("");
+											}}
+										>
+											<PlusIcon />
+											<LabelDot
+												label={typed}
+												color={color}
+												className="size-2"
+											/>
+											<span className="flex-1">
+												{m.common.labelColor[color]}
+											</span>
+										</CommandItem>
+									))}
+								</CommandGroup>
 							)}
-						</CommandGroup>
-					</CommandList>
-				</Command>
+						</CommandList>
+					</Command>
+				)}
 			</PopoverContent>
 		</Popover>
 	);

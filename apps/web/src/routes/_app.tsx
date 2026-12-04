@@ -40,6 +40,7 @@ import {
 	UsersIcon,
 } from "#/components/icons";
 import { Face } from "#/components/issue-meta";
+import { LabelColorsProvider } from "#/components/labels";
 import {
 	type NewIssueDefaults,
 	NewIssueDialog,
@@ -463,6 +464,8 @@ function ThemeButton() {
 	);
 }
 
+const NO_COLORS = {};
+
 function AppLayout() {
 	const { projects } = Route.useLoaderData();
 	const { m } = useI18n();
@@ -506,106 +509,111 @@ function AppLayout() {
 	}, []);
 
 	return (
-		<AppActionsContext.Provider value={actions}>
-			{/* First Tab stop: jumps past the sidebar. Hidden until focused. */}
-			<a
-				href="#content"
-				className="fixed top-2 left-2 z-50 -translate-y-[200%] rounded-md border bg-surface px-3 py-2 font-medium text-ink shadow-md focus:translate-y-0 focus-visible:outline-2"
-			>
-				{m.app.nav.skipToContent}
-			</a>
-			<div className="grid min-h-dvh md:h-dvh md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] md:grid-rows-[48px_minmax(0,1fr)]">
-				<aside
-					aria-label={m.app.nav.sidebar}
-					className="row-span-2 max-md:hidden"
+		<LabelColorsProvider
+			projectId={current?.id ?? null}
+			colors={current?.labelColors ?? NO_COLORS}
+		>
+			<AppActionsContext.Provider value={actions}>
+				{/* First Tab stop: jumps past the sidebar. Hidden until focused. */}
+				<a
+					href="#content"
+					className="fixed top-2 left-2 z-50 -translate-y-[200%] rounded-md border bg-surface px-3 py-2 font-medium text-ink shadow-md focus:translate-y-0 focus-visible:outline-2"
 				>
-					<SidebarContent />
-				</aside>
+					{m.app.nav.skipToContent}
+				</a>
+				<div className="grid min-h-dvh md:h-dvh md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] md:grid-rows-[48px_minmax(0,1fr)]">
+					<aside
+						aria-label={m.app.nav.sidebar}
+						className="row-span-2 max-md:hidden"
+					>
+						<SidebarContent />
+					</aside>
 
-				{/* Top bar: on the frame, no rule. Search centred on the sheet. */}
-				<header className="flex h-12 items-center gap-2 px-3 md:pr-[calc(var(--sheet-inset)+8px)] md:pl-2">
-					<Button
-						size="icon-sm"
-						variant="ghost"
-						className="md:hidden"
-						aria-label={m.app.nav.openMenu}
-						onClick={() => setMenuOpen(true)}
-					>
-						<MenuIcon className="size-5" />
-					</Button>
-					<span className="font-medium md:hidden">{current?.name}</span>
-					<button
-						type="button"
-						onClick={() => setSearchOpen(true)}
-						className="mx-auto hidden h-8 w-full max-w-[548px] items-center gap-2 rounded-md border bg-surface px-3 text-muted-foreground hover:border-control md:flex"
-					>
-						<SearchIcon className="size-4" />
-						<span className="flex-1 text-left">
-							{m.app.nav.searchPlaceholder}
-						</span>
-						<kbd>⌘K</kbd>
-					</button>
-					<div className="ml-auto flex items-center gap-1 md:ml-0">
+					{/* Top bar: on the frame, no rule. Search centred on the sheet. */}
+					<header className="flex h-12 items-center gap-2 px-3 md:pr-[calc(var(--sheet-inset)+8px)] md:pl-2">
 						<Button
 							size="icon-sm"
 							variant="ghost"
 							className="md:hidden"
-							aria-label={m.app.nav.search}
+							aria-label={m.app.nav.openMenu}
+							onClick={() => setMenuOpen(true)}
+						>
+							<MenuIcon className="size-5" />
+						</Button>
+						<span className="font-medium md:hidden">{current?.name}</span>
+						<button
+							type="button"
 							onClick={() => setSearchOpen(true)}
+							className="mx-auto hidden h-8 w-full max-w-[548px] items-center gap-2 rounded-md border bg-surface px-3 text-muted-foreground hover:border-control md:flex"
 						>
 							<SearchIcon className="size-4" />
-						</Button>
-						<ThemeButton />
-						<Button
-							size="sm"
-							className="md:hidden"
-							onClick={() => setNewIssue({})}
-						>
-							<PlusIcon className="size-4" />
-							{m.app.nav.newShort}
-						</Button>
-					</div>
-				</header>
+							<span className="flex-1 text-left">
+								{m.app.nav.searchPlaceholder}
+							</span>
+							<kbd>⌘K</kbd>
+						</button>
+						<div className="ml-auto flex items-center gap-1 md:ml-0">
+							<Button
+								size="icon-sm"
+								variant="ghost"
+								className="md:hidden"
+								aria-label={m.app.nav.search}
+								onClick={() => setSearchOpen(true)}
+							>
+								<SearchIcon className="size-4" />
+							</Button>
+							<ThemeButton />
+							<Button
+								size="sm"
+								className="md:hidden"
+								onClick={() => setNewIssue({})}
+							>
+								<PlusIcon className="size-4" />
+								{m.app.nav.newShort}
+							</Button>
+						</div>
+					</header>
 
-				{/* The sheet: white, inset 8px right and bottom, 16px corners, 1px edge, no shadow. */}
-				<main
-					id="content"
-					tabIndex={-1}
-					className={cn(
-						"min-w-0 overflow-y-auto bg-surface outline-none",
-						"md:mr-[var(--sheet-inset)] md:mb-[var(--sheet-inset)] md:rounded-[var(--radius-sheet)] md:border",
-					)}
-				>
-					<Outlet />
-				</main>
-			</div>
+					{/* The sheet: white, inset 8px right and bottom, 16px corners, 1px edge, no shadow. */}
+					<main
+						id="content"
+						tabIndex={-1}
+						className={cn(
+							"min-w-0 overflow-y-auto bg-surface outline-none",
+							"md:mr-[var(--sheet-inset)] md:mb-[var(--sheet-inset)] md:rounded-[var(--radius-sheet)] md:border",
+						)}
+					>
+						<Outlet />
+					</main>
+				</div>
 
-			<Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-				<SheetContent side="left" className="w-[85vw] max-w-80 bg-ground p-0">
-					<SheetTitle className="sr-only">{m.app.nav.menu}</SheetTitle>
-					<SheetDescription className="sr-only">
-						{m.app.nav.menuDescription}
-					</SheetDescription>
-					<SidebarContent inSheet onNavigate={() => setMenuOpen(false)} />
-				</SheetContent>
-			</Sheet>
+				<Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+					<SheetContent side="left" className="w-[85vw] max-w-80 bg-ground p-0">
+						<SheetTitle className="sr-only">{m.app.nav.menu}</SheetTitle>
+						<SheetDescription className="sr-only">
+							{m.app.nav.menuDescription}
+						</SheetDescription>
+						<SidebarContent inSheet onNavigate={() => setMenuOpen(false)} />
+					</SheetContent>
+				</Sheet>
 
-			{current && (
-				<>
-					<NewIssueDialog
-						open={newIssue !== null}
-						onOpenChange={(open) => !open && setNewIssue(null)}
-						project={current}
-						defaults={newIssue ?? undefined}
-					/>
-					<CommandMenu
-						open={searchOpen}
-						onOpenChange={setSearchOpen}
-						projectId={current.id}
-						onNewIssue={(type) => setNewIssue({ type })}
-					/>
-				</>
-			)}
-		</AppActionsContext.Provider>
+				{current && (
+					<>
+						<NewIssueDialog
+							open={newIssue !== null}
+							onOpenChange={(open) => !open && setNewIssue(null)}
+							project={current}
+							defaults={newIssue ?? undefined}
+						/>
+						<CommandMenu
+							open={searchOpen}
+							onOpenChange={setSearchOpen}
+							projectId={current.id}
+							onNewIssue={(type) => setNewIssue({ type })}
+						/>
+					</>
+				)}
+			</AppActionsContext.Provider>
+		</LabelColorsProvider>
 	);
 }

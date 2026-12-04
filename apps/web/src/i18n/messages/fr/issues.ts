@@ -58,6 +58,9 @@ export const issues: typeof en = {
 		labels: "Étiquettes",
 		findLabel: "Chercher ou créer une étiquette…",
 		createLabel: (label) => `Créer « ${label} »`,
+		labelColor: (label) => `Couleur de « ${label} »`,
+		changeLabelColor: (label) => `Changer la couleur de « ${label} »`,
+		backToLabels: "Retour aux étiquettes",
 	},
 	activity: {
 		created: "a créé le ticket",

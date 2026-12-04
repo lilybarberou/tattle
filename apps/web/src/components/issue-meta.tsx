@@ -9,6 +9,7 @@ import { useI18n } from "#/i18n/react";
 import { initials } from "#/lib/initials";
 import { cn } from "#/lib/utils";
 import { type IssueStatus, PRIORITY_LABELS } from "#/shared/issues";
+import { hueOf } from "#/shared/labels";
 
 /** Each status's colour; its name is `m.common.status`. */
 export const STATUS_META: Record<IssueStatus, { className: string }> = {
@@ -287,16 +288,6 @@ export function IssueNumber({
 	);
 }
 
-/** A stable hue per name (FNV-1a), so the same person keeps the same tint. */
-const hueOf = (key: string) => {
-	let hash = 0x811c9dc5;
-	for (const char of key) {
-		hash ^= char.charCodeAt(0);
-		hash = Math.imul(hash, 0x01000193) >>> 0;
-	}
-	return hash % 360;
-};
-
 /** A reporter wrote last in one of the issue's conversations. */
 export function AwaitingReply({ className }: { className?: string }) {
 	const { m } = useI18n();
@@ -308,19 +299,6 @@ export function AwaitingReply({ className }: { className?: string }) {
 			<MessageCircleIcon className="size-4" />
 			<span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-brand ring-2 ring-surface" />
 			<span className="sr-only">{m.issues.meta.awaitingReply}</span>
-		</span>
-	);
-}
-
-export function LabelChip({ children }: { children: string }) {
-	return (
-		<span className="inline-flex h-5 flex-none items-center gap-1.5 rounded-full border px-2 text-xs whitespace-nowrap text-muted-foreground">
-			<span
-				aria-hidden
-				className="size-1.5 rounded-full"
-				style={{ background: `hsl(${hueOf(children)} 45% 50%)` }}
-			/>
-			{children}
 		</span>
 	);
 }
@@ -396,3 +374,6 @@ export function Face({
 		</span>
 	);
 }
+
+/** Kept here too: chips were imported from this module before. */
+export { LabelChip } from "./labels";

@@ -72,6 +72,19 @@
 	--state-done: #1e7b4f;
 	--state-closed: #707376;
 
+	/*
+	 * Label colours, chosen per label (src/shared/labels.ts). Each keeps 3:1
+	 * on the sheet and on a selected row, in light and dark.
+	 */
+	--label-red: #c4242a;
+	--label-orange: #b5631b;
+	--label-blue: #2f70bb;
+	--label-purple: #7a4cc2;
+	--label-teal: #1b6c80;
+	--label-green: #1e7b4f;
+	--label-gold: #8a6d1d;
+	--label-pink: #b0407a;
+
 	/* Faces: two initials on a pale tint of each person's own hue. */
 	--face-ink: #1f2328;
 	--face-saturation: 60%;
@@ -161,6 +174,14 @@
 		--state-review: #4fb3c8;
 		--state-done: #3fc07a;
 		--state-closed: #8e8e93;
+		--label-red: #ef6b6b;
+		--label-orange: #f0954a;
+		--label-blue: #6ea4e6;
+		--label-purple: #a98be8;
+		--label-teal: #4fb3c8;
+		--label-green: #3fc07a;
+		--label-gold: #d6b04f;
+		--label-pink: #e27aae;
 		--face-ink: #f2f2f3;
 		--face-saturation: 35%;
 		--face-lightness: 30%;
@@ -228,6 +249,14 @@
 	--color-state-done: var(--state-done);
 	--color-state-closed: var(--state-closed);
 	--color-face-ink: var(--face-ink);
+	--color-label-red: var(--label-red);
+	--color-label-orange: var(--label-orange);
+	--color-label-blue: var(--label-blue);
+	--color-label-purple: var(--label-purple);
+	--color-label-teal: var(--label-teal);
+	--color-label-green: var(--label-green);
+	--color-label-gold: var(--label-gold);
+	--color-label-pink: var(--label-pink);
 	--color-series-bug: var(--series-bug);
 	--color-series-feature: var(--series-feature);
 }

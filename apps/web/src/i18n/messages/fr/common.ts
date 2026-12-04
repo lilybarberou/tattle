@@ -127,6 +127,16 @@ export const common: typeof en = {
 		awaitingReply: "Attend votre réponse",
 		screenshot: "Avec une capture d'écran",
 	},
+	labelColor: {
+		red: "Rouge",
+		orange: "Orange",
+		blue: "Bleu",
+		purple: "Violet",
+		teal: "Bleu-vert",
+		green: "Vert",
+		gold: "Ocre",
+		pink: "Rose",
+	},
 	language: {
 		label: "Langue",
 		auto: "Automatique (langue du navigateur)",

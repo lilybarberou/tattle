@@ -131,6 +131,17 @@ export const common = {
 		awaitingReply: "Waiting for your reply",
 		screenshot: "Has a screenshot",
 	},
+	/** The eight label colours, by their token name. */
+	labelColor: {
+		red: "Red",
+		orange: "Orange",
+		blue: "Blue",
+		purple: "Purple",
+		teal: "Teal",
+		green: "Green",
+		gold: "Gold",
+		pink: "Pink",
+	},
 	language: {
 		label: "Language",
 		auto: "Auto (browser language)",
