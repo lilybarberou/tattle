@@ -1,5 +1,19 @@
-import { Link, useMatch, useRouter } from "@tanstack/react-router";
+import {
+	Link,
+	useMatch,
+	useMatches,
+	useRouter,
+	useRouterState,
+} from "@tanstack/react-router";
+import { useState } from "react";
 import { AnimatedLogo } from "#/components/animated-logo";
+import { useAppActions } from "#/components/app-actions";
+import {
+	CheckIcon,
+	CopyIcon,
+	RefreshCwIcon,
+	SearchIcon,
+} from "#/components/icons";
 import { Button } from "#/components/ui/button";
 import { useI18n } from "#/i18n/react";
 
@@ -21,12 +35,18 @@ function StatusPage({
 	text,
 	details,
 	children,
+	home,
 }: {
 	title: string;
 	text: string;
 	/** Technical detail, folded away like the router's own "Show error". */
 	details?: string;
 	children?: React.ReactNode;
+	/**
+	 * The "Back to Tattle" button. By default: outside the dashboard, or
+	 * when the page offers nothing else (the sidebar is a way back too).
+	 */
+	home?: boolean;
 }) {
 	const inApp = useInApp();
 	const { m } = useI18n();
@@ -56,9 +76,11 @@ function StatusPage({
 			)}
 			<div className="flex flex-wrap justify-center gap-2 pt-2">
 				{children}
-				<Button asChild variant={children ? "outline" : "default"}>
-					<Link to="/">{m.app.status.backHome}</Link>
-				</Button>
+				{(home ?? (!inApp || !children)) && (
+					<Button asChild variant={children ? "outline" : "default"}>
+						<Link to="/">{m.app.status.backHome}</Link>
+					</Button>
+				)}
 			</div>
 		</div>
 	);
@@ -75,8 +97,15 @@ function StatusPage({
 	);
 }
 
+/** /p/:project/issues/:number: the issue that was looked for. */
+const ISSUE_PATH = /^\/p\/([^/]+)\/issues\/(\d+)\/?$/;
+
 export function NotFoundPage() {
 	const { m } = useI18n();
+	const pathname = useRouterState({ select: (s) => s.location.pathname });
+	const issue = pathname.match(ISSUE_PATH);
+	if (issue?.[1] && issue[2])
+		return <IssueNotFound projectId={issue[1]} number={issue[2]} />;
 	return (
 		<StatusPage
 			title={m.app.status.notFoundTitle}
@@ -85,18 +114,89 @@ export function NotFoundPage() {
 	);
 }
 
+/**
+ * An issue number that leads nowhere: say which one, and offer to look for
+ * it, or to go back to the project's Triage.
+ */
+function IssueNotFound({
+	projectId,
+	number,
+}: {
+	projectId: string;
+	number: string;
+}) {
+	const { m } = useI18n();
+	const { openSearch } = useAppActions();
+	return (
+		<StatusPage
+			title={m.app.status.issueNotFoundTitle}
+			text={m.app.status.issueNotFoundText(number)}
+			home={false}
+		>
+			<Button variant="outline" onClick={openSearch}>
+				<SearchIcon className="size-4" />
+				{m.app.status.searchIssue}
+			</Button>
+			<Button asChild variant="ghost">
+				<Link to="/p/$projectId/triage" params={{ projectId }}>
+					{m.app.status.backToTriage}
+				</Link>
+			</Button>
+		</StatusPage>
+	);
+}
+
+/** The running version, when the dashboard's frame loaded it. */
+const useBuildVersion = () => {
+	const matches = useMatches();
+	const app = matches.find((match) => match.routeId === "/_app");
+	const data = app?.loaderData as { build?: { version?: string } } | undefined;
+	return data?.build?.version ?? null;
+};
+
 export function ErrorPage({ error }: { error: unknown }) {
 	const router = useRouter();
-	const { m } = useI18n();
+	const { m, date } = useI18n();
+	const version = useBuildVersion();
+	const [copied, setCopied] = useState(false);
 	const message = error instanceof Error ? error.message : "";
+	const shown = message && message !== m.errors.internal ? message : undefined;
 	return (
 		<StatusPage
 			title={m.app.status.errorTitle}
 			text={m.app.status.errorText}
-			details={message && message !== m.errors.internal ? message : undefined}
+			details={shown}
 		>
 			<Button onClick={() => router.invalidate()}>
+				<RefreshCwIcon className="size-4" />
 				{m.common.actions.retry}
+			</Button>
+			<Button
+				variant="outline"
+				onClick={async () => {
+					// What a bug report about it needs: the error, the version
+					// and when it happened.
+					const when = date(new Date(), {
+						dateStyle: "medium",
+						timeStyle: "short",
+					});
+					await navigator.clipboard.writeText(
+						[
+							message || m.app.status.errorTitle,
+							version ? m.app.status.detailsVersion(version, when) : when,
+							window.location.href,
+						].join("\n"),
+					);
+					setCopied(true);
+					setTimeout(() => setCopied(false), 1500);
+				}}
+			>
+				{copied ? (
+					<CheckIcon className="size-4" />
+				) : (
+					<CopyIcon className="size-4" />
+				)}
+				{copied ? m.app.status.detailsCopied : m.app.status.copyDetails}
 			</Button>
 		</StatusPage>
 	);
