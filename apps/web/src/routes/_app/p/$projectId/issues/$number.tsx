@@ -34,9 +34,8 @@ import {
 } from "#/components/pickers";
 import {
 	countErrors,
-	ReportFacts,
-	ReportLogs,
-	Screenshot,
+	ReportEvidence,
+	ReportFactsLine,
 	SeenIn,
 } from "#/components/report-evidence";
 import { Signal } from "#/components/signal";
@@ -198,7 +197,7 @@ function ReportBlock({
 				)}
 			</button>
 			{open && (
-				<div className="grid gap-6 border-t px-4 py-4 lg:grid-cols-[minmax(0,1fr)_260px]">
+				<div className="border-t px-4 py-4">
 					<div className="min-w-0 space-y-4">
 						{onDelete && (
 							<div className="flex flex-wrap items-center justify-end gap-2 text-xs">
@@ -236,11 +235,10 @@ function ReportBlock({
 						<p className="max-w-[70ch] text-[15px] leading-6 whitespace-pre-wrap">
 							{report.message}
 						</p>
-						<Screenshot report={report} />
-						<ReportLogs report={report} />
+						<ReportFactsLine report={report} />
+						<ReportEvidence report={report} />
 						<ReporterThread report={report} name={name} />
 					</div>
-					<ReportFacts report={report} />
 				</div>
 			)}
 		</article>

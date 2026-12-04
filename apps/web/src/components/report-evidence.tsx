@@ -1,11 +1,25 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ExternalLinkIcon, ImageOffIcon } from "#/components/icons";
+import {
+	ExternalLinkIcon,
+	ImageOffIcon,
+	MaximizeIcon,
+	MonitorIcon,
+	PackageIcon,
+	UserIcon,
+} from "#/components/icons";
 import { useI18n } from "#/i18n/react";
 import { cn } from "#/lib/utils";
 import type { ReportDto, SeenInRelease } from "#/server/Issues";
-import { buildTrail, isFailedRequest } from "#/shared/trail";
-import { Face } from "./issue-meta";
-import { ClockTime, RelativeTime, relativeTime, useHydrated } from "./time";
+import {
+	buildTrail,
+	describeStep,
+	errorHeadline,
+	errorPlace,
+	isFailedRequest,
+	requestPath,
+	type TrailItem,
+} from "#/shared/trail";
+import { ClockTime, relativeTime, useHydrated } from "./time";
 
 // Loads an image through fetch(). In development, Nitro hands requests made by
 // <img> (sec-fetch-dest: image) to Vite's static file server instead of the app
@@ -135,7 +149,7 @@ export function Screenshot({ report }: { report: ReportDto }) {
 	);
 }
 
-type Tab = "steps" | "console" | "network" | "device" | "context";
+type Tab = "console" | "network" | "device" | "context";
 
 const levelClass: Record<string, string> = {
 	error: "text-negative",
@@ -149,91 +163,16 @@ const levelClass: Record<string, string> = {
 const withRowIds = <T,>(entries: T[]) =>
 	entries.map((entry, index) => ({ entry, rowId: `row-${index}` }));
 
-const isStepCategory = (
-	category: string,
-): category is "navigation" | "click" | "input" | "app" =>
-	["navigation", "click", "input", "app"].includes(category);
-
 /**
- * What the user did before sending, oldest first, with the console errors and
- * failed requests in between: usually enough to reproduce the bug.
+ * Console, network, device and account data, behind underline tabs. The
+ * steps are told by "What happened", next to the screenshot.
  */
-function StepsTimeline({ report }: { report: ReportDto }) {
-	const { m } = useI18n();
-	const e = m.issues.evidence;
-	const trail = buildTrail(report);
-	if (report.breadcrumbs.length === 0)
-		return <p className="py-3 font-sans text-muted-foreground">{e.noSteps}</p>;
-	return (
-		<ol aria-label={e.stepsLabel}>
-			{withRowIds(trail).map(({ entry, rowId }) => (
-				<li
-					key={rowId}
-					className={cn(
-						"grid grid-cols-[64px_64px_minmax(0,1fr)] gap-2 border-b border-rule py-1",
-						entry.kind !== "step" && "text-negative",
-					)}
-				>
-					<span className="num text-muted-foreground">
-						<ClockTime timestamp={entry.timestamp} />
-					</span>
-					<span className="truncate text-muted-foreground">
-						{entry.kind === "step"
-							? isStepCategory(entry.category)
-								? e.step[entry.category]
-								: entry.category
-							: entry.kind === "error"
-								? e.stepError
-								: e.stepFailed}
-					</span>
-					<span className="min-w-0 break-words whitespace-pre-wrap">
-						{entry.kind === "step" ? (
-							<>
-								{entry.message}
-								{entry.data && (
-									<span className="text-muted-foreground">
-										{" "}
-										{Object.entries(entry.data)
-											.map(([key, value]) => `${key}: ${String(value)}`)
-											.join(" · ")}
-									</span>
-								)}
-							</>
-						) : entry.kind === "error" ? (
-							<span className="line-clamp-3">{entry.message}</span>
-						) : (
-							<>
-								{entry.method} {entry.url}{" "}
-								<span className="num">
-									{entry.status || entry.error || e.noResponse}
-								</span>
-							</>
-						)}
-					</span>
-				</li>
-			))}
-			<li className="grid grid-cols-[64px_64px_minmax(0,1fr)] gap-2 py-1 text-muted-foreground">
-				<span />
-				<span>{e.stepSent}</span>
-				<span className="font-sans">{e.reportSent}</span>
-			</li>
-		</ol>
-	);
-}
-
-/** Steps, console, network, device and account data, behind underline tabs. */
 export function ReportLogs({ report }: { report: ReportDto }) {
 	const { m, number } = useI18n();
 	const e = m.issues.evidence;
 	const { errors, failed } = countErrors(report);
 	const [tab, setTab] = useState<Tab>(
-		report.breadcrumbs.length > 0
-			? "steps"
-			: errors > 0
-				? "console"
-				: failed > 0
-					? "network"
-					: "console",
+		errors > 0 ? "console" : failed > 0 ? "network" : "console",
 	);
 	const tabs: Array<{
 		id: Tab;
@@ -241,7 +180,6 @@ export function ReportLogs({ report }: { report: ReportDto }) {
 		count?: number;
 		alert?: number;
 	}> = [
-		{ id: "steps", label: e.tabs.steps, count: report.breadcrumbs.length },
 		{
 			id: "console",
 			label: e.tabs.console,
@@ -329,7 +267,6 @@ export function ReportLogs({ report }: { report: ReportDto }) {
 				tabIndex={0}
 				className="max-h-80 overflow-auto pt-2 font-mono text-xs leading-5 focus-visible:outline-2 focus-visible:outline-offset-2"
 			>
-				{tab === "steps" && <StepsTimeline report={report} />}
 				{tab === "console" &&
 					(report.console.length === 0 ? (
 						<p className="py-3 font-sans text-muted-foreground">
@@ -415,6 +352,296 @@ export function ReportLogs({ report }: { report: ReportDto }) {
 	);
 }
 
+/** How long before sending the trail starts: "40 s", "3 min", "2 h". */
+const spanOf = (
+	ms: number,
+	w: {
+		seconds: (n: number) => string;
+		minutes: (n: number) => string;
+		hours: (n: number) => string;
+	},
+) =>
+	ms < 60_000
+		? w.seconds(Math.max(1, Math.round(ms / 1000)))
+		: ms < 3_600_000
+			? w.minutes(Math.round(ms / 60_000))
+			: w.hours(Math.round(ms / 3_600_000));
+
+/** The last steps shown by default where space is short. */
+const COMPACT_STEPS = 6;
+
+/**
+ * What happened before the report, in sentences: the steps ("Clicks
+ * “Pay”"), with the console errors and failed requests where they
+ * happened, and the report being sent. Read top to bottom; the dot of an
+ * error is red, a failed request's is a red square.
+ */
+export function WhatHappened({
+	report,
+	compact = false,
+}: {
+	report: ReportDto;
+	/** Only the last steps at first, with a button for the earlier ones. */
+	compact?: boolean;
+}) {
+	const { m, number } = useI18n();
+	const e = m.issues.evidence;
+	const w = e.whatHappened;
+	const trail = buildTrail(report);
+	const [expanded, setExpanded] = useState(false);
+	const shown = compact && !expanded ? trail.slice(-COMPACT_STEPS) : trail;
+	const hidden = trail.length - shown.length;
+	const sentAt = Date.parse(report.createdAt);
+	const first = trail[0]?.timestamp;
+	const span =
+		first !== undefined && sentAt > first ? spanOf(sentAt - first, w) : null;
+
+	const say = (item: TrailItem): { text: string; detail?: string } => {
+		if (item.kind === "error")
+			return {
+				text: errorHeadline(item.message),
+				detail: errorPlace(item.stack),
+			};
+		if (item.kind === "request")
+			return {
+				text: `${item.method} ${requestPath(item.url, report.pageUrl)} → ${item.status || item.error || e.noResponse}`,
+				detail:
+					item.durationMs !== undefined
+						? e.ms(number(Math.round(item.durationMs)))
+						: undefined,
+			};
+		const step = describeStep(item);
+		switch (step.action) {
+			case "open":
+				return { text: w.opens(step.target) };
+			case "click":
+				return {
+					text: step.named ? w.clicks(step.target) : w.clicksOn(step.target),
+				};
+			case "fill":
+				return { text: w.fills(step.target) };
+			case "leave":
+				return { text: step.app ? w.leavesApp : w.leavesTab };
+			case "return":
+				return { text: step.app ? w.returnsApp : w.returnsTab };
+			default:
+				return { text: step.target, detail: step.category };
+		}
+	};
+
+	return (
+		<section aria-label={w.label} className="min-w-0">
+			<p className="mb-1.5 font-semibold">
+				{w.title}
+				{span && (
+					<span className="font-normal text-muted-foreground">
+						{" "}
+						· {w.before(span)}
+					</span>
+				)}
+			</p>
+			{trail.length === 0 ? (
+				<p className="text-muted-foreground">{w.empty}</p>
+			) : (
+				<>
+					{compact && (hidden > 0 || expanded) && (
+						<button
+							type="button"
+							onClick={() => setExpanded(!expanded)}
+							className="mb-1 ml-[22px] text-xs font-medium text-muted-foreground underline-offset-4 hover:text-ink hover:underline"
+						>
+							{expanded ? w.showLess : w.showEarlier(hidden)}
+						</button>
+					)}
+					<ol className="relative pl-[22px] before:absolute before:top-1.5 before:bottom-1.5 before:left-1.5 before:w-px before:bg-border">
+						{withRowIds(shown).map(({ entry, rowId }) => {
+							const bad = entry.kind !== "step";
+							const { text, detail } = say(entry);
+							return (
+								<li key={rowId} className="relative py-[3px]">
+									<span
+										aria-hidden
+										className={cn(
+											"absolute top-2 -left-5 size-[9px] rounded-full bg-control ring-[3px] ring-surface",
+											bad && "bg-negative",
+											entry.kind === "request" && "rounded-[2px]",
+										)}
+									/>
+									<TrailRow timestamp={entry.timestamp} bad={bad}>
+										<span className="line-clamp-3 break-words">
+											{text}
+											{detail && (
+												<span className="ml-1.5 font-mono text-xs font-normal text-muted-foreground">
+													{detail}
+												</span>
+											)}
+										</span>
+									</TrailRow>
+								</li>
+							);
+						})}
+						<li className="relative py-[3px]">
+							<span
+								aria-hidden
+								className="absolute top-2 -left-5 size-[9px] rounded-full bg-brand ring-[3px] ring-surface"
+							/>
+							<TrailRow timestamp={sentAt}>{w.sends}</TrailRow>
+						</li>
+					</ol>
+				</>
+			)}
+		</section>
+	);
+}
+
+function TrailRow({
+	timestamp,
+	bad = false,
+	children,
+}: {
+	timestamp: number;
+	bad?: boolean;
+	children: React.ReactNode;
+}) {
+	return (
+		<div className="flex items-baseline gap-2.5">
+			<span className="num w-[58px] flex-none font-mono text-xs text-muted-foreground">
+				<ClockTime timestamp={timestamp} />
+			</span>
+			<span
+				className={cn(
+					"min-w-0 flex-1 leading-[18px]",
+					bad && "font-medium text-negative",
+				)}
+			>
+				{children}
+			</span>
+		</div>
+	);
+}
+
+/**
+ * The device and the page on one line: browser and system (or app and
+ * phone), page, window, release, email. Everything else is in the Device
+ * and Account tabs.
+ */
+export function ReportFactsLine({ report }: { report: ReportDto }) {
+	const { m } = useI18n();
+	const e = m.issues.evidence;
+	const device = deviceSummary(report.device);
+	const reporter = report.reporter;
+	const web = isWebPage(report.pageUrl);
+	const page = (() => {
+		if (!web) return report.pageTitle || report.pageUrl;
+		try {
+			const url = new URL(report.pageUrl);
+			return `${url.pathname}${url.search}`;
+		} catch {
+			return report.pageUrl;
+		}
+	})();
+	const items: Array<{
+		key: string;
+		icon: typeof MonitorIcon;
+		label: string;
+		text: React.ReactNode;
+	}> = [];
+	const system = device.mobile
+		? [device.app, device.model, device.os].filter(Boolean).join(" · ")
+		: [device.browser, device.os].filter(Boolean).join(" · ");
+	if (system)
+		items.push({
+			key: "system",
+			icon: MonitorIcon,
+			label: device.mobile ? e.facts.device : e.facts.browser,
+			text: system,
+		});
+	if (page)
+		items.push({
+			key: "page",
+			icon: ExternalLinkIcon,
+			label: web ? e.facts.page : e.facts.screen,
+			text: web ? (
+				<a
+					href={report.pageUrl}
+					target="_blank"
+					rel="noreferrer"
+					title={report.pageTitle || report.pageUrl}
+					className="hover:text-ink hover:underline"
+				>
+					{page}
+				</a>
+			) : (
+				page
+			),
+		});
+	if (device.viewport)
+		items.push({
+			key: "viewport",
+			icon: MaximizeIcon,
+			label: device.mobile ? e.facts.screenSize : e.facts.window,
+			text: <span className="num">{device.viewport}</span>,
+		});
+	if (report.release && !device.app?.includes(report.release))
+		items.push({
+			key: "release",
+			icon: PackageIcon,
+			label: e.facts.release,
+			text: report.release,
+		});
+	if (reporter?.email)
+		items.push({
+			key: "email",
+			icon: UserIcon,
+			label: e.facts.email,
+			text: reporter.email,
+		});
+	if (items.length === 0) return null;
+	return (
+		<ul
+			aria-label={e.whatHappened.factsLabel}
+			className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-xs text-muted-foreground"
+		>
+			{items.map(({ key, icon: ItemIcon, label, text }) => (
+				<li key={key} className="flex min-w-0 items-center gap-1.5">
+					<ItemIcon className="size-3.5 flex-none" aria-hidden />
+					<span className="sr-only">{label}: </span>
+					<span className="min-w-0 truncate">{text}</span>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+/**
+ * The screenshot with "What happened" beside it (under it on a phone), then
+ * the console, network, device and account tabs. The same reading in Triage
+ * and on an issue's page.
+ */
+export function ReportEvidence({
+	report,
+	compact = false,
+}: {
+	report: ReportDto;
+	compact?: boolean;
+}) {
+	return (
+		<div className="space-y-4">
+			<div
+				className={cn(
+					"grid items-start gap-4",
+					report.screenshotUrl &&
+						"sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)] sm:gap-5",
+				)}
+			>
+				<Screenshot report={report} />
+				<WhatHappened report={report} compact={compact} />
+			</div>
+			<ReportLogs report={report} />
+		</div>
+	);
+}
+
 /**
  * The release an issue was first reported from, and the last one when it
  * differs: "1.4.0 → 1.5.2". Hovering lists every release with its reports.
@@ -446,148 +673,5 @@ export function SeenIn({ releases }: { releases: SeenInRelease[] }) {
 				</>
 			)}
 		</span>
-	);
-}
-
-/** Key-value rows describing who sent a report and from where. */
-export function ReportFacts({
-	report,
-	seenIn,
-}: {
-	report: ReportDto;
-	/** The issue's releases: shown when the issue spans more than this one. */
-	seenIn?: SeenInRelease[];
-}) {
-	const { m } = useI18n();
-	const e = m.issues.evidence;
-	const f = e.facts;
-	const device = deviceSummary(report.device);
-	const { errors, failed } = countErrors(report);
-	const reporter = report.reporter;
-	const traits = Object.entries(reporter?.traits ?? {}).slice(0, 4);
-	const rows: Array<[string, React.ReactNode]> = [
-		[
-			f.reporter,
-			reporter?.name || reporter?.email ? (
-				<span key="r" className="flex min-w-0 items-center gap-2">
-					<Face
-						name={reporter.name || reporter.email || "?"}
-						id={reporter.id ?? reporter.email}
-						size={18}
-					/>
-					<span className="truncate">{reporter.name || reporter.email}</span>
-				</span>
-			) : (
-				<span key="r" className="text-muted-foreground">
-					{f.anonymous}
-				</span>
-			),
-		],
-		...(reporter?.email && reporter.name
-			? ([
-					[
-						f.email,
-						<span key="e" className="truncate">
-							{reporter.email}
-						</span>,
-					],
-				] as Array<[string, React.ReactNode]>)
-			: []),
-		...(reporter?.id
-			? ([
-					[
-						f.userId,
-						<span key="i" className="truncate font-mono text-xs">
-							{reporter.id}
-						</span>,
-					],
-				] as Array<[string, React.ReactNode]>)
-			: []),
-		...traits.map(
-			([key, value]) =>
-				[
-					key,
-					<span key={key} className="truncate">
-						{String(value)}
-					</span>,
-				] as [string, React.ReactNode],
-		),
-		isWebPage(report.pageUrl)
-			? [
-					f.page,
-					<a
-						key="p"
-						href={report.pageUrl}
-						target="_blank"
-						rel="noreferrer"
-						className="flex min-w-0 items-center gap-1 hover:underline"
-					>
-						<span className="truncate">
-							{report.pageTitle || report.pageUrl.replace(/^https?:\/\//, "")}
-						</span>
-						<ExternalLinkIcon className="size-3 flex-none text-muted-foreground" />
-					</a>,
-				]
-			: [
-					f.screen,
-					<span key="p" className="truncate">
-						{report.pageTitle || report.pageUrl || "—"}
-					</span>,
-				],
-		...((device.mobile
-			? [
-					[f.app, device.app ?? "—"],
-					[f.device, device.model ?? "—"],
-					[f.system, device.os ?? "—"],
-				]
-			: [
-					[f.browser, device.browser ?? "—"],
-					[f.system, device.os ?? "—"],
-				]) as Array<[string, React.ReactNode]>),
-		// Mobile apps already show their version in the App row.
-		...(report.release && !device.app?.includes(report.release)
-			? ([
-					[
-						f.release,
-						<span key="rel" className="truncate">
-							{report.release}
-						</span>,
-					],
-				] as Array<[string, React.ReactNode]>)
-			: []),
-		...(seenIn && seenIn.length > 1
-			? ([[f.seenIn, <SeenIn key="seen" releases={seenIn} />]] as Array<
-					[string, React.ReactNode]
-				>)
-			: []),
-		[
-			device.mobile ? f.screenSize : f.window,
-			device.viewport ? (
-				<span key="v" className="num">
-					{device.viewport}
-				</span>
-			) : (
-				"—"
-			),
-		],
-		[
-			f.errors,
-			<span key="x" className={cn("num", errors > 0 && "text-negative")}>
-				{e.errors(errors)} · {e.failedRequests(failed)}
-			</span>,
-		],
-		[f.sent, <RelativeTime key="s" iso={report.createdAt} />],
-	];
-	return (
-		<dl className="grid grid-cols-[88px_minmax(0,1fr)] content-start gap-x-3 gap-y-2.5 self-start">
-			{rows.map(([label, value]) => (
-				<div key={label} className="contents">
-					<dt className="text-muted-foreground first-letter:uppercase">
-						{label}
-					</dt>
-					<dd className="min-w-0">{value}</dd>
-				</div>
-			))}
-		</dl>
 	);
 }
