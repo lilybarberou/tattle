@@ -292,6 +292,31 @@
 }
 
 /*
+ * The animated logo (components/animated-logo.tsx): the bubble turns and
+ * scales around its centre. Before its arrival starts it is hidden, so it
+ * never flashes in its final place first; under reduced motion it is shown
+ * at rest straight away.
+ */
+@layer components {
+	.tattle-logo [data-logo-bubble] {
+		transform-box: view-box;
+		transform-origin: 10px 10px;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.tattle-logo[data-logo-pending] [data-logo-bubble] {
+			transform: scale(0);
+		}
+		.tattle-logo[data-logo-pending] circle {
+			r: 0;
+		}
+		.tattle-logo[data-logo-pending] [data-letter] {
+			opacity: 0;
+			transform: translateY(110%);
+		}
+	}
+}
+
+/*
  * Markdown in issue descriptions and comments. Sizes are in em so the same
  * rules fit the 15px description and the 14px comments.
  */

@@ -93,6 +93,7 @@ export const app: typeof en = {
 		errorTitle: "Cette page n'a pas pu se charger",
 		errorText:
 			"Une erreur est survenue pendant le chargement. Réessayez dans un instant.",
+		loading: "Chargement…",
 	},
 	ui: {
 		close: "Fermer",

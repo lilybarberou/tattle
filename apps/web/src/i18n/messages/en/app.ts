@@ -89,6 +89,7 @@ export const app = {
 		notFoundText: "The address may be wrong, or what it showed was deleted.",
 		errorTitle: "This page couldn't load",
 		errorText: "Something went wrong while loading it. Try again in a moment.",
+		loading: "Loading…",
 	},
 	ui: {
 		close: "Close",
