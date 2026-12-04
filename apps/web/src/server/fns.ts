@@ -15,6 +15,8 @@ import {
 	oauthRefreshToken,
 	organization,
 	project,
+	report,
+	reportMessage,
 	user,
 	webhookDelivery,
 	webhookEndpoint,
@@ -37,6 +39,7 @@ import {
 } from "#/lib/signup";
 import { AI_PROVIDERS } from "#/shared/ai";
 import {
+	ISSUE_SORTS,
 	ISSUE_STATUSES,
 	WEBHOOK_EVENTS,
 	WEBHOOK_FORMATS,
@@ -73,7 +76,7 @@ import {
 	violatedConstraint,
 } from "./errors";
 import { GitHub } from "./GitHub";
-import { Issues } from "./Issues";
+import { Issues, reporterWroteLast } from "./Issues";
 import { requestLocale, visitorLocale } from "./locale";
 import { mailEnabled, sendMail } from "./mailer";
 import { Notifications } from "./Notifications";
@@ -287,6 +290,8 @@ export const getWorkspaceFn = createServerFn({ method: "GET" }).handler(() =>
 							// Qualified by hand: drizzle writes bare column names in a
 							// one-table select, so "project_id" = "id" read both from issue.
 							triageCount: sql<number>`(select count(*) from ${issue} where ${issue}.project_id = ${project}.id and ${issue}.status = 'triage')::int`,
+							// Conversations waiting for the team: the To answer queue.
+							awaitingCount: sql<number>`(select count(*) from ${reportMessage} as m inner join ${report} as r on r.id = m.report_id inner join ${issue} as i on i.id = r.issue_id where r.project_id = ${project}.id and ${reporterWroteLast("m")})::int`,
 							labelColors: project.labelColors,
 						})
 						.from(project)
@@ -507,6 +512,13 @@ export const listIssuesFn = createServerFn({ method: "GET" })
 			release: z.string().max(100).optional(),
 			limit: z.number().int().min(1).max(200).optional(),
 			oldestFirst: z.boolean().optional(),
+			sort: z.enum(ISSUE_SORTS).optional(),
+			priorities: z.array(z.number().int().min(0).max(4)).max(5).optional(),
+			labels: z.array(z.string().max(100)).max(20).optional(),
+			assignee: z
+				.object({ type: z.enum(["user", "agent"]), id: z.string().max(200) })
+				.nullable()
+				.optional(),
 		}),
 	)
 	.handler(({ data }) =>
@@ -514,7 +526,24 @@ export const listIssuesFn = createServerFn({ method: "GET" })
 			Effect.gen(function* () {
 				yield* withProject(data.projectId);
 				const issues = yield* Issues;
-				return yield* issues.list({ ...data, limit: data.limit ?? 200 });
+				return yield* issues.list({
+					...data,
+					limit: data.limit ?? 200,
+					withSignals: true,
+				});
+			}),
+		),
+	);
+
+/** The To answer queue: conversations whose last message is the reporter's. */
+export const listAwaitingRepliesFn = createServerFn({ method: "GET" })
+	.validator(z.object({ projectId: z.string() }))
+	.handler(({ data }) =>
+		run(
+			Effect.gen(function* () {
+				yield* withProject(data.projectId);
+				const issues = yield* Issues;
+				return yield* issues.awaitingReplies(data.projectId);
 			}),
 		),
 	);

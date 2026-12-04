@@ -14,6 +14,18 @@ export const ISSUE_STATUSES = [
 export type IssueStatus = (typeof ISSUE_STATUSES)[number];
 export type IssueType = "bug" | "feature";
 
+/**
+ * How the issue list can be ordered: newest activity first (the default),
+ * newest first, most urgent first (no priority last), most reported first.
+ */
+export const ISSUE_SORTS = [
+	"updated",
+	"created",
+	"priority",
+	"reports",
+] as const;
+export type IssueSort = (typeof ISSUE_SORTS)[number];
+
 export const PRIORITY_LABELS = [
 	"none",
 	"urgent",
