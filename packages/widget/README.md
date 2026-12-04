@@ -2,7 +2,7 @@
 
 A drop-in bug report and feedback widget for any web app. It has no framework dependency and renders in a Shadow DOM.
 
-Users click a floating button, choose **Report a bug** or **Suggest an idea**, and can take an annotated screenshot of the page (rectangle, circle, arrow, pen, blur, undo, clear). They write a message and send it, then follow it under **My reports** and talk with your team there. Each report also carries the steps the user took before reporting (pages, clicks, field changes), the recent console logs, JS errors, network requests, device info, and the user and context your app provides.
+Users click a floating button (**Feedback?**), choose **Report a bug** or **Suggest an idea**, write what happened, and can attach an annotated screenshot of the page (outline, arrow, pen, hide, in red, yellow or black, with undo). They write a message and send it, then follow it under **My reports** and talk with your team there. Each report also carries the steps the user took before reporting (pages, clicks, field changes), the recent console logs, JS errors, network requests, device info, and the user and context your app provides.
 
 - Vanilla TypeScript. UI isolated in a closed Shadow DOM, with light and dark themes that follow `prefers-color-scheme` or your app
 - Themable to look like part of your app: colors, font, corner radius, texts, and extra CSS
@@ -33,6 +33,7 @@ The script initializes itself from its `data-*` attributes and exposes `window.T
 | `data-accent-color`  | `accentColor`                              |
 | `data-color-scheme`  | `colorScheme`                              |
 | `data-show-button`   | `"false"` sets `showButton: false`         |
+| `data-button-style`  | `buttonStyle`: `"label"` or `"round"`      |
 | `data-release`       | `release`                                  |
 | `data-collect`       | `collect`: the collectors to keep, e.g. `"console, network"`, or `"none"` |
 
@@ -56,8 +57,9 @@ Tattle.init(options: {
   apiUrl?: string                        // server base URL; default: the script's origin
   position?: "bottom-right" | "bottom-left"   // default "bottom-right"
   showButton?: boolean                   // default true; when false, open the panel with Tattle.open()
+  buttonStyle?: "label" | "round"        // default "label": icon and "Feedback?"; "round": the icon alone
   locale?: "fr" | "en"                   // default from navigator.language
-  accentColor?: string                   // any CSS color, default "#2f55c9"; same as theme.accent
+  accentColor?: string                   // any CSS color, default ink (#18181b, #f4f4f5 in dark mode); same as theme.accent
   theme?: TattleTheme                    // colors, font, corner radius: see "Match your app's design"
   colorScheme?: "light" | "dark" | "system"   // default "system"
   strings?: Partial<TattleStrings>       // replaces any text
@@ -102,6 +104,8 @@ Tattle.destroy(): void
 ## My reports: follow-up and replies
 
 Once someone has sent a report, the form shows **My reports**: their reports with a status in their words (Received, Planned, In progress, Fixed, Won't fix), the team's replies, and a box to answer. When the team replies, the launcher shows a badge, and opening the widget goes straight to the conversations. The widget checks for replies when the page loads and each time it opens, never in the background.
+
+A sent report shows "Thanks, it's sent", where the reply will come (here, and by email when the widget knows the address), and buttons to close or open **My reports**. The panel closes after 6 seconds, never while the pointer or focus is on it. The check arrives with a small spring and a burst of bubbles, and the launcher jumps when new replies come; with `prefers-reduced-motion`, none of it moves. When sending fails for want of a network, the widget says the message is kept and its button becomes **Try again**.
 
 Who sees what:
 
@@ -157,7 +161,8 @@ document.querySelector("#feedback").addEventListener("click", () => Tattle.open(
 - Every key is optional. The colors you leave out keep their default. Invalid colors are ignored with a console warning.
 - **Dark mode.** The colors at the top level apply to both schemes; `dark` replaces some of them in dark mode. With `colorScheme: "system"` the widget follows `prefers-color-scheme`. If your app has its own switch, call `Tattle.setColorScheme("dark")` from it. When you set surface colors (`background`, `text`…) without `dark`, the widget stays light unless you pass `colorScheme`, so your colors never mix with its default dark ones.
 - **Fonts.** Fonts loaded by your page (`@font-face`, Google Fonts) work inside the widget. `"inherit"` reads the computed font of `<body>`.
-- **Texts.** `strings` replaces any text by its key, in any language. The keys are in [`src/i18n.ts`](src/i18n.ts) and typed as `TattleStrings`.
+- **Texts.** `strings` replaces any text by its key, in any language. The keys are in [`src/i18n.ts`](src/i18n.ts) and typed as `TattleStrings`. Where a newer text took over from an older one, your older one is kept: a custom `networkError` fills the "No connection" box (`offlineBody`), a custom `launcher` is also the launcher's words (`launcherText`).
+- **Default color.** Without `accent` (in `init`, `theme` or `--tattle-accent`), the widget is ink: near black by day, near white by night, which suits any site. An accent you choose keeps white text by default, at night too.
 
 ### Animations
 
