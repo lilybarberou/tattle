@@ -175,6 +175,7 @@ function ReportBlock({
 				<Face
 					name={name}
 					id={report.reporter?.id ?? report.reporter?.email}
+					anonymous={!report.reporter?.name && !report.reporter?.email}
 					size={22}
 				/>
 				<span className="min-w-0 flex-1">

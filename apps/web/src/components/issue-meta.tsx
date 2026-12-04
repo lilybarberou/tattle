@@ -3,8 +3,10 @@ import {
 	BugIcon,
 	LightbulbIcon,
 	MessageCircleIcon,
+	UserIcon,
 } from "#/components/icons";
 import { useI18n } from "#/i18n/react";
+import { initials } from "#/lib/initials";
 import { cn } from "#/lib/utils";
 import { type IssueStatus, PRIORITY_LABELS } from "#/shared/issues";
 
@@ -323,21 +325,28 @@ export function LabelChip({ children }: { children: string }) {
 	);
 }
 
-/** A person or an agent: a stable initial on a pale tint of their own hue. */
+/**
+ * A person or an agent. A person: two initials on a pale tint of their own
+ * hue (a deeper one at night). Someone who gave no name: a dashed outline.
+ */
 export function Face({
 	name,
 	id,
 	kind = "user",
 	size = 20,
+	anonymous = false,
 	className,
 }: {
 	name: string;
 	id?: string | null;
 	kind?: "user" | "agent" | "system";
 	size?: number;
+	/** The reporter left no name or email: `name` is only the fallback word. */
+	anonymous?: boolean;
 	className?: string;
 }) {
 	const { m } = useI18n();
+	const box = { width: size, height: size };
 	if (kind === "agent") {
 		return (
 			<span
@@ -346,27 +355,44 @@ export function Face({
 					"inline-flex flex-none items-center justify-center rounded-full bg-brand-soft text-brand",
 					className,
 				)}
-				style={{ width: size, height: size }}
+				style={box}
 			>
 				<BotIcon style={{ width: size * 0.62, height: size * 0.62 }} />
 			</span>
 		);
 	}
+	if (anonymous) {
+		return (
+			<span
+				title={name}
+				className={cn(
+					"inline-flex flex-none items-center justify-center rounded-full border border-dashed border-control text-muted-foreground",
+					className,
+				)}
+				style={box}
+			>
+				<UserIcon style={{ width: size * 0.6, height: size * 0.6 }} />
+			</span>
+		);
+	}
+	const letters = initials(name);
 	return (
 		<span
 			title={name}
 			className={cn(
-				"inline-flex flex-none items-center justify-center rounded-full font-medium text-[#1f2328]",
+				"inline-flex flex-none items-center justify-center rounded-full font-medium tracking-[-0.02em] text-face-ink",
 				className,
 			)}
 			style={{
-				width: size,
-				height: size,
-				fontSize: Math.max(10, Math.round(size * 0.48)),
-				background: `hsl(${hueOf(id ?? name)} 60% 86%)`,
+				...box,
+				fontSize: Math.max(
+					9,
+					Math.round(size * (letters.length > 1 ? 0.4 : 0.48)),
+				),
+				background: `hsl(${hueOf(id ?? name)} var(--face-saturation) var(--face-lightness))`,
 			}}
 		>
-			{(name.trim()[0] ?? "?").toUpperCase()}
+			{letters}
 		</span>
 	);
 }

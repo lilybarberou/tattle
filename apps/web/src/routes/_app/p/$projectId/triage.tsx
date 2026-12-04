@@ -142,6 +142,7 @@ function InboxRow({
 				<Face
 					name={reporterName(item, m)}
 					id={report?.reporter?.id ?? report?.reporter?.email}
+					anonymous={!report?.reporter?.name && !report?.reporter?.email}
 					size={20}
 					className="row-span-2 mt-0.5"
 				/>
