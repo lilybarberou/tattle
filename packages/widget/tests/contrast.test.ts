@@ -48,6 +48,9 @@ describe("the reporter's own messages", () => {
 	for (const scheme of ["light", "dark"] as const) {
 		it(`keep their header text at 4.5:1 or more (${scheme})`, () => {
 			for (const accent of [
+				// The default ink, by day and by night.
+				"#18181b",
+				"#f4f4f5",
 				"#2f55c9",
 				"#e11d48",
 				"#16a34a",

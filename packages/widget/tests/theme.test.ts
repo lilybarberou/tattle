@@ -15,8 +15,35 @@ describe("themeVariables", () => {
 	it("falls back to the page's --tattle-* variables, then to the defaults", () => {
 		const vars = themeVariables({}, "light");
 		expect(vars["--fb-bg"]).toBe("var(--tattle-background, #ffffff)");
-		expect(vars["--fb-accent"]).toBe("var(--tattle-accent, #2f55c9)");
+		expect(vars["--fb-accent"]).toBe("var(--tattle-accent, #18181b)");
 		expect(vars["--fb-radius"]).toBe("var(--tattle-radius, 10px)");
+	});
+
+	it("uses ink by default: near black by day, near white by night", () => {
+		const light = themeVariables({}, "light");
+		expect(light["--fb-accent-fg"]).toBe("var(--tattle-accent-text, #ffffff)");
+		const dark = themeVariables({}, "dark");
+		expect(dark["--fb-accent"]).toBe("var(--tattle-accent, #f4f4f5)");
+		expect(dark["--fb-accent-fg"]).toBe("var(--tattle-accent-text, #18181b)");
+	});
+
+	it("keeps white text on an accent the app chose, at night too", () => {
+		for (const vars of [
+			themeVariables({ accent: "#e11d48" }, "dark"),
+			themeVariables({ dark: { accent: "#e11d48" } }, "dark"),
+			themeVariables({}, "dark", "#e11d48"),
+			// The page sets --tattle-accent.
+			themeVariables({}, "dark", undefined, true),
+		])
+			expect(vars["--fb-accent-fg"]).toBe("var(--tattle-accent-text, #ffffff)");
+		expect(themeVariables({}, "dark", undefined, true)["--fb-accent"]).toBe(
+			"var(--tattle-accent, #f4f4f5)",
+		);
+		expect(
+			themeVariables({ accent: "red", accentText: "#000" }, "dark")[
+				"--fb-accent-fg"
+			],
+		).toBe("#000");
 	});
 
 	it("uses the dark defaults in dark mode", () => {
