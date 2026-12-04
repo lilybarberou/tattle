@@ -46,6 +46,18 @@ export const auth: typeof en = {
 		haveAccount: "Vous avez déjà un compte ?",
 		noAccount: "Pas encore de compte ?",
 		createOne: "Créez-en un",
+		showPassword: "Afficher le mot de passe",
+		hidePassword: "Masquer le mot de passe",
+		setupCodePart: (part) => `Code d'installation, partie ${part} sur 3`,
+		setupCodeHowTo: "Comment le trouver",
+		strength: {
+			label: "Solidité du mot de passe",
+			short: (count) => `Trop court : ${count} caractères au moins.`,
+			weak: "Faible : plus long, ou mêlez lettres, chiffres et symboles.",
+			fair: "Moyen",
+			good: "Bon",
+			strong: "Solide",
+		},
 		invitationOnly:
 			"Les comptes se créent sur invitation. Demandez à un membre de votre équipe.",
 	},
@@ -86,6 +98,10 @@ export const auth: typeof en = {
 		projectName: "Nom du projet",
 		projectPlaceholder: "Mon application",
 		create: "Créer le projet",
+		newTitle: "Nouveau projet",
+		inOrganization: (organization) =>
+			`Dans ${organization}. Un projet reçoit les signalements d'une application ; son installation vient juste après.`,
+		cancel: "Annuler",
 	},
 	consent: {
 		scopes: {

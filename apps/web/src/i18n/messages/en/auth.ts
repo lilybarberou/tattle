@@ -45,6 +45,18 @@ export const auth = {
 		haveAccount: "Already have an account?",
 		noAccount: "No account yet?",
 		createOne: "Create one",
+		showPassword: "Show the password",
+		hidePassword: "Hide the password",
+		setupCodePart: (part: number) => `Setup code, part ${part} of 3`,
+		setupCodeHowTo: "How to find it",
+		strength: {
+			label: "Password strength",
+			short: (count: number) => `Too short: at least ${count} characters.`,
+			weak: "Weak: longer, or mix letters, digits and symbols.",
+			fair: "Fair",
+			good: "Good",
+			strong: "Strong",
+		},
 		invitationOnly:
 			"Accounts are created by invitation. Ask a member of your team.",
 	},
@@ -83,6 +95,10 @@ export const auth = {
 		projectName: "Project name",
 		projectPlaceholder: "My app",
 		create: "Create project",
+		newTitle: "New project",
+		inOrganization: (organization: string) =>
+			`In ${organization}. A project receives the reports of one app; its installation comes right after.`,
+		cancel: "Cancel",
 	},
 	consent: {
 		scopes: {
