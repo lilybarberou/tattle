@@ -4,6 +4,7 @@ import {
 	sanitizeStrings,
 	sanitizeTheme,
 	themeVariables,
+	usesDefaultAccent,
 } from "../src/theme";
 
 afterEach(() => {
@@ -122,5 +123,17 @@ describe("sanitizeTheme", () => {
 describe("sanitizeStrings", () => {
 	it("keeps string values only", () => {
 		expect(sanitizeStrings({ send: "Go", title: 3 })).toEqual({ send: "Go" });
+	});
+});
+
+describe("usesDefaultAccent", () => {
+	it("is true only when nothing sets the accent", () => {
+		expect(usesDefaultAccent({}, undefined, false)).toBe(true);
+		expect(usesDefaultAccent({ accent: "red" }, undefined, false)).toBe(false);
+		expect(
+			usesDefaultAccent({ dark: { accent: "red" } }, undefined, false),
+		).toBe(false);
+		expect(usesDefaultAccent({}, "red", false)).toBe(false);
+		expect(usesDefaultAccent({}, undefined, true)).toBe(false);
 	});
 });
