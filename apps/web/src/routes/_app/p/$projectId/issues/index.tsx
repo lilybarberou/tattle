@@ -9,6 +9,7 @@ import {
 	IssueNumber,
 	LabelChip,
 	PriorityIcon,
+	StatusBadge,
 	StatusIcon,
 	TypeIcon,
 } from "#/components/issue-meta";
@@ -73,11 +74,11 @@ function IssueRow({
 			<Link
 				to="/p/$projectId/issues/$number"
 				params={{ projectId, number: String(issue.number) }}
-				className="grid h-11 grid-cols-[14px_44px_14px_minmax(0,1fr)_auto] items-center gap-3 px-6 hover:bg-raised max-sm:h-auto max-sm:grid-cols-[14px_minmax(0,1fr)_auto] max-sm:py-2.5"
+				className="grid h-11 grid-cols-[14px_44px_auto_minmax(0,1fr)_auto] items-center gap-3 px-6 hover:bg-raised max-sm:h-auto max-sm:grid-cols-[14px_minmax(0,1fr)_auto] max-sm:py-2.5"
 			>
 				<PriorityIcon priority={issue.priority} />
 				<IssueNumber number={issue.number} className="max-sm:hidden" />
-				<StatusIcon status={issue.status} className="max-sm:hidden" />
+				<StatusBadge status={issue.status} className="max-sm:hidden" />
 				<span className="flex min-w-0 items-center gap-2">
 					<span className="truncate font-medium">{issue.title}</span>
 					<span className="hidden flex-none items-center gap-1 lg:flex">
@@ -261,7 +262,7 @@ function IssuesPage() {
 							aria-label={m.common.status[group.status]}
 						>
 							<h2 className="sticky top-0 z-[1] flex h-9 items-center gap-2 bg-raised px-6 text-[13px] font-medium">
-								<StatusIcon status={group.status} />
+								<StatusIcon status={group.status} decorative />
 								{m.common.status[group.status]}
 								<span className="num font-normal text-muted-foreground">
 									{group.items.length}

@@ -23,13 +23,28 @@ export const STATUS_META: Record<IssueStatus, { className: string }> = {
 /** A 14px glyph with its accessible name as a <title>. */
 function Glyph({
 	label,
+	decorative = false,
 	className,
 	children,
 }: {
 	label: string;
+	decorative?: boolean;
 	className?: string;
 	children: React.ReactNode;
 }) {
+	if (decorative)
+		return (
+			<svg
+				width={14}
+				height={14}
+				viewBox="0 0 14 14"
+				fill="none"
+				aria-hidden
+				className={className}
+			>
+				{children}
+			</svg>
+		);
 	return (
 		<svg
 			width={14}
@@ -50,14 +65,18 @@ function Glyph({
 export function StatusIcon({
 	status,
 	className,
+	decorative = false,
 }: {
 	status: IssueStatus;
 	className?: string;
+	/** Its word is written next to it: screen readers skip the glyph. */
+	decorative?: boolean;
 }) {
 	const { m } = useI18n();
 	const meta = STATUS_META[status];
 	const common = {
 		label: m.common.status[status],
+		decorative,
 		className: cn("shrink-0", meta.className, className),
 	};
 	switch (status) {
@@ -139,6 +158,31 @@ export function StatusIcon({
 				</Glyph>
 			);
 	}
+}
+
+/**
+ * A status as its glyph and its word, wherever a status is shown: the colour
+ * helps, the word carries the meaning.
+ */
+export function StatusBadge({
+	status,
+	className,
+}: {
+	status: IssueStatus;
+	className?: string;
+}) {
+	const { m } = useI18n();
+	return (
+		<span
+			className={cn(
+				"inline-flex flex-none items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground",
+				className,
+			)}
+		>
+			<StatusIcon status={status} decorative />
+			{m.common.status[status]}
+		</span>
+	);
 }
 
 /** Signal bars for high to low; a filled square for urgent; a dashed line for none. */

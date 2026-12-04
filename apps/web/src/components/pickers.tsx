@@ -117,7 +117,7 @@ export function StatusPicker({
 			onOpenChange={setOpen}
 			trigger={
 				<Trigger className={className} disabled={value === "duplicate"}>
-					<StatusIcon status={value} />
+					<StatusIcon status={value} decorative />
 					<span className="truncate">{m.common.status[value]}</span>
 				</Trigger>
 			}
@@ -132,7 +132,7 @@ export function StatusPicker({
 							setOpen(false);
 						}}
 					>
-						<StatusIcon status={status} />
+						<StatusIcon status={status} decorative />
 						<span className="flex-1">{m.common.status[status]}</span>
 						{value === status && <CheckIcon className="size-4" />}
 					</CommandItem>

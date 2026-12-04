@@ -17,7 +17,7 @@ import {
 import { useI18n } from "#/i18n/react";
 import { searchIssuesFn } from "#/server/fns";
 import type { IssueDto } from "#/server/Issues";
-import { IssueNumber, StatusIcon } from "./issue-meta";
+import { IssueNumber, StatusBadge } from "./issue-meta";
 
 /**
  * Picks the original issue for a duplicate. It opens with issues that share
@@ -86,7 +86,7 @@ export function MergeDialog({
 										value={String(candidate.number)}
 										onSelect={() => onMerge(candidate.number)}
 									>
-										<StatusIcon status={candidate.status} />
+										<StatusBadge status={candidate.status} />
 										<IssueNumber number={candidate.number} className="w-10" />
 										<span className="flex-1 truncate">{candidate.title}</span>
 										<span className="num text-xs text-muted-foreground">

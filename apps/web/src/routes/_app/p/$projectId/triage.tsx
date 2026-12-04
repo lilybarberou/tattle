@@ -22,7 +22,7 @@ import {
 	AwaitingReply,
 	Face,
 	IssueNumber,
-	StatusIcon,
+	StatusBadge,
 	TypeIcon,
 } from "#/components/issue-meta";
 import { Markdown } from "#/components/markdown";
@@ -379,7 +379,7 @@ function TriagePage() {
 												params={{ projectId, number: String(item.number) }}
 												className="-mx-2 flex h-8 items-center gap-2 rounded-md px-2 text-muted-foreground hover:bg-raised hover:text-ink"
 											>
-												<StatusIcon status={item.status} />
+												<StatusBadge status={item.status} />
 												<span className="min-w-0 flex-1 truncate">
 													{item.title}
 												</span>

@@ -55,10 +55,15 @@ export function DuplicateSuggestion({
 						<StatusIcon
 							status={issue.status as IssueStatus}
 							className="relative top-0.5"
+							decorative
 						/>
 						<span className="num">#{issue.number}</span>
 						<span className="truncate">{issue.title}</span>
 					</Link>
+					<span className="text-xs text-muted-foreground">
+						{" "}
+						· {m.common.status[issue.status as IssueStatus]}
+					</span>
 				</p>
 				<p className="mt-0.5 text-muted-foreground text-pretty">
 					{suggestion.reason}

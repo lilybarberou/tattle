@@ -59,13 +59,18 @@
 	--pill-neutral-bg: #ebedee;
 	--pill-neutral-ink: #353736;
 
-	/* Workflow states: one hue per state family, used on the state glyph only. */
-	--state-triage: #a86f0c;
+	/*
+	 * Workflow states: one hue per state family, on the state glyph, always
+	 * next to the state's word. Each glyph keeps 3:1 on the sheet, the frame
+	 * and a hovered or selected row, in light and dark (Triage 4.3:1 on a
+	 * selected row, Declined 4.0:1), and 4.5:1 on the sheet.
+	 */
+	--state-triage: #986408;
 	--state-open: #5d5f60;
 	--state-progress: #2f70bb;
 	--state-review: #1b6c80;
 	--state-done: #1e7b4f;
-	--state-closed: #8a8c8e;
+	--state-closed: #707376;
 
 	/* Chart series: bugs vs feature requests, checked for colour-blind separation. */
 	--series-bug: #0083a0;
@@ -150,7 +155,7 @@
 		--state-progress: #6ea4e6;
 		--state-review: #4fb3c8;
 		--state-done: #3fc07a;
-		--state-closed: #75757a;
+		--state-closed: #8e8e93;
 		--series-bug: #1f9bb8;
 		--series-feature: #d95926;
 		color-scheme: dark;
