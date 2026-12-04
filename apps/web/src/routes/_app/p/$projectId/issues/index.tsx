@@ -15,6 +15,7 @@ import {
 } from "#/components/issue-meta";
 import { PageHeader } from "#/components/page-header";
 import { ReleasePicker } from "#/components/pickers";
+import { Signal } from "#/components/signal";
 import { MonthDay } from "#/components/time";
 import { Button } from "#/components/ui/button";
 import { useI18n } from "#/i18n/react";
@@ -81,6 +82,9 @@ function IssueRow({
 				<StatusBadge status={issue.status} className="max-sm:hidden" />
 				<span className="flex min-w-0 items-center gap-2">
 					<span className="truncate font-medium">{issue.title}</span>
+					{issue.awaitingReply && (
+						<Signal kind="reply" className="max-sm:hidden" />
+					)}
 					<span className="hidden flex-none items-center gap-1 lg:flex">
 						{issue.labels.slice(0, 3).map((label) => (
 							<LabelChip key={label}>{label}</LabelChip>
@@ -88,7 +92,7 @@ function IssueRow({
 					</span>
 				</span>
 				<span className="flex items-center justify-end gap-4 text-muted-foreground">
-					{issue.awaitingReply && <AwaitingReply />}
+					{issue.awaitingReply && <AwaitingReply className="sm:hidden" />}
 					{issue.reportCount > 1 && (
 						<span
 							className="num flex items-center gap-1 text-xs"

@@ -13,7 +13,6 @@ import {
 	ChevronDownIcon,
 	ChevronRightIcon,
 	GitPullRequestIcon,
-	MessageCircleIcon,
 	PencilIcon,
 	SearchIcon,
 	SendIcon,
@@ -35,12 +34,12 @@ import {
 } from "#/components/pickers";
 import {
 	countErrors,
-	errorSignal,
 	ReportFacts,
 	ReportLogs,
 	Screenshot,
 	SeenIn,
 } from "#/components/report-evidence";
+import { Signal } from "#/components/signal";
 import { errorStatus } from "#/components/status-page";
 import { RelativeTime } from "#/components/time";
 import { Button } from "#/components/ui/button";
@@ -152,13 +151,12 @@ function ReportBlock({
 	/** Only for owners and admins: deleting cannot be undone. */
 	onDelete?: () => Promise<void>;
 }) {
-	const { m, locale } = useI18n();
+	const { m } = useI18n();
 	const [open, setOpen] = useState(defaultOpen);
 	const { confirming, setConfirming, trigger, cancel } = useInlineConfirm();
 	const name =
 		report.reporter?.name || report.reporter?.email || m.issues.page.anonymous;
 	const { errors, failed } = countErrors(report);
-	const signal = errorSignal(errors, failed, locale);
 	return (
 		<article className="rounded-lg border">
 			<button
@@ -190,15 +188,11 @@ function ReportBlock({
 						</span>
 					)}
 				</span>
-				{report.awaitingReply && (
-					<span className="flex flex-none items-center gap-1 rounded-full bg-brand-soft px-2 text-xs font-medium text-brand">
-						<MessageCircleIcon className="size-3" />
-						{m.issues.page.waitingForReply}
-					</span>
-				)}
-				{signal && (
-					<span className="num flex-none rounded-full bg-pill-negative px-2 text-xs font-medium text-pill-negative-ink">
-						{signal}
+				{(report.awaitingReply || errors > 0 || failed > 0) && (
+					<span className="flex flex-none flex-wrap justify-end gap-1.5">
+						{report.awaitingReply && <Signal kind="reply" />}
+						{errors > 0 && <Signal kind="errors" count={errors} />}
+						{failed > 0 && <Signal kind="failed" count={failed} />}
 					</span>
 				)}
 			</button>

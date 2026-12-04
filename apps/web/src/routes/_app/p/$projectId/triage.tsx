@@ -12,14 +12,12 @@ import { DuplicateSuggestion } from "#/components/duplicate-suggestion";
 import {
 	ArrowLeftIcon,
 	CheckIcon,
-	ImageIcon,
 	InboxIcon,
 	MaximizeIcon,
 	MergeIcon,
 	XIcon,
 } from "#/components/icons";
 import {
-	AwaitingReply,
 	Face,
 	IssueNumber,
 	StatusBadge,
@@ -34,6 +32,7 @@ import {
 	ReportLogs,
 	Screenshot,
 } from "#/components/report-evidence";
+import { Signal } from "#/components/signal";
 import { ShortTime } from "#/components/time";
 import { Button } from "#/components/ui/button";
 import type { Messages } from "#/i18n";
@@ -111,14 +110,11 @@ function InboxRow({
 	projectId: string;
 	onPick: () => void;
 }) {
-	const { m, number } = useI18n();
+	const { m } = useI18n();
 	const report = item.lastReport;
-	const signals = [
-		report?.consoleErrors ? m.triage.errors(report.consoleErrors) : null,
-		report?.failedRequests
-			? m.triage.failed(number(report.failedRequests))
-			: null,
-	].filter(Boolean);
+	const errors = report?.consoleErrors ?? 0;
+	const failed = report?.failedRequests ?? 0;
+	const hasSignals = item.awaitingReply || errors > 0 || failed > 0;
 	return (
 		<li>
 			<Link
@@ -152,18 +148,14 @@ function InboxRow({
 				</span>
 				<span className="truncate text-ink/80">{item.title}</span>
 				<span className="flex items-center gap-1.5 text-muted-foreground">
-					{item.awaitingReply && <AwaitingReply />}
-					{report?.hasScreenshot && (
-						<ImageIcon
-							className="size-3.5"
-							aria-label={m.triage.hasScreenshot}
-						/>
-					)}
+					{report?.hasScreenshot && <Signal kind="screenshot" compact />}
 					<TypeIcon type={item.type} />
 				</span>
-				{signals.length > 0 && (
-					<span className="col-start-2 text-xs text-negative">
-						{signals.join(" · ")}
+				{hasSignals && (
+					<span className="col-span-2 col-start-2 mt-1 flex flex-wrap gap-1.5">
+						{item.awaitingReply && <Signal kind="reply" />}
+						{errors > 0 && <Signal kind="errors" count={errors} />}
+						{failed > 0 && <Signal kind="failed" count={failed} />}
 					</span>
 				)}
 			</Link>

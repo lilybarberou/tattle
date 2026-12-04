@@ -117,6 +117,16 @@ export const common: typeof en = {
 		invalid:
 			"Certaines valeurs ne sont pas valides. Vérifiez le formulaire et réessayez.",
 	},
+	signal: {
+		errors: (count) => p(count, { one: "# erreur", other: "# erreurs" }),
+		failed: (count) =>
+			p(count, { one: "# requête échouée", other: "# requêtes échouées" }),
+		duplicateOf: (number) => `Doublon de #${number} ?`,
+		regressed: "Régression",
+		regressedIn: (release) => `Régression en ${release}`,
+		awaitingReply: "Attend votre réponse",
+		screenshot: "Avec une capture d'écran",
+	},
 	language: {
 		label: "Langue",
 		auto: "Automatique (langue du navigateur)",

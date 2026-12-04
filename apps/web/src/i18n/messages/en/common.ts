@@ -120,6 +120,17 @@ export const common = {
 		url: "Enter a valid address, starting with https://",
 		invalid: "Some values are not valid. Check the form and try again.",
 	},
+	/** The signals on a report or an issue, as small pills with an icon. */
+	signal: {
+		errors: (count: number) => p(count, { one: "# error", other: "# errors" }),
+		failed: (count: number) =>
+			p(count, { one: "# failed request", other: "# failed requests" }),
+		duplicateOf: (number: number) => `Duplicate of #${number}?`,
+		regressed: "Regressed",
+		regressedIn: (release: string) => `Regressed in ${release}`,
+		awaitingReply: "Waiting for your reply",
+		screenshot: "Has a screenshot",
+	},
 	language: {
 		label: "Language",
 		auto: "Auto (browser language)",
