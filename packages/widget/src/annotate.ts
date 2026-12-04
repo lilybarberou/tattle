@@ -6,7 +6,7 @@ import { icons } from "./ui/icons";
 export type Tool = "rect" | "ellipse" | "arrow" | "pen" | "blur";
 
 /** Coordinates are in CSS pixels of the captured viewport. */
-export type Shape =
+export type Shape = (
 	| {
 			tool: "rect" | "ellipse" | "arrow" | "blur";
 			x1: number;
@@ -14,7 +14,11 @@ export type Shape =
 			x2: number;
 			y2: number;
 	  }
-	| { tool: "pen"; points: number[] };
+	| { tool: "pen"; points: number[] }
+) & {
+	/** Stroke color; red when missing. */
+	color?: string;
+};
 
 export interface AnnotationResult {
 	dataUrl: string;
@@ -22,11 +26,23 @@ export interface AnnotationResult {
 }
 
 const STROKE = "#ef4444";
+/** Red, unless the page is red: then yellow or black. */
+export const COLORS = [
+	{ value: STROKE, label: "colorRed" },
+	{ value: "#f59e0b", label: "colorYellow" },
+	{ value: "#18181b", label: "colorBlack" },
+] as const;
 const STROKE_WIDTH = 4;
 const BLUR_BLOCK = 10;
 const MAX_OUTPUT_WIDTH = 1920;
 const JPEG_QUALITY = 0.85;
-const TOOLS: Tool[] = ["rect", "ellipse", "arrow", "pen", "blur"];
+/**
+ * The tools offered, named: outline, arrow, pen, hide. The ellipse is still
+ * drawn when an earlier annotation has one.
+ */
+const TOOLS: Tool[] = ["rect", "arrow", "pen", "blur"];
+/** Room kept around the screenshot, so the page shows behind it. */
+const MARGIN = 16;
 
 /** Pixelates a region of whatever is already painted on `ctx` (device pixels). */
 function pixelate(
@@ -65,8 +81,8 @@ function drawShape(
 ): void {
 	ctx.save();
 	ctx.setTransform(k, 0, 0, k, 0, 0);
-	ctx.strokeStyle = STROKE;
-	ctx.fillStyle = STROKE;
+	ctx.strokeStyle = shape.color ?? STROKE;
+	ctx.fillStyle = shape.color ?? STROKE;
 	ctx.lineWidth = STROKE_WIDTH;
 	ctx.lineJoin = "round";
 	ctx.lineCap = "round";
@@ -175,6 +191,7 @@ export function openAnnotator(
 ): { result: Promise<AnnotationResult | null>; cancel: () => void } {
 	const shapes: Shape[] = initialShapes.slice();
 	let tool: Tool = "rect";
+	let color: string = STROKE;
 	let current: Shape | null = null;
 	let scale = 1;
 	let frame = 0;
@@ -193,18 +210,40 @@ export function openAnnotator(
 		blur: t.toolBlur,
 	};
 	for (const name of TOOLS) {
+		// Named: an icon alone says little ("rectangle"? "blur"?).
 		toolButtons.set(
 			name,
-			iconButton(icons[name], labels[name], "fb-tool", {
-				"aria-pressed": String(name === tool),
-			}),
+			h(
+				"button",
+				{
+					type: "button",
+					class: "fb-tool",
+					"aria-pressed": String(name === tool),
+					html: icons[name],
+				},
+				h("span", {}, labels[name]),
+			),
 		);
 	}
-	const undoBtn = iconButton(icons.undo, t.undo, "fb-tool");
-	const clearBtn = iconButton(icons.clear, t.clear, "fb-tool");
+	const colorButtons = new Map<string, HTMLButtonElement>();
+	for (const swatch of COLORS) {
+		const button = h(
+			"button",
+			{
+				type: "button",
+				class: "fb-swatch",
+				"aria-label": t[swatch.label],
+				title: t[swatch.label],
+				"aria-pressed": String(swatch.value === color),
+			},
+			h("span", { style: `background:${swatch.value}` }),
+		);
+		colorButtons.set(swatch.value, button);
+	}
+	const undoBtn = iconButton(icons.undo, t.undo, "fb-tool fb-tool-icon");
 	const cancelBtn = h(
 		"button",
-		{ type: "button", class: "fb-btn fb-btn-ghost" },
+		{ type: "button", class: "fb-btn fb-editor-cancel" },
 		t.cancel,
 	);
 	const doneBtn = h(
@@ -212,14 +251,26 @@ export function openAnnotator(
 		{ type: "button", class: "fb-btn fb-btn-primary", html: icons.check },
 		t.done,
 	);
+	// Cancel and Attach where the app's editor has them, the instruction between.
+	const bar = h(
+		"div",
+		{ class: "fb-editor-bar" },
+		cancelBtn,
+		h("p", { class: "fb-editor-hint" }, t.annotateHint),
+		doneBtn,
+	);
 	const toolbar = h(
 		"div",
 		{ class: "fb-toolbar", role: "toolbar", "aria-label": t.editorLabel },
 		h("div", { class: "fb-toolgroup" }, ...toolButtons.values()),
 		h("span", { class: "fb-sep", "aria-hidden": "true" }),
-		h("div", { class: "fb-toolgroup" }, undoBtn, clearBtn),
-		h("span", { class: "fb-sep", "aria-hidden": "true" }),
-		h("div", { class: "fb-toolgroup" }, cancelBtn, doneBtn),
+		h(
+			"div",
+			{ class: "fb-toolgroup", role: "group", "aria-label": t.colorGroup },
+			...colorButtons.values(),
+			h("span", { class: "fb-sep", "aria-hidden": "true" }),
+			undoBtn,
+		),
 	);
 	const editor = h(
 		"div",
@@ -230,6 +281,7 @@ export function openAnnotator(
 			"aria-label": t.editorLabel,
 			tabindex: -1,
 		},
+		bar,
 		canvas,
 		toolbar,
 	);
@@ -237,8 +289,9 @@ export function openAnnotator(
 	const updateButtons = () => {
 		for (const [name, btn] of toolButtons)
 			btn.setAttribute("aria-pressed", String(name === tool));
+		for (const [value, btn] of colorButtons)
+			btn.setAttribute("aria-pressed", String(value === color));
 		undoBtn.disabled = shapes.length === 0;
-		clearBtn.disabled = shapes.length === 0;
 	};
 
 	const redraw = () => {
@@ -249,10 +302,18 @@ export function openAnnotator(
 		if (!frame) frame = requestAnimationFrame(redraw);
 	};
 
+	// The screenshot fits between the bar and the toolbar, with a margin.
 	const layout = () => {
 		const vw = window.innerWidth;
 		const vh = window.innerHeight;
-		scale = Math.min(vw / capture.width, vh / capture.height);
+		const top = bar.getBoundingClientRect().height || 56;
+		const toolbarBox = toolbar.getBoundingClientRect();
+		const bottom = toolbarBox.height ? vh - toolbarBox.top : 72;
+		const area = {
+			width: Math.max(1, vw - MARGIN * 2),
+			height: Math.max(1, vh - top - bottom - MARGIN * 2),
+		};
+		scale = Math.min(area.width / capture.width, area.height / capture.height);
 		const cssW = capture.width * scale;
 		const cssH = capture.height * scale;
 		const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -261,7 +322,7 @@ export function openAnnotator(
 		canvas.style.width = `${cssW}px`;
 		canvas.style.height = `${cssH}px`;
 		canvas.style.left = `${(vw - cssW) / 2}px`;
-		canvas.style.top = `${(vh - cssH) / 2}px`;
+		canvas.style.top = `${top + MARGIN + (area.height - cssH) / 2}px`;
 		redraw();
 	};
 
@@ -291,8 +352,10 @@ export function openAnnotator(
 		const [x, y] = toImage(event);
 		current =
 			tool === "pen"
-				? { tool, points: [x, y] }
-				: { tool, x1: x, y1: y, x2: x, y2: y };
+				? { tool, points: [x, y], color }
+				: tool === "blur"
+					? { tool, x1: x, y1: y, x2: x, y2: y }
+					: { tool, x1: x, y1: y, x2: x, y2: y, color };
 		schedule();
 	};
 	const onMove = (event: PointerEvent) => {
@@ -328,13 +391,16 @@ export function openAnnotator(
 			updateButtons();
 		});
 	}
+	for (const [value, btn] of colorButtons) {
+		btn.addEventListener("click", () => {
+			color = value;
+			// A color is for drawing: from "hide", go back to outlining.
+			if (tool === "blur") tool = "rect";
+			updateButtons();
+		});
+	}
 	undoBtn.addEventListener("click", () => {
 		shapes.pop();
-		updateButtons();
-		schedule();
-	});
-	clearBtn.addEventListener("click", () => {
-		shapes.length = 0;
 		updateButtons();
 		schedule();
 	});
