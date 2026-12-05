@@ -108,7 +108,7 @@ export const errors: typeof en = {
 	limitMembers: (p) =>
 		`Cet espace de travail a atteint sa limite de ${n(p.max)} ${p.max > 1 ? "membres" : "membre"} sur ce serveur, invitations en attente comprises.`,
 	limitReports: (p) =>
-		`Cet espace de travail a reçu ses ${n(p.max)} signalements et tickets de ce mois-ci. Les nouveaux seront de nouveau acceptés le 1er (UTC).`,
+		`Cet espace de travail a atteint sa limite de ${n(p.max)} ${p.max > 1 ? "signalements et tickets" : "signalement ou ticket"} ce mois-ci. Les nouveaux seront de nouveau acceptés le 1er (UTC).`,
 	limitStorage: (p) =>
 		`Cet espace de travail a utilisé ses ${n(p.max)} Mo de stockage de captures d'écran. Supprimez d'anciens signalements pour faire de la place.`,
 	reporterLimitReports:

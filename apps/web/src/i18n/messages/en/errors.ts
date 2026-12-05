@@ -114,7 +114,7 @@ export const errors = {
 	limitMembers: (p: { max: number }) =>
 		`This workspace has reached its limit of ${p.max.toLocaleString("en")} ${p.max === 1 ? "member" : "members"} on this server, pending invitations included.`,
 	limitReports: (p: { max: number }) =>
-		`This workspace has received its ${p.max.toLocaleString("en")} reports and issues for this month. New ones are accepted again on the 1st (UTC).`,
+		`This workspace has reached its limit of ${p.max.toLocaleString("en")} ${p.max === 1 ? "report or issue" : "reports and issues"} this month. New ones are accepted again on the 1st (UTC).`,
 	limitStorage: (p: { max: number }) =>
 		`This workspace has used its ${p.max.toLocaleString("en")} MB of screenshot storage. Delete old reports to make room.`,
 	// What the widget and the SDK show the person sending a report.
