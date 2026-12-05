@@ -61,6 +61,7 @@ export const common: typeof en = {
 		search: "Rechercher",
 		confirm: "Confirmer",
 	},
+	confirm: { typeBefore: "Saisissez", typeAfter: "pour confirmer" },
 	errors: {
 		generic: "Une erreur est survenue",
 		notSaved: "Non enregistré",

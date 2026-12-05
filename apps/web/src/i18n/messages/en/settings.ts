@@ -345,8 +345,6 @@ export const settings = {
 		description:
 			"Deletes every issue, report, screenshot, webhook and vote of this project. The widget stops accepting reports. This cannot be undone.",
 		deleted: (name: string) => `${name} was deleted`,
-		typeBefore: "Type",
-		typeAfter: "to confirm",
 		delete: (name: string) => `Delete ${name}`,
 		open: "Delete this project…",
 		dialogTitle: (name: string) => `Delete ${name}?`,

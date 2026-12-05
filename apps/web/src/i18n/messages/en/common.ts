@@ -63,6 +63,7 @@ export const common = {
 		search: "Search",
 		confirm: "Confirm",
 	},
+	confirm: { typeBefore: "Type", typeAfter: "to confirm" },
 	errors: {
 		generic: "Something went wrong",
 		notSaved: "Not saved",

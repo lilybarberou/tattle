@@ -355,8 +355,6 @@ export const settings: typeof en = {
 		description:
 			"Supprime tous les tickets, signalements, captures d'écran, webhooks et votes de ce projet. Le widget n'accepte plus de signalements. Cette action est irréversible.",
 		deleted: (name) => `${name} a été supprimé`,
-		typeBefore: "Saisissez",
-		typeAfter: "pour confirmer",
 		delete: (name) => `Supprimer ${name}`,
 		open: "Supprimer ce projet…",
 		dialogTitle: (name) => `Supprimer ${name} ?`,
