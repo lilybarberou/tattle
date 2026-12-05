@@ -1,8 +1,11 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import type { Copy, Lang } from "@/i18n";
+import { readingTime } from "@/lib/auto-advance";
 import { celebrate } from "@/lib/moments";
+import { useAutoAdvance } from "@/lib/use-auto-advance";
+import { AutoTime, AutoToggle } from "./auto-controls";
 import { Face, type IssueState, Pill, Priority, State } from "./dashboard";
 import {
 	GitHubIcon,
@@ -16,7 +19,12 @@ import {
 /**
  * From the report to the fix, as one issue moves through the dashboard.
  * Four named steps drive the clause on the left and the issue on the
- * right; at the last one, Done plays its big moment once.
+ * right. Once on screen, they advance on their own (5 s at least, longer
+ * when the words need it) and start again after the last; the mouse or the
+ * keyboard focus inside holds them, a step chosen by hand stops them, the
+ * play button starts them again. Done plays its big moment each time the
+ * visitor reaches it by hand, and only once a visit when the steps advance
+ * on their own.
  */
 type Stage = {
 	name: string;
@@ -40,6 +48,8 @@ const T = {
 		section: "From report to fix",
 		kick: "From report to fix",
 		steps: "Steps of the issue",
+		pause: "Pause the steps",
+		play: "Play the steps",
 		title: "Payment fails when I click “Pay”.",
 		error: "1 error",
 		failed: "1 failed request",
@@ -147,6 +157,8 @@ const T = {
 		section: "Du signalement au correctif",
 		kick: "Du signalement au correctif",
 		steps: "Les étapes du ticket",
+		pause: "Mettre les étapes en pause",
+		play: "Faire défiler les étapes",
 		title: "Le paiement échoue quand je clique sur « Payer ».",
 		error: "1 erreur",
 		failed: "1 requête échouée",
@@ -259,27 +271,38 @@ function Who({ name, agent }: { name: string; agent?: boolean }): ReactNode {
 
 export function Stages({ lang }: { lang: Lang }) {
 	const t = T[lang];
-	const [i, setI] = useState(0);
+	const steps = useAutoAdvance<HTMLDivElement>({
+		count: t.stages.length,
+		duration: (n) =>
+			readingTime(`${t.stages[n].clause.join(" ")} ${t.stages[n].note}`, 5000),
+	});
+	const i = steps.index;
 	const s = t.stages[i];
 	const state = useRef<HTMLSpanElement>(null);
 	const last = t.stages.length - 1;
 	const was = useRef(i);
+	const celebrated = useRef(false);
 
-	// Done before the visitor's eyes: the big moment, once per arrival.
+	// Done before the visitor's eyes: the big moment on each arrival by
+	// hand, once a visit when the steps go round on their own.
 	useEffect(() => {
-		if (i === last && was.current !== last) celebrate("done", state.current);
+		const arrived = i === last && was.current !== last;
 		was.current = i;
-	}, [i, last]);
+		if (!arrived) return;
+		if (steps.cause === "auto" && celebrated.current) return;
+		celebrated.current = celebrate("done", state.current);
+	}, [i, last, steps.cause]);
 
 	return (
-		<>
+		<div ref={steps.ref}>
 			<span className="kick">
 				<RouteIcon size={18} aria-hidden />
 				{t.kick}
 			</span>
 			<div className="stages">
 				<div>
-					<h2 className="clause" aria-live="polite">
+					{/* Announced when the visitor moves, not every few seconds. */}
+					<h2 className="clause" aria-live={steps.auto ? "off" : "polite"}>
 						{s.clause[0]}
 						<br />
 						<span className="mut">{s.clause[1]}</span>
@@ -357,20 +380,35 @@ export function Stages({ lang }: { lang: Lang }) {
 					</ol>
 				</div>
 			</div>
-			<ol className="rail" aria-label={t.steps}>
-				{t.stages.map((stage, n) => (
-					<li key={stage.name}>
-						<button
-							type="button"
-							className={n < i ? "done" : undefined}
-							aria-current={n === i ? "step" : undefined}
-							onClick={() => setI(n)}
-						>
-							{stage.name}
-						</button>
-					</li>
-				))}
-			</ol>
-		</>
+			<div className="rail-row">
+				<ol className="rail" aria-label={t.steps}>
+					{t.stages.map((stage, n) => (
+						<li key={stage.name}>
+							<button
+								type="button"
+								className={n < i ? "done" : undefined}
+								aria-current={n === i ? "step" : undefined}
+								onClick={() => steps.go(n)}
+							>
+								{stage.name}
+								{n === i && steps.auto && (
+									<AutoTime
+										key={steps.epoch}
+										duration={steps.duration}
+										running={steps.running}
+									/>
+								)}
+							</button>
+						</li>
+					))}
+				</ol>
+				<AutoToggle
+					auto={steps.auto}
+					onToggle={steps.toggle}
+					pause={t.pause}
+					play={t.play}
+				/>
+			</div>
+		</div>
 	);
 }

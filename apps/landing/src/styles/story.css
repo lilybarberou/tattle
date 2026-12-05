@@ -117,14 +117,23 @@
 	quotes: none;
 }
 
-.rail {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 8px;
+.rail-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 16px;
 	margin-top: 40px;
 }
 
+.rail {
+	flex: 1;
+	min-width: 0;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
+}
+
 .rail button {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
@@ -155,6 +164,16 @@
 
 .rail button[aria-current="step"] {
 	color: var(--text);
+}
+
+/* The time left, over the bar of the current step. */
+.rail .auto-time {
+	top: 6px;
+	bottom: auto;
+	height: 4px;
+	border-radius: 2px;
+	background: var(--text);
+	opacity: 0.35;
 }
 
 /* ---------- Features ---------- */
