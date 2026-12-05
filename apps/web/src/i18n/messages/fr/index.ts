@@ -1,4 +1,5 @@
 import type { Messages } from "../en";
+import { admin } from "./admin";
 import { app } from "./app";
 import { auth } from "./auth";
 import { chat } from "./chat";
@@ -27,4 +28,5 @@ export const fr: Messages = {
 	emails,
 	chat,
 	errors,
+	admin,
 };

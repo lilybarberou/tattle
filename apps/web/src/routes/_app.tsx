@@ -35,6 +35,7 @@ import {
 	MoonIcon,
 	PlusIcon,
 	SearchIcon,
+	ServerIcon,
 	SettingsIcon,
 	ShieldIcon,
 	SunIcon,
@@ -381,6 +382,14 @@ function SidebarContent({
 								{m.app.nav.notifications}
 							</Link>
 						</DropdownMenuItem>
+						{user.serverAdmin && (
+							<DropdownMenuItem asChild>
+								<Link to="/admin" onClick={onNavigate}>
+									<ServerIcon className="size-4" />
+									{m.app.nav.admin}
+								</Link>
+							</DropdownMenuItem>
+						)}
 						<LanguageMenu />
 						<ThemeMenu />
 						<DropdownMenuItem

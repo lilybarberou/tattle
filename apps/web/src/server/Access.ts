@@ -115,10 +115,11 @@ export class Access extends Context.Service<
 			const fromToken = Effect.fn("Access.fromToken")(function* (
 				token: string,
 			) {
-				const [row] = yield* database.query((db) =>
+				const [found] = yield* database.query((db) =>
 					db
-						.select()
+						.select({ token: apiToken, creatorBanned: user.banned })
 						.from(apiToken)
+						.leftJoin(user, eq(user.id, apiToken.createdById))
 						.where(
 							and(
 								eq(apiToken.tokenHash, hashToken(token)),
@@ -126,7 +127,13 @@ export class Access extends Context.Service<
 							),
 						),
 				);
-				if (!row) return yield* new Unauthorized(localized("invalidApiToken"));
+				if (!found)
+					return yield* new Unauthorized(localized("invalidApiToken"));
+				// A banned person's tokens stop with them (and work again if they
+				// are unbanned). Deleting an account revokes its tokens for good.
+				if (found.creatorBanned)
+					return yield* new Unauthorized(localized("tokenCreatorBanned"));
+				const row = found.token;
 				yield* database
 					.query((db) =>
 						db
@@ -149,11 +156,13 @@ export class Access extends Context.Service<
 			) {
 				const [row] = yield* database.query((db) =>
 					db
-						.select({ id: user.id, name: user.name })
+						.select({ id: user.id, name: user.name, banned: user.banned })
 						.from(user)
 						.where(eq(user.id, userId)),
 				);
 				if (!row) return yield* new Unauthorized(localized("unknownUser"));
+				if (row.banned)
+					return yield* new Unauthorized(localized("accountBanned"));
 				const memberships = yield* database.query((db) =>
 					db
 						.select({ organizationId: member.organizationId })
@@ -202,6 +211,9 @@ export class Access extends Context.Service<
 					catch: (cause) => new DbError({ cause }),
 				});
 				if (!session) return yield* new Unauthorized(localized("notSignedIn"));
+				// Banning deletes the sessions; this covers one created meanwhile.
+				if (session.user.banned)
+					return yield* new Unauthorized(localized("accountBanned"));
 
 				const memberships = yield* database.query((db) =>
 					db

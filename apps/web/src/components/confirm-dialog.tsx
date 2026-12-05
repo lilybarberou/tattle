@@ -44,6 +44,7 @@ export function ConfirmDialog({
 	confirmName,
 	errorFallback,
 	onConfirm,
+	children,
 }: {
 	/** The button that opens the dialog. */
 	trigger: ReactElement;
@@ -61,6 +62,8 @@ export function ConfirmDialog({
 	errorFallback?: string;
 	/** Gets what was typed, for a strong confirmation the server checks too. */
 	onConfirm: (typed: string) => Promise<unknown>;
+	/** More to show or fill in, between the description and the name to type. */
+	children?: ReactNode;
 }) {
 	const { m } = useI18n();
 	const [open, setOpen] = useState(false);
@@ -125,6 +128,7 @@ export function ConfirmDialog({
 							{detail}
 						</p>
 					)}
+					{children}
 					{confirmName !== undefined && (
 						<div className="space-y-2">
 							<Label htmlFor={fieldId} className="block leading-normal">

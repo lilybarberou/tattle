@@ -29,7 +29,7 @@ import {
 	messages,
 	normalizeLocale,
 } from "#/i18n";
-import { auth } from "#/lib/auth";
+import { auth, SERVER_ADMIN_ROLE } from "#/lib/auth";
 import {
 	emailVerificationRequired,
 	VERIFICATION_CODE,
@@ -197,6 +197,8 @@ export const getSessionFn = createServerFn({ method: "GET" }).handler(
 						id: session.user.id,
 						name: session.user.name,
 						email: session.user.email,
+						// Shows the Admin link; /admin's server functions check again.
+						serverAdmin: session.user.role === SERVER_ADMIN_ROLE,
 					},
 				}
 			: null;

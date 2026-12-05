@@ -14,6 +14,8 @@ export const auth = {
 		ORGANIZATION_ALREADY_EXISTS: "This organization already exists",
 		PASSWORD_COMPROMISED:
 			"This password appears in a known data breach. Choose another one.",
+		BANNED_USER:
+			"This account is banned from this server. Contact its administrator if you think this is a mistake.",
 		EMAIL_NOT_VERIFIED: "Confirm your email first: enter the code we sent you.",
 		INVALID_OTP: "Wrong code. Check it and try again.",
 		OTP_EXPIRED: "This code has expired. Send a new one.",

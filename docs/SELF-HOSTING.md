@@ -246,6 +246,35 @@ Then create your first project. Its page shows the widget snippet.
 Tattle is in English and French and follows your browser's language. Each person can pick
 another one under their name → **Language**.
 
+### The server admin page
+
+The account created with the setup code is the server's **administrator** (on a server that
+existed before this page, the oldest account is). It finds **Server admin** under its name, at
+`/admin`; nobody else sees the link, and the page and everything behind it answer "not found" or
+"forbidden" to anyone else. Being admin of the server is not the same as being owner or admin of a
+workspace.
+
+- **Accounts**: everyone who signed up, with their email (verified or not), when they joined, when
+  they were last seen and their workspaces. Search by name or email.
+  - **Ban** (with an optional reason, seen only by admins): they are signed out at once, cannot
+    sign in again, and the API tokens they created and the MCP apps they connected stop working.
+    Nothing is deleted; **Unban** undoes it.
+  - **Delete** (type the email to confirm): deletes the account, revokes the API tokens it
+    created, and deletes the workspaces where it is the only member, with every project, report
+    and screenshot (the dialog names them). It is refused while the account is the only owner of
+    a workspace other people use: delete that workspace first.
+- **Workspaces**: every workspace, with its owner and its numbers of members, projects, reports
+  and screenshots. Search by name or by a member's email. **Delete** (type the name to confirm)
+  deletes its projects with their screenshots, then the workspace; its members keep their
+  accounts.
+
+You can't ban or delete your own account, and the server always keeps at least one admin who
+can sign in. To make another account admin, set its role in the database:
+
+```sh
+docker compose exec postgres psql -U tattle tattle -c "update \"user\" set role = 'admin' where email = 'them@example.org'"
+```
+
 ## 7. Connect your apps and agents
 
 | What | Where | How |
