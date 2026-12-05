@@ -1,6 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "#/components/confirm-dialog";
 import { CheckIcon, TriangleAlertIcon } from "#/components/icons";
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
@@ -233,29 +234,33 @@ export function AiSettingsForm({
 					{busy === "test" ? t.testing : t.test}
 				</Button>
 				{settings.configured && (
-					<Button
-						type="button"
-						variant="ghost"
-						className="text-muted-foreground"
-						disabled={busy !== null}
-						onClick={async () => {
+					<ConfirmDialog
+						trigger={
+							<Button
+								type="button"
+								variant="ghost"
+								className="text-muted-foreground"
+								disabled={busy !== null}
+							>
+								{t.removeKey}
+							</Button>
+						}
+						title={t.removeTitle}
+						description={t.removeDescription}
+						confirmLabel={t.removeConfirm}
+						errorFallback={t.notRemoved}
+						onConfirm={async () => {
 							setBusy("remove");
 							try {
 								await removeAiSettingsFn({ data: { organizationId } });
 								setTested(null);
 								toast.success(t.removed);
 								await router.invalidate();
-							} catch (error) {
-								toast.error(
-									error instanceof Error ? error.message : t.notRemoved,
-								);
 							} finally {
 								setBusy(null);
 							}
 						}}
-					>
-						{t.removeKey}
-					</Button>
+					/>
 				)}
 			</div>
 			{tested && (
