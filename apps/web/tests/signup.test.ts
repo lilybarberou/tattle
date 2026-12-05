@@ -124,14 +124,14 @@ describe("acceptInvitation", () => {
 		const guest = await createUser({ email: "guest@example.com" });
 		const sent = await invite("guest@example.com", { role: "admin" });
 		expect(await acceptInvitation(guest.id, guest.email, sent.token)).toBe(
-			true,
+			"joined",
 		);
 		expect(await membership(sent.organizationId, guest.id)).toEqual([
 			{ role: "admin" },
 		]);
 		// The link works once.
 		expect(await acceptInvitation(guest.id, guest.email, sent.token)).toBe(
-			false,
+			"invalid",
 		);
 	});
 
@@ -141,10 +141,10 @@ describe("acceptInvitation", () => {
 		const sent = await invite("guest@example.com", { role: "admin" });
 		expect(
 			await acceptInvitation(guest.id, guest.email, `${sent.id}.forged`),
-		).toBe(false);
+		).toBe("invalid");
 		expect(
 			await acceptInvitation(intruder.id, intruder.email, sent.token),
-		).toBe(false);
+		).toBe("invalid");
 		expect(await membership(sent.organizationId, guest.id)).toEqual([]);
 		expect(await membership(sent.organizationId, intruder.id)).toEqual([]);
 	});
