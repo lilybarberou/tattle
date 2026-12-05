@@ -60,6 +60,8 @@ export interface WidgetConfig {
 	 * a first visit does not show a shape the project replaces a moment later.
 	 */
 	waitForProject: boolean;
+	/** No request to the server before the panel is first opened. */
+	deferRequests?: boolean;
 	locale: Locale;
 	accentColor: string | undefined;
 	theme: TattleTheme;
@@ -158,6 +160,8 @@ export class Widget {
 	private shot: Shot | null = null;
 	private busy: "capturing" | "sending" | null = null;
 	private isOpen = false;
+	/** Opened at least once: deferred requests may now be made. */
+	private openedOnce = false;
 	private editor: { cancel: () => void } | null = null;
 	private lastFocus: Element | null = null;
 	private successTimer: ReturnType<typeof setTimeout> | undefined;
@@ -782,6 +786,7 @@ export class Widget {
 		if (type) this.setType(type);
 		if (this.isOpen || this.editor) return;
 		this.isOpen = true;
+		this.openedOnce = true;
 		const active = document.activeElement;
 		this.lastFocus = active === this.host ? null : active;
 		// Also fetches "My reports" again.
@@ -871,6 +876,8 @@ export class Widget {
 
 	/** Fetches the list soon; calls in a row (identify, open…) make one request. */
 	private scheduleRefresh(): void {
+		// Deferred: "My reports" waits for the first opening.
+		if (this.config.deferRequests && !this.openedOnce) return;
 		clearTimeout(this.refreshTimer);
 		this.refreshTimer = setTimeout(() => void this.refreshReports(), 30);
 	}

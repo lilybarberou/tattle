@@ -224,6 +224,27 @@ describe("the script tag", () => {
 		});
 	});
 
+	it("defers the requests only when asked", () => {
+		expect(
+			readScriptOptions(
+				tag({ "data-project-key": KEY, "data-defer-requests": "true" }),
+			)?.deferRequests,
+		).toBe(true);
+		expect(
+			readScriptOptions(
+				tag({ "data-project-key": KEY, "data-defer-requests": "false" }),
+			)?.deferRequests,
+		).toBe(false);
+		expect(
+			readScriptOptions(
+				tag({ "data-project-key": KEY, "data-defer-requests": "yes" }),
+			),
+		).not.toHaveProperty("deferRequests");
+		expect(
+			readScriptOptions(tag({ "data-project-key": KEY })),
+		).not.toHaveProperty("deferRequests");
+	});
+
 	it("leaves to the project what it does not understand", () => {
 		const options = readScriptOptions(
 			tag({

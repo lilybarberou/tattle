@@ -52,6 +52,9 @@ export function readScriptOptions(
 	const fold = script.getAttribute("data-fold-on-scroll");
 	if (fold === "false") options.foldOnScroll = false;
 	else if (fold === "true") options.foldOnScroll = true;
+	const defer = script.getAttribute("data-defer-requests");
+	if (defer === "true") options.deferRequests = true;
+	else if (defer === "false") options.deferRequests = false;
 	const release = script.getAttribute("data-release");
 	if (release) options.release = release;
 	const collect = parseCollect(script.getAttribute("data-collect"));
