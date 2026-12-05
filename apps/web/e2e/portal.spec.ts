@@ -50,10 +50,8 @@ test("visitors vote, subscribe and suggest on the public page; shipping emails t
 	});
 
 	await test.step("the team publishes the page", async () => {
-		await dashboard.goto(`/p/${project.id}/settings`);
-		const portal = dashboard.getByRole("region", {
-			name: "Public feature requests",
-		});
+		await dashboard.goto(`/p/${project.id}/settings/portal`);
+		const portal = dashboard.getByRole("main");
 		await portal.getByRole("checkbox", { name: "Publish the page" }).click();
 		await portal.getByLabel("Address").fill(slug);
 		await portal.getByRole("button", { name: "Save" }).click();
@@ -159,10 +157,8 @@ test("visitors vote, subscribe and suggest on the public page; shipping emails t
 	});
 
 	await test.step("an unpublished page shows nothing", async () => {
-		await dashboard.goto(`/p/${project.id}/settings`);
-		const portal = dashboard.getByRole("region", {
-			name: "Public feature requests",
-		});
+		await dashboard.goto(`/p/${project.id}/settings/portal`);
+		const portal = dashboard.getByRole("main");
 		await portal.getByRole("checkbox", { name: "Publish the page" }).click();
 		await portal.getByRole("button", { name: "Save" }).click();
 		await expect(

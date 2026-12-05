@@ -578,7 +578,7 @@ describe("A webhook keeps failing", () => {
 		expect(mails[0]).toMatchObject({
 			subject: "A Discord channel of Web app keeps failing",
 			action: {
-				url: `http://localhost:3000/p/${p.id}/settings#notifications`,
+				url: `http://localhost:3000/p/${p.id}/settings/chat`,
 			},
 		});
 		expect(mails[0]?.text).toContain("discord.com");

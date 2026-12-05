@@ -211,3 +211,26 @@ describe("personal data", () => {
 		expect(await statusOf(fns.eraseReporterFn({ data: query }))).toBe(401);
 	});
 });
+
+describe("the widget's installation", () => {
+	it("waits for the first report, then names it", async () => {
+		const { org, project: p } = await createWorkspace();
+		as(await signedInMember(org.id));
+		const before = await fns.getInstallStateFn({ data: { projectId: p.id } });
+		expect(before.firstReport).toBeNull();
+		await submit(p.publicKey);
+		await submit(p.publicKey, "second@example.com");
+		const after = await fns.getInstallStateFn({ data: { projectId: p.id } });
+		expect(after.firstReport).toMatchObject({ issueNumber: 1 });
+		expect(Date.parse(after.firstReport?.at ?? "")).not.toBeNaN();
+	});
+
+	it("is not readable outside the project's organization", async () => {
+		const { project: p } = await createWorkspace();
+		const { org: other } = await createWorkspace();
+		as(await signedInMember(other.id));
+		expect(
+			await statusOf(fns.getInstallStateFn({ data: { projectId: p.id } })),
+		).toBe(404);
+	});
+});

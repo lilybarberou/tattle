@@ -214,7 +214,9 @@ test("an issue deleted meanwhile opens the missing page, also from inside the ap
 	]);
 	await row.click();
 	await expect(
-		dashboard.getByRole("heading", { name: "This page doesn't exist" }),
+		dashboard.getByRole("heading", {
+			name: "This issue doesn't exist, or no longer does",
+		}),
 	).toBeVisible();
 	await expect(dashboard.getByText("This page couldn't load")).toHaveCount(0);
 });

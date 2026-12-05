@@ -5,6 +5,20 @@ export const settings: typeof en = {
 	description: (name, key) => `${name} · clé publique ${key}`,
 	ownersAndAdminsOnly:
 		"Seuls les propriétaires et les admins peuvent modifier ce réglage.",
+	navTitle: "Paramètres",
+	navLabel: "Rubriques des paramètres",
+	nav: {
+		general: "Général",
+		install: "Installer le widget",
+		keys: "Clés et identité",
+		origins: "Sites autorisés",
+		chat: "Discord et Slack",
+		webhooks: "Webhooks",
+		github: "GitHub",
+		portal: "Demandes publiques",
+		members: "Membres",
+		danger: "Zone sensible",
+	},
 	general: {
 		title: "Général",
 		description:
@@ -30,6 +44,45 @@ export const settings: typeof en = {
 			"Swift, Kotlin, Flutter, React Native ou un backend : envoyez les signalements en une requête JSON. La",
 		apiLink: "référence de l'API d'ingestion",
 		apiAfter: "détaille chaque champ.",
+		keyLine: (name) => `${name} · clé publique`,
+		copyKey: "Copier la clé publique",
+		keyCopied: "Clé publique copiée",
+		tabReactNative: "React Native",
+		tabOther: "Autre app (API)",
+		pasteBefore: "Collez-le avant",
+		pasteAfter: "sur chaque page. Ensuite, dites qui est connecté avec",
+		rnIntro:
+			"Enveloppez votre app dans le provider, autour de la navigation : ce qu'il enveloppe est ce que montrent les captures.",
+		rnPackageBefore: "Le paquet n'est pas encore sur npm : le",
+		rnPackageLink: "guide du SDK",
+		rnPackageAfter: "explique comment l'installer.",
+		stepsLabel: "Étapes de l'installation",
+		steps: {
+			keyTitle: "Clé créée",
+			keyText: (name) => `Pour ${name}`,
+			originTitle: "Site autorisé",
+			originNone:
+				"Pour l'instant, n'importe quel site peut envoyer des signalements. Ajoutez le vôtre avant la mise en ligne.",
+			originAfterReport:
+				"Les signalements arrivent déjà. Ajoutez vos sites pour fermer la porte aux autres.",
+			originAdd: "Ajouter un site",
+			originList: (first, more) =>
+				more > 0 ? `${first} et ${more} de plus` : first,
+			waitTitle: "En attente du premier signalement…",
+			waitText: "Ouvrez votre site ou votre app et envoyez un essai.",
+			reportTitle: "Premier signalement reçu",
+			reportFrom: (where) => `Depuis ${where}`,
+			openIssue: (number) => `Ouvrir #${number}`,
+			openTriage: "Le voir dans le Triage",
+		},
+	},
+	keys: {
+		title: "Clés et identité",
+		description:
+			"La clé publique va dans le code de votre app. Le secret d'identité reste sur votre serveur.",
+		publicKey: "Clé publique",
+		publicKeyHelp:
+			"Elle est publique : elle figure dans le code de vos pages. Elle ne fait qu'accepter des signalements, depuis vos sites autorisés.",
 	},
 	origins: {
 		title: "Sites autorisés",
@@ -41,6 +94,16 @@ export const settings: typeof en = {
 			"Les apps mobiles ne sont pas concernées : elles n'envoient pas d'adresse de site.",
 		label: "Une adresse par ligne",
 		save: "Enregistrer les sites",
+		list: "Sites autorisés à envoyer des signalements",
+		addLabel: "Ajouter un site",
+		addPlaceholder: "boutique.exemple.fr",
+		add: "Ajouter",
+		hint: "Le https:// est ajouté pour vous. Une adresse de page collée ne garde que son site.",
+		remove: (site) => `Retirer ${site}`,
+		invalid: (value) => `« ${value} » n'est pas une adresse de site.`,
+		already: (site) => `${site} est déjà dans la liste.`,
+		added: (site) => `${site} ajouté`,
+		removed: (site) => `${site} retiré`,
 	},
 	identity: {
 		title: "Identité vérifiée",
@@ -129,6 +192,24 @@ export const settings: typeof en = {
 		delivered: "Reçu",
 		failed: "Échec",
 		retrying: "Nouvelle tentative",
+		test: "Tester",
+		healthOk: (status) => (status ? `Reçu · ${status}` : "Reçu"),
+		healthRetrying: (tries) =>
+			`Échec, nouvel essai en cours (${tries} essai${tries > 1 ? "s" : ""})`,
+		healthFailing: (failures) =>
+			failures === 1 ? "1 échec" : `${failures} échecs de suite`,
+		healthIdle: "Rien d'envoyé pour l'instant",
+		deliveryResult: (status, tries) =>
+			`${status ? `${status} · ` : ""}${tries} essai${tries > 1 ? "s" : ""}`,
+		eventShort: {
+			"report.created": "Signalement reçu",
+			"issue.created": "Ticket ouvert",
+			"issue.updated": "Ticket modifié",
+			"comment.created": "Commentaire",
+			"message.created": "Message",
+		},
+		noneMeansAll: "Aucun coché : tous les événements.",
+		recentFor: (url) => `Derniers envois vers ${url}`,
 	},
 	github: {
 		title: "GitHub",
@@ -162,6 +243,20 @@ export const settings: typeof en = {
 		newSecret: "Nouveau secret",
 		oldStops: "L'ancien cesse aussitôt de fonctionner.",
 		lastDelivery: "Dernier envoi",
+		toggleShort: "Synchroniser les pull requests",
+		connected: "Connecté",
+		waiting: "En attente de GitHub",
+		off: "Désactivé",
+		stepsLabel: "Relier un dépôt",
+		stepOpenTitle: "Ouvrir Settings → Webhooks → Add webhook dans le dépôt",
+		stepOpenText: "Sur GitHub, dans le dépôt qui reçoit vos pull requests.",
+		stepPasteTitle: "Coller l'adresse et le secret",
+		stepPasteText: "Content type : application/json.",
+		stepEventsTitle: "Cocher seulement « Pull requests »",
+		stepEventsText:
+			"Sous « Let me select individual events », puis Add webhook. GitHub envoie aussitôt un essai.",
+		stepPingWait: "En attente de l'essai de GitHub…",
+		stepPingTitle: "Essai reçu",
 	},
 	portal: {
 		title: "Demandes publiques",
@@ -170,6 +265,12 @@ export const settings: typeof en = {
 		publish: "Publier la page",
 		address: "Adresse",
 		open: "Ouvrir la page publique",
+	},
+	members: {
+		title: "Membres",
+		description: (organization) =>
+			`Tout le monde dans ${organization} voit ce projet, le trie et répond à ses auteurs.`,
+		manage: "Inviter ou gérer les membres",
 	},
 	danger: {
 		title: "Supprimer ce projet",

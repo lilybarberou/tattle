@@ -26,7 +26,7 @@ test("the first account takes the setup code, creates the workspace, and closes 
 	});
 
 	await test.step("a wrong setup code is refused", async () => {
-		await page.getByLabel("Setup code").fill("WRNG-CODE-0000");
+		await page.getByLabel("Setup code, part 1 of 3").fill("WRNG-CODE-0000");
 		await page.getByLabel("Name").fill("Ada Admin");
 		await page.getByLabel("Email").fill(email);
 		await page.getByLabel("Password").fill(PASSWORD);
@@ -36,7 +36,9 @@ test("the first account takes the setup code, creates the workspace, and closes 
 	});
 
 	await test.step("the right code creates the admin account", async () => {
-		await page.getByLabel("Setup code").fill(SETUP_CODE.toLowerCase());
+		await page
+			.getByLabel("Setup code, part 1 of 3")
+			.fill(SETUP_CODE.toLowerCase());
 		await page.getByRole("button", { name: "Create account" }).click();
 		await expect(page).toHaveURL(/\/onboarding/);
 		await expect(
@@ -49,13 +51,19 @@ test("the first account takes the setup code, creates the workspace, and closes 
 		await page.getByLabel("Organization").fill("Atelier Nord");
 		await page.getByLabel("Project name").fill("Storefront");
 		await page.getByRole("button", { name: "Create project" }).click();
-		await expect(page).toHaveURL(/\/p\/[\w-]+\/settings/);
+		// A new project opens on its installation.
+		await expect(page).toHaveURL(/\/p\/[\w-]+\/settings\/install$/);
 		await expect(
-			page.getByRole("heading", { name: "Project settings" }),
+			page.getByRole("heading", { name: "Install the widget" }),
 		).toBeVisible();
 		// The widget snippet carries the project's public key.
-		const install = page.getByRole("region", { name: "Install the widget" });
-		await expect(install).toContainText(/data-project-key="pk_[0-9a-f]{32}"/);
+		await expect(page.getByRole("main")).toContainText(
+			/data-project-key="pk_[0-9a-f]{32}"/,
+		);
+		// Its checklist waits for the first report.
+		await expect(
+			page.getByRole("region", { name: "Installation steps" }),
+		).toContainText("Waiting for the first report");
 		await expect(
 			page.getByRole("complementary", { name: "Sidebar" }),
 		).toContainText("Storefront");

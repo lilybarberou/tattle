@@ -94,7 +94,15 @@ export const app: typeof en = {
 			"L'adresse est peut-être erronée, ou ce qu'elle affichait a été supprimé.",
 		errorTitle: "Cette page n'a pas pu se charger",
 		errorText:
-			"Une erreur est survenue pendant le chargement. Réessayez dans un instant.",
+			"Une erreur est survenue pendant le chargement. Vos signalements sont gardés et rien n'est perdu. Réessayez dans un instant.",
+		issueNotFoundTitle: "Ce ticket n'existe pas, ou plus",
+		issueNotFoundText: (number) =>
+			`Le numéro #${number} est peut-être faux, ou le ticket a été supprimé. Les tickets fusionnés gardent leur adresse.`,
+		searchIssue: "Chercher un ticket",
+		backToTriage: "Retour au Triage",
+		copyDetails: "Copier le détail",
+		detailsCopied: "Détail copié",
+		detailsVersion: (version, when) => `Tattle ${version} · ${when}`,
 		loading: "Chargement…",
 	},
 	ui: {

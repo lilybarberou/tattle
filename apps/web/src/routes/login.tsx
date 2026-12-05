@@ -8,7 +8,10 @@ import { useState } from "react";
 import * as z from "zod/mini";
 import { AnimatedLogo } from "#/components/animated-logo";
 import { authErrorMessage } from "#/components/auth-shell";
+import { TriangleAlertIcon } from "#/components/icons";
 import { LanguageSwitcher } from "#/components/language-switcher";
+import { PasswordInput, PasswordStrength } from "#/components/password-field";
+import { SetupCodeField } from "#/components/setup-code-field";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -51,6 +54,10 @@ export const Route = createFileRoute("/login")({
 	component: LoginPage,
 });
 
+/** Where the self-hosting guide says how to find the setup code. */
+const SETUP_CODE_DOCS =
+	"https://github.com/lilybarberou/tattle/blob/main/docs/SELF-HOSTING.md#6-first-visit-create-the-admin-account";
+
 /** Whether the signed-in person joined the organization of this invitation. */
 const joins = (invite: string) =>
 	acceptInvitationFn({ data: { invite } }).then(
@@ -72,6 +79,9 @@ function LoginPage() {
 	);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
+	const [password, setPassword] = useState("");
+	// A failed sign-in marks both fields: which one is wrong is not said.
+	const invalid = mode === "sign-in" && error !== null ? true : undefined;
 
 	const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -124,7 +134,7 @@ function LoginPage() {
 
 	if (wrongAccount) {
 		return (
-			<main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-ground px-4 py-10">
+			<main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-ground px-4 pt-16 pb-10 sm:py-10">
 				<LanguageSwitcher className="absolute top-4 right-4" />
 				<AnimatedLogo word gesture="arrive" className="text-base" />
 				<div className="w-full max-w-sm space-y-6 rounded-2xl border bg-surface p-7">
@@ -158,7 +168,7 @@ function LoginPage() {
 	}
 
 	return (
-		<main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-ground px-4 py-10">
+		<main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-ground px-4 pt-16 pb-10 sm:py-10">
 			<LanguageSwitcher className="absolute top-4 right-4" />
 			<AnimatedLogo word gesture="arrive" className="text-base" />
 			<div className="w-full max-w-sm space-y-6 rounded-2xl border bg-surface p-7">
@@ -170,26 +180,32 @@ function LoginPage() {
 					{mode === "sign-up" && signup.firstUser && (
 						<div className="space-y-1.5">
 							<Label htmlFor="setupCode">{t.setupCode}</Label>
-							<Input
-								id="setupCode"
-								name="setupCode"
-								required
-								autoComplete="off"
-								spellCheck={false}
-								placeholder="XXXX-XXXX-XXXX"
-								className="font-mono uppercase"
-							/>
-							<p className="text-xs text-muted-foreground">
+							<SetupCodeField describedBy="setupCode-help" />
+							<p id="setupCode-help" className="text-xs text-muted-foreground">
 								{t.setupCodeHelpBefore}{" "}
 								<code className="font-mono">[setup]</code>
-								{t.setupCodeHelpAfter}
+								{t.setupCodeHelpAfter}{" "}
+								<a
+									href={SETUP_CODE_DOCS}
+									target="_blank"
+									rel="noreferrer"
+									className="font-medium text-brand hover:underline"
+								>
+									{t.setupCodeHowTo}
+								</a>
 							</p>
 						</div>
 					)}
 					{mode === "sign-up" && (
 						<div className="space-y-1.5">
 							<Label htmlFor="name">{t.name}</Label>
-							<Input id="name" name="name" required autoComplete="name" />
+							<Input
+								id="name"
+								name="name"
+								required
+								autoComplete="name"
+								className="max-md:h-11"
+							/>
 						</div>
 					)}
 					<div className="space-y-1.5">
@@ -201,15 +217,39 @@ function LoginPage() {
 							required
 							autoComplete="email"
 							defaultValue={invitedEmail}
+							aria-invalid={invalid}
+							aria-describedby={invalid ? "login-error" : undefined}
+							className="max-md:h-11"
 						/>
 					</div>
 					<div className="space-y-1.5">
-						<Label htmlFor="password">{t.password}</Label>
-						<Input
+						<div className="flex items-baseline justify-between gap-3">
+							<Label htmlFor="password">{t.password}</Label>
+							{mode === "sign-in" && signup.canResetPassword && (
+								<Link
+									to="/forgot-password"
+									search={{ email: invitedEmail }}
+									className="text-xs text-muted-foreground hover:text-ink"
+								>
+									{t.forgot}
+								</Link>
+							)}
+						</div>
+						<PasswordInput
 							id="password"
 							name="password"
-							type="password"
 							required
+							value={password}
+							onChange={(e) => setPassword(e.target.value)}
+							aria-invalid={invalid}
+							aria-describedby={
+								invalid
+									? "login-error"
+									: mode === "sign-up"
+										? "password-strength"
+										: undefined
+							}
+							className="max-md:h-11"
 							minLength={
 								mode === "sign-up" ? signup.minPasswordLength : undefined
 							}
@@ -218,22 +258,28 @@ function LoginPage() {
 							}
 						/>
 						{mode === "sign-up" && (
-							<p className="text-xs text-muted-foreground">
-								{t.minLength(signup.minPasswordLength)}
-							</p>
-						)}
-						{mode === "sign-in" && signup.canResetPassword && (
-							<Link
-								to="/forgot-password"
-								search={{ email: invitedEmail }}
-								className="inline-block text-xs text-muted-foreground hover:text-ink"
-							>
-								{t.forgot}
-							</Link>
+							<PasswordStrength
+								id="password-strength"
+								password={password}
+								minLength={signup.minPasswordLength}
+							/>
 						)}
 					</div>
-					{error && <p className="text-destructive">{error}</p>}
-					<Button type="submit" className="w-full" disabled={pending}>
+					{error && (
+						<p
+							id="login-error"
+							role="alert"
+							className="flex items-start gap-2 text-destructive"
+						>
+							<TriangleAlertIcon className="mt-0.5 size-4 shrink-0" />
+							<span>{error}</span>
+						</p>
+					)}
+					<Button
+						type="submit"
+						className="h-11 w-full md:h-10"
+						disabled={pending}
+					>
 						{mode === "sign-in" ? t.signIn : t.createAccount}
 					</Button>
 				</form>

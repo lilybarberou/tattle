@@ -90,7 +90,17 @@ export const app = {
 		notFoundTitle: "This page doesn't exist",
 		notFoundText: "The address may be wrong, or what it showed was deleted.",
 		errorTitle: "This page couldn't load",
-		errorText: "Something went wrong while loading it. Try again in a moment.",
+		errorText:
+			"Something went wrong while loading it. Your reports are kept and nothing is lost. Try again in a moment.",
+		issueNotFoundTitle: "This issue doesn't exist, or no longer does",
+		issueNotFoundText: (number: string) =>
+			`#${number} may be a wrong number, or the issue was deleted. Merged issues keep their address.`,
+		searchIssue: "Search for an issue",
+		backToTriage: "Back to Triage",
+		copyDetails: "Copy the details",
+		detailsCopied: "Details copied",
+		detailsVersion: (version: string, when: string) =>
+			`Tattle ${version} · ${when}`,
 		loading: "Loading…",
 	},
 	ui: {

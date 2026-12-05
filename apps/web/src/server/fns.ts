@@ -381,6 +381,47 @@ export const getProjectFn = createServerFn({ method: "GET" })
 		),
 	);
 
+/**
+ * How far the widget's installation went, from the project's own data: the
+ * settings check off its steps with it. The first report is the oldest one
+ * still kept; the settings ask again while they wait for it.
+ */
+export const getInstallStateFn = createServerFn({ method: "GET" })
+	.validator(z.object({ projectId: z.string() }))
+	.handler(({ data }) =>
+		run(
+			Effect.gen(function* () {
+				const { project: row } = yield* withProject(data.projectId);
+				const database = yield* Database;
+				const [first] = yield* database.query((db) =>
+					db
+						.select({
+							createdAt: report.createdAt,
+							origin: report.origin,
+							sdk: report.sdk,
+							number: issue.number,
+						})
+						.from(report)
+						.leftJoin(issue, eq(issue.id, report.issueId))
+						.where(eq(report.projectId, row.id))
+						.orderBy(report.createdAt)
+						.limit(1),
+				);
+				return {
+					allowedOrigins: row.allowedOrigins,
+					firstReport: first
+						? {
+								at: first.createdAt.toISOString(),
+								origin: first.origin,
+								sdk: first.sdk?.name ?? null,
+								issueNumber: first.number,
+							}
+						: null,
+				};
+			}),
+		),
+	);
+
 export const getOverviewFn = createServerFn({ method: "GET" })
 	.validator(z.object({ projectId: z.string() }))
 	.handler(({ data }) =>
