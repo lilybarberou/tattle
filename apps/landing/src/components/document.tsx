@@ -8,6 +8,7 @@ import "../styles/install.css";
 import "../styles/widget.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { FeedbackWidget } from "@/components/feedback-widget";
 import { Reveal } from "@/components/reveal";
 import {
 	alternates,
@@ -107,6 +108,7 @@ export function Document({
 			<body>
 				{children}
 				<Reveal />
+				<FeedbackWidget />
 			</body>
 		</html>
 	);
