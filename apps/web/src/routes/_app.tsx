@@ -539,7 +539,9 @@ function AppLayout() {
 				>
 					{m.app.nav.skipToContent}
 				</a>
-				<div className="grid min-h-dvh md:h-dvh md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] md:grid-rows-[48px_minmax(0,1fr)]">
+				{/* On a phone the bar keeps its height and the page takes the rest,
+				    even when it is short. */}
+				<div className="grid min-h-dvh grid-rows-[auto_1fr] md:h-dvh md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] md:grid-rows-[48px_minmax(0,1fr)]">
 					<aside
 						aria-label={m.app.nav.sidebar}
 						className="row-span-2 max-md:hidden"
