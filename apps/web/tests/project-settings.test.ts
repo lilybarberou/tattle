@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizeOrigin, originLabel } from "#/lib/allowed-origins";
+import { confirmsName } from "#/lib/confirm-name";
 import {
 	claimFirstReportMoment,
 	installed,
@@ -30,6 +31,18 @@ describe("allowed sites", () => {
 	it("reads without the scheme", () => {
 		expect(originLabel("https://shop.example.com")).toBe("shop.example.com");
 		expect(originLabel("http://localhost:3000")).toBe("http://localhost:3000");
+	});
+});
+
+describe("confirming a project's deletion", () => {
+	it("needs its exact name, spaces around it aside", () => {
+		expect(confirmsName("Web app", "Web app")).toBe(true);
+		expect(confirmsName("  Web app ", "Web app")).toBe(true);
+	});
+
+	it("refuses anything else", () => {
+		for (const typed of ["", "web app", "Web", "Web  app", "Web app!"])
+			expect(confirmsName(typed, "Web app")).toBe(false);
 	});
 });
 
