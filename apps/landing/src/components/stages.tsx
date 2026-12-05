@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Copy, Lang } from "@/i18n";
 
 /**
  * From the report to the fix, as one issue moves through the dashboard.
@@ -10,9 +11,6 @@ import { useState } from "react";
  */
 
 type Stage = {
-	name: string;
-	clause: [string, string];
-	note: string;
 	status: { label: string; tone: string };
 	priority: string;
 	assignee: { name: string; agent?: boolean } | null;
@@ -20,11 +18,55 @@ type Stage = {
 	activity: { who: string; what: string; at: string; quote?: string }[];
 };
 
+/** What changes with the visitor's language: the story around the issue. */
+const WORDS: Copy<{
+	names: string[];
+	clauses: [string, string][];
+	notes: string[];
+	title: string;
+	step: string;
+	section: string;
+}> = {
+	en: {
+		names: ["Reported", "Triaged", "Assigned", "Fixed"],
+		clauses: [
+			["First, the report", "lands in Triage"],
+			["Then one key", "accepts it"],
+			["Next, the agent", "opens the PR"],
+			["Then the merge", "closes it"],
+		],
+		notes: [
+			"With the screenshot, the four steps before the error, the POST /api/checkout request that failed with a 500, Chrome 131 on macOS and version 1.4.2.",
+			"A accepts, M merges with a duplicate, X declines. Priority and assignee are set before, from the keyboard.",
+			"Through MCP, the agent reads the report with get_report, finds the cause and links its pull request to the issue.",
+			"“Fixes Tattle #42” in the pull request: when it is merged, the issue moves to Done and Marie sees “Fixed” in her widget.",
+		],
+		title: "Payment fails when I click “Pay”.",
+		step: "Step of the journey",
+		section: "From report to fix",
+	},
+	fr: {
+		names: ["Signalé", "Trié", "Confié", "Corrigé"],
+		clauses: [
+			["D'abord, le rapport", "arrive en Triage"],
+			["Puis une touche", "l'accepte"],
+			["Ensuite, l'agent", "ouvre la PR"],
+			["Enfin, la fusion", "le clôt"],
+		],
+		notes: [
+			"Avec la capture, les quatre étapes avant l'erreur, la requête POST /api/checkout en 500, Chrome 131 sur macOS et la version 1.4.2.",
+			"A accepte, M fusionne avec un doublon, X refuse. Priorité et assignation se règlent avant, au clavier.",
+			"Par MCP, l'agent lit le rapport avec get_report, trouve la cause et lie sa pull request à l'issue.",
+			"« Fixes Tattle #42 » dans la pull request : à la fusion, l'issue passe à Done et Marie voit « Corrigé » dans son widget.",
+		],
+		title: "Le paiement échoue quand je clique sur « Payer ».",
+		step: "Étape du parcours",
+		section: "Du rapport au correctif",
+	},
+};
+
 const STAGES: Stage[] = [
 	{
-		name: "Signalé",
-		clause: ["D'abord, le rapport", "arrive en Triage"],
-		note: "Avec la capture, les quatre étapes avant l'erreur, la requête POST /api/checkout en 500, Chrome 131 sur macOS et la version 1.4.2.",
 		status: { label: "Triage", tone: "triage" },
 		priority: "No priority",
 		assignee: null,
@@ -32,15 +74,12 @@ const STAGES: Stage[] = [
 		activity: [
 			{
 				who: "Marie Dupont",
-				what: "reported it from lune.example/panier",
+				what: "reported it from lune.example/cart",
 				at: "14:02",
 			},
 		],
 	},
 	{
-		name: "Trié",
-		clause: ["Puis une touche", "l'accepte"],
-		note: "A accepte, M fusionne avec un doublon, X refuse. Priorité et assignation se règlent avant, au clavier.",
 		status: { label: "Todo", tone: "open" },
 		priority: "Urgent",
 		assignee: { name: "Camille Laurent" },
@@ -48,7 +87,7 @@ const STAGES: Stage[] = [
 		activity: [
 			{
 				who: "Marie Dupont",
-				what: "reported it from lune.example/panier",
+				what: "reported it from lune.example/cart",
 				at: "14:02",
 			},
 			{
@@ -59,9 +98,6 @@ const STAGES: Stage[] = [
 		],
 	},
 	{
-		name: "Confié",
-		clause: ["Ensuite, l'agent", "ouvre la PR"],
-		note: "Par MCP, l'agent lit le rapport avec get_report, trouve la cause et lie sa pull request à l'issue.",
 		status: { label: "In review", tone: "review" },
 		priority: "Urgent",
 		assignee: { name: "Triage bot", agent: true },
@@ -69,7 +105,7 @@ const STAGES: Stage[] = [
 		activity: [
 			{
 				who: "Marie Dupont",
-				what: "reported it from lune.example/panier",
+				what: "reported it from lune.example/cart",
 				at: "14:02",
 			},
 			{ who: "Camille Laurent", what: "assigned Triage bot", at: "14:10" },
@@ -83,9 +119,6 @@ const STAGES: Stage[] = [
 		],
 	},
 	{
-		name: "Corrigé",
-		clause: ["Enfin, la fusion", "le clôt"],
-		note: "« Fixes Tattle #42 » dans la pull request : à la fusion, l'issue passe à Done et Marie voit « Corrigé » dans son widget.",
 		status: { label: "Done", tone: "done" },
 		priority: "Urgent",
 		assignee: { name: "Triage bot", agent: true },
@@ -149,15 +182,21 @@ function StateGlyph({ tone }: { tone: string }) {
 	);
 }
 
-export function Stages() {
+export function Stages({ lang }: { lang: Lang }) {
+	const w = WORDS[lang];
 	const [i, setI] = useState(0);
-	const s = STAGES[i];
+	const s = {
+		...STAGES[i],
+		name: w.names[i],
+		clause: w.clauses[i],
+		note: w.notes[i],
+	};
 
 	return (
 		<section
 			className="st"
 			aria-labelledby="st-title"
-			data-step-section="Du rapport au correctif"
+			data-step-section={w.section}
 		>
 			<div className="st-left">
 				<h2 id="st-title" className="st-clause" key={s.name}>
@@ -175,9 +214,7 @@ export function Stages() {
 							{s.status.label}
 						</span>
 					</div>
-					<p className="iss-title">
-						Le paiement échoue quand je clique sur « Payer ».
-					</p>
+					<p className="iss-title">{w.title}</p>
 					<p className="iss-evidence">
 						1 report · <b>1 error</b> · <b>1 failed request</b> · seen in 1.4.2
 					</p>
@@ -234,7 +271,7 @@ export function Stages() {
 
 			<div className="st-slider">
 				<label htmlFor="st-range" className="sr-only">
-					Étape du parcours
+					{w.step}
 				</label>
 				<div className="st-track" aria-hidden="true">
 					<span
@@ -253,14 +290,14 @@ export function Stages() {
 					aria-valuetext={s.name}
 				/>
 				<ul className="st-names">
-					{STAGES.map((stage, n) => (
-						<li key={stage.name}>
+					{w.names.map((name, n) => (
+						<li key={name}>
 							<button
 								type="button"
 								aria-current={n === i}
 								onClick={() => setI(n)}
 							>
-								{stage.name}
+								{name}
 							</button>
 						</li>
 					))}

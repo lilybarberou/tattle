@@ -7,6 +7,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import type { Copy, Lang } from "@/i18n";
 
 /**
  * The widget, as the people who report see it: a row of true-size panels in
@@ -45,6 +46,175 @@ function WidgetHead({ title, back }: { title: string; back?: boolean }) {
 	);
 }
 
+const W = {
+	en: {
+		tools: ["Rectangle", "Circle", "Arrow", "Pen", "Blur"],
+		send: "Send feedback",
+		button: "Send",
+		bug: "Report a bug",
+		idea: "Suggest an idea",
+		what: "What went wrong?",
+		message: "Payment fails when I click “Pay”. The button spins forever.",
+		shotAlt: "Annotated screenshot of the shop's cart",
+		edit: "Edit",
+		remove: "Remove",
+		email: "Your email (optional)",
+		canvasAlt: "The Lune shop's cart, the payment error circled in red",
+		undo: "Undo",
+		finish: "Done",
+		pageAlt:
+			"The Lune shop after the failed payment, with the widget's button bottom right",
+		thanks: "Thanks! Got it.",
+		evidence: "4 steps · 1 error · 1 failed request",
+		mine: "My reports",
+		items: [
+			["Payment fails when I click “Pay”", "Bug · 2 days ago", "Fixed"],
+			["CSV export is empty on Safari", "Bug · 5 days ago", "In progress"],
+			["Duplicate an order", "Idea · 3 weeks ago", "Planned"],
+			["Filter lamps by bulb type", "Idea · yesterday", "Received"],
+		],
+		thread: "Payment fails…",
+		msgs: [
+			[
+				"You · Monday 14:02",
+				"Payment fails when I click “Pay”. The button spins forever.",
+			],
+			[
+				"The team · Tuesday 10:41",
+				"Fixed in 1.4.3, thanks for the screenshot! Your cart is waiting for you.",
+			],
+			["You · Tuesday 11:15", "Order placed, thanks."],
+		],
+		reply: "Write to the team…",
+		ideas: "Lune · ideas",
+		suggest: "Suggest an idea",
+		votes: [
+			["Duplicate an order", 48, "Planned", true],
+			["Pay in three instalments", 31, "", false],
+			["Filter lamps by bulb type", 22, "", false],
+			["Back-in-stock alert", 17, "In progress", false],
+		],
+		panels: [
+			[
+				"Two clicks, without leaving the app",
+				"The button fits in a <script> tag of about 27 KB, isolated in a Shadow DOM: it does not touch your styles.",
+			],
+			[
+				"Circle, point, blur",
+				"The user shows the problem on their own page and blurs what is private before sending.",
+			],
+			[
+				"Nothing else to fill in",
+				"The steps, the console, the network, the device, the app's version and the signed-in account leave with the message.",
+			],
+			[
+				"Follow-up, in their words",
+				"Received, Planned, In progress, Fixed: each person follows what they sent from the widget, without creating an account.",
+			],
+			[
+				"Someone answers",
+				"Your replies arrive in the widget and by email. Internal comments stay between you.",
+			],
+			[
+				"Ideas, voted in public",
+				"A public page to vote and suggest. People who voted with their email hear when it ships.",
+			],
+		],
+		section: "The widget",
+		sr: "The widget, for the people who report: ",
+		prev: "Previous panel",
+		next: "Next panel",
+		of: (i: number, n: number) => `${i} of ${n}`,
+	},
+	fr: {
+		tools: ["Rectangle", "Cercle", "Flèche", "Crayon", "Flouter"],
+		send: "Envoyer un retour",
+		button: "Envoyer",
+		bug: "Signaler un bug",
+		idea: "Suggérer une idée",
+		what: "Que s'est-il passé ?",
+		message:
+			"Le paiement échoue quand je clique sur « Payer ». Le bouton tourne sans fin.",
+		shotAlt: "Capture annotée du panier de la boutique",
+		edit: "Modifier",
+		remove: "Supprimer",
+		email: "Votre e-mail (facultatif)",
+		canvasAlt:
+			"Le panier de la boutique Lune, l'erreur de paiement entourée en rouge",
+		undo: "Annuler",
+		finish: "Terminer",
+		pageAlt:
+			"La boutique Lune après l'échec du paiement, avec le bouton du widget en bas à droite",
+		thanks: "Merci ! C'est bien reçu.",
+		evidence: "4 étapes · 1 erreur · 1 requête en échec",
+		mine: "Mes signalements",
+		items: [
+			[
+				"Le paiement échoue quand je clique sur « Payer »",
+				"Bug · il y a 2 jours",
+				"Corrigé",
+			],
+			["L'export CSV est vide sur Safari", "Bug · il y a 5 jours", "En cours"],
+			["Pouvoir dupliquer une commande", "Idée · il y a 3 semaines", "Prévu"],
+			["Filtrer les lampes par culot", "Idée · hier", "Reçu"],
+		],
+		thread: "Le paiement échoue…",
+		msgs: [
+			[
+				"Vous · lundi 14:02",
+				"Le paiement échoue quand je clique sur « Payer ». Le bouton tourne sans fin.",
+			],
+			[
+				"L'équipe · mardi 10:41",
+				"Corrigé dans la 1.4.3, merci pour la capture ! Votre panier vous attend.",
+			],
+			["Vous · mardi 11:15", "Commande passée, merci."],
+		],
+		reply: "Écrire à l'équipe…",
+		ideas: "Lune · idées",
+		suggest: "Proposer une idée",
+		votes: [
+			["Pouvoir dupliquer une commande", 48, "Prévu", true],
+			["Payer en trois fois", 31, "", false],
+			["Filtrer les lampes par culot", 22, "", false],
+			["Recevoir une alerte de retour en stock", 17, "En cours", false],
+		],
+		panels: [
+			[
+				"Deux clics, sans quitter l'app",
+				"Le bouton tient dans une balise <script> d'environ 27 Ko, isolé dans un Shadow DOM : il ne touche pas à vos styles.",
+			],
+			[
+				"Entourer, flécher, flouter",
+				"L'utilisateur montre le problème sur sa propre page et floute ce qui est privé avant l'envoi.",
+			],
+			[
+				"Rien d'autre à remplir",
+				"Les étapes, la console, le réseau, l'appareil, la version de l'app et le compte connecté partent avec le message.",
+			],
+			[
+				"Le suivi, dans ses mots",
+				"Reçu, Prévu, En cours, Corrigé : chacun suit ce qu'il a envoyé depuis le widget, sans créer de compte.",
+			],
+			[
+				"On lui répond",
+				"Vos réponses arrivent dans le widget et par e-mail. Les commentaires internes restent entre vous.",
+			],
+			[
+				"Les idées, votées en public",
+				"Une page publique où l'on vote et propose. Ceux qui ont voté avec leur e-mail sont prévenus quand c'est livré.",
+			],
+		],
+		section: "Le widget",
+		sr: "Le widget, côté utilisateur : ",
+		prev: "Panneau précédent",
+		next: "Panneau suivant",
+		of: (i: number, n: number) => `${i} sur ${n}`,
+	},
+} satisfies Copy<unknown>;
+type Words = (typeof W)[Lang];
+const COUNT = W.en.panels.length;
+
 const TOOLS = [
 	{ name: "Rectangle", d: "M3 4h10v8H3z" },
 	{ name: "Cercle", d: "M8 3.5a5 4.5 0 1 0 0.01 0z" },
@@ -55,96 +225,96 @@ const TOOLS = [
 
 type Panel = { id: string; name: string; text: string; ui: ReactNode };
 
-const PANELS: Panel[] = [
+const panels = (w: Words): Panel[] => [
 	{
 		id: "form",
-		name: "Deux clics, sans quitter l'app",
-		text: "Le bouton tient dans une balise <script> d'environ 27 Ko, isolé dans un Shadow DOM : il ne touche pas à vos styles.",
+		name: w.panels[0][0],
+		text: w.panels[0][1],
 		ui: (
 			<div className="w">
-				<WidgetHead title="Envoyer un retour" />
+				<WidgetHead title={w.send} />
 				<div className="w-seg">
-					<span aria-current="true">Signaler un bug</span>
-					<span>Suggérer une idée</span>
+					<span aria-current="true">{w.bug}</span>
+					<span>{w.idea}</span>
 				</div>
-				<p className="w-label">Que s'est-il passé ?</p>
-				<p className="w-area">
-					Le paiement échoue quand je clique sur « Payer ». Le bouton tourne
-					sans fin.
-				</p>
+				<p className="w-label">{w.what}</p>
+				<p className="w-area">{w.message}</p>
 				<div className="w-shot">
 					{/* biome-ignore lint/performance/noImgElement: static export, no image optimiser */}
 					<img
 						src="/media/shot-annotated.jpg"
-						alt="Capture annotée du panier de la boutique"
+						alt={w.shotAlt}
 						width="784"
 						height="478"
 						loading="lazy"
 					/>
-					<span>Modifier</span>
-					<span>Supprimer</span>
+					<span>{w.edit}</span>
+					<span>{w.remove}</span>
 				</div>
-				<p className="w-label">Votre e-mail (facultatif)</p>
+				<p className="w-label">{w.email}</p>
 				<p className="w-input">marie@lune.example</p>
-				<span className="w-send">Envoyer</span>
+				<span className="w-send">{w.button}</span>
 			</div>
 		),
 	},
 	{
 		id: "annotate",
-		name: "Entourer, flécher, flouter",
-		text: "L'utilisateur montre le problème sur sa propre page et floute ce qui est privé avant l'envoi.",
+		name: w.panels[1][0],
+		text: w.panels[1][1],
 		ui: (
 			<div className="w w-wide">
 				<div className="w-canvas">
 					{/* biome-ignore lint/performance/noImgElement: static export, no image optimiser */}
 					<img
 						src="/media/shot-annotated.jpg"
-						alt="Le panier de la boutique Lune, l'erreur de paiement entourée en rouge"
+						alt={w.canvasAlt}
 						width="784"
 						height="478"
 						loading="lazy"
 					/>
 				</div>
 				<div className="w-tools">
-					{TOOLS.map((t, i) => (
-						<span
-							key={t.name}
-							className={i === 0 ? "is-on" : undefined}
-							title={t.name}
-						>
-							<svg
-								viewBox="0 0 16 16"
-								width="16"
-								height="16"
-								aria-label={t.name}
+					{TOOLS.map((t, i) => {
+						const name = w.tools[i];
+						return (
+							<span
+								key={t.d}
+								className={i === 0 ? "is-on" : undefined}
+								title={name}
 							>
-								<path
-									d={t.d}
-									fill="none"
-									stroke="currentColor"
-									strokeWidth="1.5"
-									strokeLinejoin="round"
-								/>
-							</svg>
-						</span>
-					))}
-					<span className="w-tool-text">Annuler</span>
-					<span className="w-tool-text w-tool-done">Terminer</span>
+								<svg
+									viewBox="0 0 16 16"
+									width="16"
+									height="16"
+									aria-label={name}
+								>
+									<path
+										d={t.d}
+										fill="none"
+										stroke="currentColor"
+										strokeWidth="1.5"
+										strokeLinejoin="round"
+									/>
+								</svg>
+							</span>
+						);
+					})}
+					<span className="w-tool-text">{w.undo}</span>
+					<span className="w-tool-text w-tool-done">{w.finish}</span>
 				</div>
 			</div>
 		),
 	},
 	{
 		id: "sent",
-		name: "Rien d'autre à remplir",
-		text: "Les étapes, la console, le réseau, l'appareil, la version de l'app et le compte connecté partent avec le message.",
+		name: w.panels[2][0],
+		text: w.panels[2][1],
 		ui: (
 			<div className="w w-wide w-page">
 				{/* biome-ignore lint/performance/noImgElement: static export, no image optimiser */}
 				<img
 					src="/media/shop-error.jpg"
-					alt="La boutique Lune après l'échec du paiement, avec le bouton du widget en bas à droite"
+					alt={w.pageAlt}
 					width="1088"
 					height="660"
 					loading="lazy"
@@ -161,8 +331,8 @@ const PANELS: Panel[] = [
 						/>
 					</svg>
 					<div>
-						<strong>Merci ! C'est bien reçu.</strong>
-						<span>4 étapes · 1 erreur · 1 requête en échec</span>
+						<strong>{w.thanks}</strong>
+						<span>{w.evidence}</span>
 					</div>
 				</div>
 			</div>
@@ -170,88 +340,58 @@ const PANELS: Panel[] = [
 	},
 	{
 		id: "mine",
-		name: "Le suivi, dans ses mots",
-		text: "Reçu, Prévu, En cours, Corrigé : chacun suit ce qu'il a envoyé depuis le widget, sans créer de compte.",
+		name: w.panels[3][0],
+		text: w.panels[3][1],
 		ui: (
 			<div className="w">
-				<WidgetHead title="Mes signalements" back />
+				<WidgetHead title={w.mine} back />
 				<ul className="w-list">
-					<li>
-						<span>
-							<strong>Le paiement échoue quand je clique sur « Payer »</strong>
-							<small>Bug · il y a 2 jours</small>
-						</span>
-						<em data-tone="done">Corrigé</em>
-					</li>
-					<li>
-						<span>
-							<strong>L'export CSV est vide sur Safari</strong>
-							<small>Bug · il y a 5 jours</small>
-						</span>
-						<em data-tone="progress">En cours</em>
-					</li>
-					<li>
-						<span>
-							<strong>Pouvoir dupliquer une commande</strong>
-							<small>Idée · il y a 3 semaines</small>
-						</span>
-						<em data-tone="planned">Prévu</em>
-					</li>
-					<li>
-						<span>
-							<strong>Filtrer les lampes par culot</strong>
-							<small>Idée · hier</small>
-						</span>
-						<em>Reçu</em>
-					</li>
+					{w.items.map(([title, meta, status], i) => (
+						<li key={title}>
+							<span>
+								<strong>{title}</strong>
+								<small>{meta}</small>
+							</span>
+							<em data-tone={["done", "progress", "planned", undefined][i]}>
+								{status}
+							</em>
+						</li>
+					))}
 				</ul>
 			</div>
 		),
 	},
 	{
 		id: "thread",
-		name: "On lui répond",
-		text: "Vos réponses arrivent dans le widget et par e-mail. Les commentaires internes restent entre vous.",
+		name: w.panels[4][0],
+		text: w.panels[4][1],
 		ui: (
 			<div className="w">
-				<WidgetHead title="Le paiement échoue…" back />
+				<WidgetHead title={w.thread} back />
 				<div className="w-thread">
-					<p className="w-msg w-msg-me">
-						<small>Vous · lundi 14:02</small>
-						Le paiement échoue quand je clique sur « Payer ». Le bouton tourne
-						sans fin.
-					</p>
-					<p className="w-msg">
-						<small>L'équipe · mardi 10:41</small>
-						Corrigé dans la 1.4.3, merci pour la capture ! Votre panier vous
-						attend.
-					</p>
-					<p className="w-msg w-msg-me">
-						<small>Vous · mardi 11:15</small>
-						Commande passée, merci.
-					</p>
+					{w.msgs.map(([meta, text], i) => (
+						<p key={meta} className={i === 1 ? "w-msg" : "w-msg w-msg-me"}>
+							<small>{meta}</small>
+							{text}
+						</p>
+					))}
 				</div>
-				<p className="w-input w-reply">Écrire à l'équipe…</p>
+				<p className="w-input w-reply">{w.reply}</p>
 			</div>
 		),
 	},
 	{
 		id: "portal",
-		name: "Les idées, votées en public",
-		text: "Une page publique où l'on vote et propose. Ceux qui ont voté avec leur e-mail sont prévenus quand c'est livré.",
+		name: w.panels[5][0],
+		text: w.panels[5][1],
 		ui: (
 			<div className="w">
 				<div className="w-head">
-					<strong>Lune · idées</strong>
-					<span className="w-small">Proposer une idée</span>
+					<strong>{w.ideas}</strong>
+					<span className="w-small">{w.suggest}</span>
 				</div>
 				<ul className="w-votes">
-					{[
-						["Pouvoir dupliquer une commande", 48, "Prévu", true],
-						["Payer en trois fois", 31, "", false],
-						["Filtrer les lampes par culot", 22, "", false],
-						["Recevoir une alerte de retour en stock", 17, "En cours", false],
-					].map(([t, n, s, voted]) => (
+					{w.votes.map(([t, n, s, voted]) => (
 						<li key={String(t)}>
 							<span className={voted ? "w-vote is-on" : "w-vote"}>
 								<svg
@@ -276,7 +416,9 @@ const PANELS: Panel[] = [
 	},
 ];
 
-export function Showcase() {
+export function Showcase({ lang }: { lang: Lang }) {
+	const w = W[lang];
+	const PANELS = panels(w);
 	const row = useRef<HTMLDivElement>(null);
 	const [active, setActive] = useState(0);
 
@@ -296,10 +438,7 @@ export function Showcase() {
 			cancelAnimationFrame(frame);
 			frame = requestAnimationFrame(() => {
 				setActive(
-					Math.max(
-						0,
-						Math.min(PANELS.length - 1, Math.round(el.scrollLeft / step())),
-					),
+					Math.max(0, Math.min(COUNT - 1, Math.round(el.scrollLeft / step()))),
 				);
 			});
 		};
@@ -339,7 +478,7 @@ export function Showcase() {
 	}, [step]);
 
 	const go = (i: number) => {
-		const clamped = Math.max(0, Math.min(PANELS.length - 1, i));
+		const clamped = Math.max(0, Math.min(COUNT - 1, i));
 		row.current?.scrollTo({ left: clamped * step(), behavior: "smooth" });
 	};
 
@@ -349,7 +488,7 @@ export function Showcase() {
 		<section
 			className="sc"
 			aria-labelledby="sc-title"
-			data-step-section="Le widget"
+			data-step-section={w.section}
 		>
 			<div className="sc-row" ref={row}>
 				{PANELS.map((p, i) => (
@@ -365,7 +504,7 @@ export function Showcase() {
 			</div>
 			<div className="sc-text" aria-live="polite">
 				<h2 id="sc-title" key={panel.id}>
-					<span className="sr-only">Le widget, côté utilisateur : </span>
+					<span className="sr-only">{w.sr}</span>
 					{panel.name}
 				</h2>
 				<p className="sc-desc">{panel.text}</p>
@@ -374,7 +513,7 @@ export function Showcase() {
 						type="button"
 						onClick={() => go(active - 1)}
 						disabled={active === 0}
-						aria-label="Panneau précédent"
+						aria-label={w.prev}
 					>
 						<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
 							<path
@@ -385,14 +524,12 @@ export function Showcase() {
 							/>
 						</svg>
 					</button>
-					<span>
-						{active + 1} sur {PANELS.length}
-					</span>
+					<span>{w.of(active + 1, COUNT)}</span>
 					<button
 						type="button"
 						onClick={() => go(active + 1)}
-						disabled={active === PANELS.length - 1}
-						aria-label="Panneau suivant"
+						disabled={active === COUNT - 1}
+						aria-label={w.next}
 					>
 						<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
 							<path

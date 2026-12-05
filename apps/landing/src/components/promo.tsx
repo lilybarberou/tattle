@@ -1,9 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Copy, Lang } from "@/i18n";
+
+const T: Copy<{ label: string; play: string; pause: string }> = {
+	en: {
+		label:
+			"Video: Marie reports a blocked payment on the Lune shop, the report arrives with its context, the team triages it, a pull request fixes it.",
+		play: "Play the video",
+		pause: "Pause",
+	},
+	fr: {
+		label:
+			"Vidéo : Marie signale un paiement bloqué sur la boutique Lune, le rapport arrive avec son contexte, l'équipe le trie, une pull request le corrige.",
+		play: "Lire la vidéo",
+		pause: "Pause",
+	},
+};
 
 /** The 44-second promo, as a muted loop that plays only while it is on screen. */
-export function Promo() {
+export function Promo({ lang }: { lang: Lang }) {
+	const t = T[lang];
 	const video = useRef<HTMLVideoElement>(null);
 	const [playing, setPlaying] = useState(false);
 	const [userPaused, setUserPaused] = useState(false);
@@ -49,7 +66,7 @@ export function Promo() {
 				preload="metadata"
 				onPlay={() => setPlaying(true)}
 				onPause={() => setPlaying(false)}
-				aria-label="Vidéo : Marie signale un paiement bloqué sur la boutique Lune, le rapport arrive avec son contexte, l'équipe le trie, une pull request le corrige."
+				aria-label={t.label}
 			/>
 			<button
 				type="button"
@@ -57,7 +74,7 @@ export function Promo() {
 				onClick={toggle}
 				aria-pressed={!playing}
 			>
-				{playing ? "Pause" : "Lire la vidéo"}
+				{playing ? t.pause : t.play}
 			</button>
 		</figure>
 	);

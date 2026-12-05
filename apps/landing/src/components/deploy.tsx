@@ -1,7 +1,39 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { Copy, Lang } from "@/i18n";
 import { DOCS } from "./brand";
+
+const T = {
+	en: {
+		section: "Deploy",
+		title: ["Run it", "tonight"],
+		text: "Six commands on a server with Docker. The first account created becomes the admin, with the code printed in the logs.",
+		guide: "The step-by-step guide",
+		dialog: "Install Tattle",
+		tagline: "Your server, your data",
+		where: "Where it runs",
+		domain: "On a domain, HTTPS",
+		local: "On this computer",
+		address: "Address",
+		copied: "Copied to the clipboard",
+		copy: "Copy the commands",
+	},
+	fr: {
+		section: "Déployer",
+		title: ["Lancez-le", "ce soir"],
+		text: "Six commandes sur un serveur avec Docker. Le premier compte créé devient l'admin, avec le code affiché dans les logs.",
+		guide: "Le guide pas à pas",
+		dialog: "Installer Tattle",
+		tagline: "Votre serveur, vos données",
+		where: "Où il tourne",
+		domain: "Sur un domaine, HTTPS",
+		local: "Sur ce poste",
+		address: "Adresse",
+		copied: "Copié dans le presse-papiers",
+		copy: "Copier les commandes",
+	},
+} satisfies Copy<unknown>;
 
 /**
  * The closing dialog: type your domain, pick where it runs, copy the exact
@@ -34,7 +66,8 @@ function commands(domain: string, https: boolean) {
 	].join("\n");
 }
 
-export function Deploy() {
+export function Deploy({ lang }: { lang: Lang }) {
+	const t = T[lang];
 	const [domain, setDomain] = useState("bugs.lune.example");
 	const [https, setHttps] = useState(true);
 	const [copied, setCopied] = useState(false);
@@ -60,25 +93,23 @@ export function Deploy() {
 			className="cta"
 			id="deployer"
 			aria-labelledby="cta-title"
-			data-step-section="Déployer"
+			data-step-section={t.section}
 		>
 			<div className="cta-copy" data-reveal>
 				<h2 id="cta-title" data-reveal-item>
-					<span>Lancez-le</span> <span>ce soir</span>
+					<span>{t.title[0]}</span> <span>{t.title[1]}</span>
 				</h2>
 				<p data-reveal-item>
-					Six commandes sur un serveur avec Docker. Le premier compte créé
-					devient l'admin, avec le code affiché dans les logs.{" "}
-					<a href={DOCS.selfHosting}>Le guide pas à pas</a>
+					{t.text} <a href={DOCS.selfHosting}>{t.guide}</a>
 				</p>
 			</div>
 			<div className="dlg" data-ui>
 				<div className="dlg-head">
-					<strong id="dlg-title">Installer Tattle</strong>
-					<span>Votre serveur, vos données</span>
+					<strong id="dlg-title">{t.dialog}</strong>
+					<span>{t.tagline}</span>
 				</div>
 				<fieldset className="dlg-seg">
-					<legend className="sr-only">Où il tourne</legend>
+					<legend className="sr-only">{t.where}</legend>
 					<label>
 						<input
 							type="radio"
@@ -86,7 +117,7 @@ export function Deploy() {
 							checked={https}
 							onChange={() => setHttps(true)}
 						/>
-						Sur un domaine, HTTPS
+						{t.domain}
 					</label>
 					<label>
 						<input
@@ -95,11 +126,11 @@ export function Deploy() {
 							checked={!https}
 							onChange={() => setHttps(false)}
 						/>
-						Sur ce poste
+						{t.local}
 					</label>
 				</fieldset>
 				<label className="dlg-field">
-					<span>Adresse</span>
+					<span>{t.address}</span>
 					<input
 						name="domain"
 						value={https ? domain : "localhost:3000"}
@@ -113,7 +144,7 @@ export function Deploy() {
 					<code>{text}</code>
 				</pre>
 				<button type="button" className="dlg-primary" onClick={copy}>
-					{copied ? "Copié dans le presse-papiers" : "Copier les commandes"}
+					{copied ? t.copied : t.copy}
 				</button>
 			</div>
 		</section>

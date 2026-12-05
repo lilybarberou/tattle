@@ -286,6 +286,37 @@ h2 {
 	color: var(--accent-night);
 }
 
+/* EN / FR, beside the GitHub link */
+.lang-switch {
+	position: absolute;
+	top: var(--m);
+	right: calc(var(--m) + 76px);
+	display: flex;
+	gap: 2px;
+	font-size: 14px;
+}
+
+.lang-switch a {
+	display: inline-grid;
+	place-items: center;
+	min-width: 36px;
+	min-height: 32px;
+	border-radius: 6px;
+	color: var(--night-ink);
+	text-decoration: none;
+	opacity: 0.7;
+}
+
+.lang-switch a[aria-current="page"] {
+	opacity: 1;
+	background: color-mix(in srgb, var(--night-ink) 14%, transparent);
+}
+
+.lang-switch a:hover {
+	color: var(--accent-night);
+	opacity: 1;
+}
+
 .hero-fragment {
 	width: min(100%, 500px);
 }
