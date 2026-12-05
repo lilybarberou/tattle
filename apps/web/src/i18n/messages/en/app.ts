@@ -19,6 +19,7 @@ export const app = {
 		agents: "Agents & API",
 		privacy: "Privacy",
 		notifications: "Notifications",
+		admin: "Server admin",
 		signOut: "Sign out",
 		version: (version: string) => `Tattle ${version}`,
 		skipToContent: "Skip to content",

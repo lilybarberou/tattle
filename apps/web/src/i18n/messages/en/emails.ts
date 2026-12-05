@@ -149,4 +149,15 @@ export const emails = {
 			`Hi ${name},\n\nSomeone asked to reset the password of your Tattle account. If it was you, choose a new password with the button below. The link works for one hour.\n\nIf it wasn't you, ignore this email: your password stays the same.`,
 		action: "Choose a new password",
 	},
+	verificationCode: {
+		subject: (code: string) => `${code} is your Tattle code`,
+		text: (p: { name: string; code: string; minutes: number }) =>
+			`Hi ${p.name},\n\nEnter this code to confirm your email address and finish creating your Tattle account:\n\n${p.code}\n\nIt works for ${p.minutes} minutes. If you didn't create an account, ignore this email: without the code, nobody can use this address.`,
+	},
+	existingAccount: {
+		subject: "You already have a Tattle account",
+		text: (name: string) =>
+			`Hi ${name},\n\nSomeone tried to create a Tattle account with this email address, which already has one. If it was you, sign in instead; if you forgot your password, reset it from the sign-in page.\n\nIf it wasn't you, ignore this email: nothing changed.`,
+		action: "Sign in",
+	},
 };

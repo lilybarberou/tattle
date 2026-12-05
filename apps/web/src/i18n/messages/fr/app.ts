@@ -22,6 +22,7 @@ export const app: typeof en = {
 		agents: "Agents et API",
 		privacy: "Confidentialité",
 		notifications: "Notifications",
+		admin: "Administration du serveur",
 		signOut: "Se déconnecter",
 		version: (version) => `Tattle ${version}`,
 		skipToContent: "Aller au contenu",

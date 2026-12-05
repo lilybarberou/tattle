@@ -72,6 +72,17 @@ export async function signupPolicy(email?: string, invite?: string) {
 }
 
 /**
+ * Whether an invitation link proves this email: it was sent there, and only
+ * its reader has the signed token. Their account then skips the emailed code.
+ */
+export async function invitationProvesEmail(
+	email: string,
+	invite: string | undefined,
+) {
+	return Boolean(await findInvitation(invite, email));
+}
+
+/**
  * Turns the invitation of a link into a membership, for the signed-in person
  * it was sent to. "full" when the workspace has no seat left under
  * LIMIT_MEMBERS_PER_ORGANIZATION: the invitation stays pending.

@@ -1,5 +1,5 @@
 {
-  "id": "9e03ad0e-45b3-44f4-8c45-14165d831e5f",
+  "id": "382380b7-6c13-4501-a58c-4a6820fb8a61",
   "prevId": "8baef7c0-e443-4d15-8252-ca4e834d9a22",
   "version": "7",
   "dialect": "postgresql",
@@ -954,67 +954,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.organization_usage": {
-      "name": "organization_usage",
-      "schema": "",
-      "columns": {
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "month": {
-          "name": "month",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reports": {
-          "name": "reports",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "notified_percent": {
-          "name": "notified_percent",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "organization_usage_organization_id_organization_id_fk": {
-          "name": "organization_usage_organization_id_organization_id_fk",
-          "tableFrom": "organization_usage",
-          "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "organization_usage_organization_id_month_pk": {
-          "name": "organization_usage_organization_id_month_pk",
-          "columns": [
-            "organization_id",
-            "month"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.project": {
       "name": "project",
       "schema": "",
@@ -1234,13 +1173,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "screenshot_bytes": {
-          "name": "screenshot_bytes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
         },
         "page_url": {
           "name": "page_url",
@@ -3532,6 +3464,12 @@
         "detected_locale": {
           "name": "detected_locale",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "terms_accepted_at": {
+          "name": "terms_accepted_at",
+          "type": "timestamp",
           "primaryKey": false,
           "notNull": false
         },

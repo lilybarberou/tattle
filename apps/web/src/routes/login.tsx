@@ -4,7 +4,7 @@ import {
 	redirect,
 	useNavigate,
 } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as z from "zod/mini";
 import { AnimatedLogo } from "#/components/animated-logo";
 import { authErrorMessage } from "#/components/auth-shell";
@@ -15,8 +15,10 @@ import { SetupCodeField } from "#/components/setup-code-field";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { VerificationCodeField } from "#/components/verification-code-field";
 import { useI18n } from "#/i18n/react";
 import { authClient, followRedirect } from "#/lib/auth-client";
+import { VERIFICATION_CODE } from "#/lib/email-verification";
 import {
 	acceptInvitationFn,
 	getSessionFn,
@@ -85,50 +87,174 @@ function LoginPage() {
 		signup.firstUser || (invitedEmail && canSignUp) ? "sign-up" : "sign-in",
 	);
 	const [error, setError] = useState<string | null>(null);
+	const [notice, setNotice] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 	const [password, setPassword] = useState("");
+	// The email typed last: kept when going back from the code step.
+	const [email, setEmail] = useState(invitedEmail);
+	// EMAIL_VERIFICATION: the email waiting for its code, then the code step.
+	const [verifying, setVerifying] = useState<string | null>(null);
+	const [cooldown, setCooldown] = useState(0);
+	// Remounted to empty the code boxes when a new code is sent.
+	const [codeField, setCodeField] = useState(0);
 	// A failed sign-in marks both fields: which one is wrong is not said.
 	const invalid = mode === "sign-in" && error !== null ? true : undefined;
 
-	const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		const form = new FormData(event.currentTarget);
-		const email = String(form.get("email"));
-		const password = String(form.get("password"));
-		setPending(true);
+	useEffect(() => {
+		if (cooldown <= 0) return;
+		const timer = setTimeout(() => setCooldown((left) => left - 1), 1000);
+		return () => clearTimeout(timer);
+	}, [cooldown]);
+
+	/** A code was just emailed: ask for it. */
+	const askForCode = (to: string) => {
+		setVerifying(to);
 		setError(null);
-		const result =
-			mode === "sign-in"
-				? await authClient.signIn.email({ email, password })
-				: await authClient.signUp.email({
-						email,
-						password,
-						name: String(form.get("name")),
-						// Checked by the server: lets an invited person create their account.
-						...(invite ? { invite } : {}),
-						// Checked by the server for the first account only.
-						...(signup.firstUser
-							? { setupCode: String(form.get("setupCode")) }
-							: {}),
-					} as Parameters<typeof authClient.signUp.email>[0]);
-		setPending(false);
-		if (result.error) {
-			setError(authErrorMessage(m, result.error, m.common.errors.generic));
-			return;
-		}
+		setNotice(null);
+		setCooldown(signup.resendCooldownSeconds);
+	};
+
+	/** Signed in: joins the invitation's organization, then goes on. */
+	const signedIn = async (as: string, data: unknown) => {
 		// Joins the organization of the invitation link, when it was sent to
 		// this account's email.
 		if (invite) {
 			const joined = await joins(invite);
 			if (!joined.joined) {
 				setFull(joined.full);
-				setWrongAccount(email);
+				setWrongAccount(as);
 				return;
 			}
 		}
-		if (followRedirect(result.data)) return;
+		if (followRedirect(data)) return;
 		await navigate({ to: "/" });
 	};
+
+	const signIn = async (as: string) => {
+		const result = await authClient.signIn.email({ email: as, password });
+		setPending(false);
+		if (result.error) {
+			// EMAIL_VERIFICATION: signing in sent a new code.
+			if (result.error.code === "EMAIL_NOT_VERIFIED") askForCode(as);
+			else setError(authErrorMessage(m, result.error, m.common.errors.generic));
+			return;
+		}
+		await signedIn(as, result.data);
+	};
+
+	const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		const form = new FormData(event.currentTarget);
+		const typed = String(form.get("email"));
+		setEmail(typed);
+		setPending(true);
+		setError(null);
+		if (mode === "sign-in") return signIn(typed);
+		const result = await authClient.signUp.email({
+			email: typed,
+			password,
+			name: String(form.get("name")),
+			// Checked by the server: lets an invited person create their account.
+			...(invite ? { invite } : {}),
+			// Checked by the server for the first account only.
+			...(signup.firstUser ? { setupCode: String(form.get("setupCode")) } : {}),
+		} as Parameters<typeof authClient.signUp.email>[0]);
+		if (result.error) {
+			setPending(false);
+			setError(authErrorMessage(m, result.error, m.common.errors.generic));
+			return;
+		}
+		// EMAIL_VERIFICATION: no session yet. The admin and invited people are
+		// verified already and sign in straight away; others get a code.
+		if (!result.data.token) {
+			if (result.data.user.emailVerified) return signIn(typed);
+			setPending(false);
+			askForCode(typed);
+			return;
+		}
+		setPending(false);
+		await signedIn(typed, result.data);
+	};
+
+	const verify = async (otp: string) => {
+		if (!verifying || pending) return;
+		setPending(true);
+		setError(null);
+		setNotice(null);
+		const verified = await authClient.emailOtp.verifyEmail({
+			email: verifying,
+			otp,
+		});
+		if (verified.error) {
+			setPending(false);
+			setError(authErrorMessage(m, verified.error, m.common.errors.generic));
+			return;
+		}
+		// The email is proven: sign in with the password they just typed.
+		const result = await authClient.signIn.email({
+			email: verifying,
+			password,
+		});
+		setPending(false);
+		if (result.error) {
+			setVerifying(null);
+			setMode("sign-in");
+			setError(authErrorMessage(m, result.error, m.common.errors.generic));
+			return;
+		}
+		await signedIn(verifying, result.data);
+	};
+
+	const onVerify = (event: React.FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		return verify(String(new FormData(event.currentTarget).get("code")));
+	};
+
+	const resend = async () => {
+		if (!verifying) return;
+		setError(null);
+		setNotice(null);
+		const sent = await authClient.emailOtp.sendVerificationOtp({
+			email: verifying,
+			type: "email-verification",
+		});
+		if (sent.error) {
+			setError(authErrorMessage(m, sent.error, m.common.errors.generic));
+			return;
+		}
+		setNotice(m.auth.verify.resent);
+		setCodeField((key) => key + 1);
+		setCooldown(signup.resendCooldownSeconds);
+	};
+
+	const legal = signup.legal;
+	const legalFooter = (legal.terms || legal.privacy) && (
+		<nav
+			aria-label={t.legal.footer}
+			className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground"
+		>
+			{legal.terms && (
+				<a
+					href={legal.terms}
+					target="_blank"
+					rel="noreferrer"
+					className="hover:text-ink hover:underline"
+				>
+					{t.legal.termsShort}
+				</a>
+			)}
+			{legal.privacy && (
+				<a
+					href={legal.privacy}
+					target="_blank"
+					rel="noreferrer"
+					className="hover:text-ink hover:underline"
+				>
+					{t.legal.privacyShort}
+				</a>
+			)}
+		</nav>
+	);
 
 	const heading =
 		mode === "sign-in"
@@ -190,6 +316,88 @@ function LoginPage() {
 		);
 	}
 
+	if (verifying) {
+		const v = m.auth.verify;
+		return (
+			<main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-ground px-4 pt-16 pb-10 sm:py-10">
+				<LanguageSwitcher className="absolute top-4 right-4" />
+				<AnimatedLogo word gesture="arrive" className="text-base" />
+				<div className="w-full max-w-sm space-y-6 rounded-2xl border bg-surface p-7">
+					<div className="space-y-1">
+						<h1 className="text-xl font-semibold">{v.title}</h1>
+						<p className="text-muted-foreground">
+							{v.intro({
+								email: verifying,
+								minutes: VERIFICATION_CODE.expiresInSeconds / 60,
+							})}
+						</p>
+					</div>
+					<form onSubmit={onVerify} className="space-y-4">
+						<div className="space-y-1.5">
+							<Label htmlFor="code">{v.code}</Label>
+							<VerificationCodeField
+								key={codeField}
+								id="code"
+								length={VERIFICATION_CODE.length}
+								invalid={error !== null}
+								describedBy={error ? "code-error" : "code-help"}
+								// A pasted code is not in the field yet: verify what was given.
+								onComplete={verify}
+							/>
+						</div>
+						{error && (
+							<p
+								id="code-error"
+								role="alert"
+								className="flex items-start gap-2 text-destructive"
+							>
+								<TriangleAlertIcon className="mt-0.5 size-4 shrink-0" />
+								<span>{error}</span>
+							</p>
+						)}
+						{notice && (
+							<p role="status" className="text-muted-foreground">
+								{notice}
+							</p>
+						)}
+						<Button
+							type="submit"
+							className="h-11 w-full md:h-10"
+							disabled={pending}
+						>
+							{v.submit}
+						</Button>
+					</form>
+					<p id="code-help" className="text-xs text-muted-foreground">
+						{v.notReceived}
+					</p>
+					<div className="flex items-center justify-between gap-3">
+						<button
+							type="button"
+							className="font-medium text-ink underline underline-offset-4"
+							onClick={() => {
+								setVerifying(null);
+								setError(null);
+								setNotice(null);
+							}}
+						>
+							{v.useAnother}
+						</button>
+						<button
+							type="button"
+							className="font-medium text-ink underline underline-offset-4 disabled:text-muted-foreground disabled:no-underline"
+							disabled={cooldown > 0}
+							onClick={resend}
+						>
+							{cooldown > 0 ? v.resendIn(cooldown) : v.resend}
+						</button>
+					</div>
+				</div>
+				{legalFooter}
+			</main>
+		);
+	}
+
 	return (
 		<main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-ground px-4 pt-16 pb-10 sm:py-10">
 			<LanguageSwitcher className="absolute top-4 right-4" />
@@ -239,7 +447,7 @@ function LoginPage() {
 							type="email"
 							required
 							autoComplete="email"
-							defaultValue={invitedEmail}
+							defaultValue={email}
 							aria-invalid={invalid}
 							aria-describedby={invalid ? "login-error" : undefined}
 							className="max-md:h-11"
@@ -298,6 +506,35 @@ function LoginPage() {
 							<span>{error}</span>
 						</p>
 					)}
+					{mode === "sign-up" &&
+						!signup.firstUser &&
+						(legal.terms || legal.privacy) && (
+							<p className="text-xs text-muted-foreground">
+								{t.legal.acceptBefore}{" "}
+								{legal.terms && (
+									<a
+										href={legal.terms}
+										target="_blank"
+										rel="noreferrer"
+										className="font-medium text-ink underline underline-offset-4"
+									>
+										{t.legal.terms}
+									</a>
+								)}
+								{legal.terms && legal.privacy && ` ${t.legal.and} `}
+								{legal.privacy && (
+									<a
+										href={legal.privacy}
+										target="_blank"
+										rel="noreferrer"
+										className="font-medium text-ink underline underline-offset-4"
+									>
+										{t.legal.privacy}
+									</a>
+								)}
+								{t.legal.acceptAfter}
+							</p>
+						)}
 					<Button
 						type="submit"
 						className="h-11 w-full md:h-10"
@@ -342,6 +579,7 @@ function LoginPage() {
 					</p>
 				)}
 			</div>
+			{legalFooter}
 		</main>
 	);
 }

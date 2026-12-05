@@ -24,6 +24,7 @@ import { Limits } from "./Limits";
 import { Notifications } from "./Notifications";
 import { Overview } from "./Overview";
 import { Portal } from "./Portal";
+import { ServerAdmin } from "./ServerAdmin";
 import { Storage } from "./Storage";
 import { Webhooks } from "./Webhooks";
 
@@ -45,6 +46,7 @@ const AiSettingsLive = AiSettings.layer.pipe(
 const DuplicatesLive = Duplicates.layer.pipe(
 	Layer.provide(Layer.mergeAll(Infra, AiSettingsLive)),
 );
+const DataLifecycleLive = DataLifecycle.layer.pipe(Layer.provide(Infra));
 
 export const AppLayer = Layer.mergeAll(
 	Infra,
@@ -55,7 +57,10 @@ export const AppLayer = Layer.mergeAll(
 	AccessLive,
 	AiSettingsLive,
 	DuplicatesLive,
-	DataLifecycle.layer.pipe(Layer.provide(Infra)),
+	DataLifecycleLive,
+	ServerAdmin.layer.pipe(
+		Layer.provide(Layer.mergeAll(Infra, DataLifecycleLive)),
+	),
 	Overview.layer.pipe(Layer.provide(Layer.mergeAll(Infra, AccessLive))),
 	Portal.layer.pipe(Layer.provide(Layer.mergeAll(Infra, IssuesLive))),
 	GitHub.layer.pipe(Layer.provide(Layer.mergeAll(Infra, IssuesLive))),

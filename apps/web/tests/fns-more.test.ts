@@ -54,7 +54,13 @@ describe("the session", () => {
 		expect(await fns.getSessionFn()).toBeNull();
 		as(me);
 		expect(await fns.getSessionFn()).toEqual({
-			user: { id: me.userId, name: "Ada", email: "ada@example.com" },
+			user: {
+				id: me.userId,
+				name: "Ada",
+				email: "ada@example.com",
+				// The first account of the server: its admin.
+				serverAdmin: true,
+			},
 		});
 	});
 });

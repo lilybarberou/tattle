@@ -65,6 +65,8 @@ export {
 	GitPullRequestIcon,
 	/** An allowed site. */
 	GlobeIcon,
+	/** The server's admin page. */
+	HardDrivesIcon as ServerIcon,
 	ImageBrokenIcon as ImageOffIcon,
 	/** A screenshot. */
 	ImageIcon,

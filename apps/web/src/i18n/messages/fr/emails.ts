@@ -122,4 +122,15 @@ export const emails: typeof en = {
 			`Bonjour ${name},\n\nQuelqu'un a demandé à réinitialiser le mot de passe de votre compte Tattle. Si c'est vous, choisissez un nouveau mot de passe avec le bouton ci-dessous. Le lien est valable une heure.\n\nSi ce n'est pas vous, ignorez cet e-mail : votre mot de passe ne change pas.`,
 		action: "Choisir un nouveau mot de passe",
 	},
+	verificationCode: {
+		subject: (code) => `${code} est votre code Tattle`,
+		text: (p) =>
+			`Bonjour ${p.name},\n\nSaisissez ce code pour confirmer votre adresse e-mail et terminer la création de votre compte Tattle :\n\n${p.code}\n\nIl est valable ${p.minutes} minutes. Si vous n'avez pas créé de compte, ignorez cet e-mail : sans le code, personne ne peut utiliser cette adresse.`,
+	},
+	existingAccount: {
+		subject: "Vous avez déjà un compte Tattle",
+		text: (name) =>
+			`Bonjour ${name},\n\nQuelqu'un a essayé de créer un compte Tattle avec cette adresse e-mail, qui en a déjà un. Si c'est vous, connectez-vous plutôt ; si vous avez oublié votre mot de passe, réinitialisez-le depuis la page de connexion.\n\nSi ce n'est pas vous, ignorez cet e-mail : rien n'a changé.`,
+		action: "Se connecter",
+	},
 };

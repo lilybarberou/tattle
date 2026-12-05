@@ -234,10 +234,47 @@ After that, sign-up is closed: invite your teammates from **Members** (set
 `ALLOW_SIGNUP=true` to let anyone create an account instead, and see
 [Running a public instance](#running-a-public-instance)).
 
+Opening sign-up to the public? Set `EMAIL_VERIFICATION=true` too (it needs SMTP, see
+[step 8](#8-optional-email-and-s3)): each new account then gets a 6-digit code by email and can
+sign in only once it is entered. The code works for 10 minutes and 5 tries, and the sign-in page
+can send a new one. Nobody already in is asked for one: the admin, people who sign up from an
+invitation link and every account created before the setting count as verified. With
+`TERMS_URL` and `PRIVACY_URL`, the sign-up form says that creating an account accepts your terms
+of service and privacy policy, the sign-in page links them, and each new account records when.
+
 Then create your first project. Its page shows the widget snippet.
 
 Tattle is in English and French and follows your browser's language. Each person can pick
 another one under their name → **Language**.
+
+### The server admin page
+
+The account created with the setup code is the server's **administrator** (on a server that
+existed before this page, the oldest account is). It finds **Server admin** under its name, at
+`/admin`; nobody else sees the link, and the page and everything behind it answer "not found" or
+"forbidden" to anyone else. Being admin of the server is not the same as being owner or admin of a
+workspace.
+
+- **Accounts**: everyone who signed up, with their email (verified or not), when they joined, when
+  they were last seen and their workspaces. Search by name or email.
+  - **Ban** (with an optional reason, seen only by admins): they are signed out at once, cannot
+    sign in again, and the API tokens they created and the MCP apps they connected stop working.
+    Nothing is deleted; **Unban** undoes it.
+  - **Delete** (type the email to confirm): deletes the account, revokes the API tokens it
+    created, and deletes the workspaces where it is the only member, with every project, report
+    and screenshot (the dialog names them). It is refused while the account is the only owner of
+    a workspace other people use: delete that workspace first.
+- **Workspaces**: every workspace, with its owner and its numbers of members, projects, reports
+  and screenshots. Search by name or by a member's email. **Delete** (type the name to confirm)
+  deletes its projects with their screenshots, then the workspace; its members keep their
+  accounts.
+
+You can't ban or delete your own account, and the server always keeps at least one admin who
+can sign in. To make another account admin, set its role in the database:
+
+```sh
+docker compose exec postgres psql -U tattle tattle -c "update \"user\" set role = 'admin' where email = 'them@example.org'"
+```
 
 ## 7. Connect your apps and agents
 
@@ -377,6 +414,8 @@ After changing `.env`, apply it with `docker compose up -d`.
 | `APP_BIND` / `APP_PORT` | `127.0.0.1` / `3000` | Where Tattle listens on the machine. `APP_BIND=0.0.0.0` makes it reachable at `http://<server-ip>:3000` without a proxy. |
 | `SETUP_CODE` | derived | Your own code for creating the first account. |
 | `ALLOW_SIGNUP` | `false` | `true` lets anyone create an account. |
+| `EMAIL_VERIFICATION` | `false` | `true`: a new account confirms its email with a 6-digit code (10 minutes, 5 tries) before it can sign in. Needs SMTP: the server refuses to start without it. The admin, invited people and accounts created before count as verified. |
+| `TERMS_URL`, `PRIVACY_URL` | | Your terms of service and privacy policy (http or https). Linked on the sign-in page; the sign-up form says creating an account accepts them. |
 | `MIN_PASSWORD_LENGTH` | `8` | Shortest password accepted, 6 to 128. |
 | `PASSWORD_BREACH_CHECK` | `true` | Refuses passwords found in known data breaches. Only the first 5 characters of the password's hash leave the server. |
 | `INGEST_LIMIT_PER_IP` | `20` | Reports per IP per 10 minutes. |

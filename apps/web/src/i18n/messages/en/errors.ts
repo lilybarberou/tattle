@@ -124,4 +124,21 @@ export const errors = {
 		"This page cannot take more ideas right now. Please try again later.",
 	reporterLimitStorage:
 		"This app cannot receive more screenshots right now. Remove the screenshot and send your report again.",
+	// Server admin
+	accountBanned:
+		"This account is banned from this server. Contact its administrator if you think this is a mistake.",
+	tokenCreatorBanned:
+		"The account that created this API token is banned from this server",
+	onlyServerAdmins: "Only the server's administrators can do this",
+	accountNotFound: "Account not found",
+	workspaceNotFound: "Workspace not found",
+	cannotBanYourself: "You cannot ban your own account",
+	cannotDeleteYourself: "You cannot delete your own account here",
+	lastServerAdmin: "This is the server's last administrator",
+	confirmWorkspaceName: (p: { name: string }) =>
+		`Type the workspace's name, “${p.name}”, to confirm.`,
+	confirmAccountEmail: (p: { email: string }) =>
+		`Type the account's email, “${p.email}”, to confirm.`,
+	accountOwnsSharedWorkspaces: (p: { names: string }) =>
+		`This account is the only owner of workspaces other people use: ${p.names}. Delete those workspaces first, or have an owner added to them.`,
 };

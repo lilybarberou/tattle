@@ -18,6 +18,12 @@ export const auth = {
 			"You own as many workspaces as this server allows.",
 		MEMBER_LIMIT_REACHED:
 			"This workspace has as many members as this server allows, pending invitations included.",
+		BANNED_USER:
+			"This account is banned from this server. Contact its administrator if you think this is a mistake.",
+		EMAIL_NOT_VERIFIED: "Confirm your email first: enter the code we sent you.",
+		INVALID_OTP: "Wrong code. Check it and try again.",
+		OTP_EXPIRED: "This code has expired. Send a new one.",
+		TOO_MANY_ATTEMPTS: "Too many wrong tries for this code. Send a new one.",
 	},
 	tooManyAttempts: "Too many attempts. Try again in a few minutes.",
 	login: {
@@ -66,6 +72,30 @@ export const auth = {
 		},
 		invitationOnly:
 			"Accounts are created by invitation. Ask a member of your team.",
+		legal: {
+			acceptBefore: "By creating an account, you accept",
+			terms: "the Terms of service",
+			and: "and",
+			privacy: "the Privacy policy",
+			acceptAfter: ".",
+			footer: "Legal",
+			termsShort: "Terms of service",
+			privacyShort: "Privacy policy",
+		},
+	},
+	/** The step after sign-up when the server checks emails (EMAIL_VERIFICATION). */
+	verify: {
+		title: "Check your email",
+		intro: (p: { email: string; minutes: number }) =>
+			`Enter the 6-digit code we sent to ${p.email}. It works for ${p.minutes} minutes.`,
+		code: "Verification code",
+		submit: "Verify and sign in",
+		resend: "Send a new code",
+		resendIn: (seconds: number) => `New code in ${seconds} s`,
+		resent: "New code sent.",
+		notReceived:
+			"Nothing yet? Look in your spam folder. If this address already has an account, we emailed it to say so: sign in instead.",
+		useAnother: "Use another email",
 	},
 	forgot: {
 		checkInbox: "Check your inbox",

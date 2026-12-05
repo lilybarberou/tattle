@@ -29,7 +29,12 @@ import {
 	messages,
 	normalizeLocale,
 } from "#/i18n";
-import { auth } from "#/lib/auth";
+import { auth, SERVER_ADMIN_ROLE } from "#/lib/auth";
+import {
+	emailVerificationRequired,
+	VERIFICATION_CODE,
+} from "#/lib/email-verification";
+import { legalLinks } from "#/lib/legal";
 import { passwordPolicy } from "#/lib/password-policy";
 import {
 	acceptInvitation,
@@ -194,6 +199,8 @@ export const getSessionFn = createServerFn({ method: "GET" }).handler(
 						id: session.user.id,
 						name: session.user.name,
 						email: session.user.email,
+						// Shows the Admin link; /admin's server functions check again.
+						serverAdmin: session.user.role === SERVER_ADMIN_ROLE,
 					},
 				}
 			: null;
@@ -266,6 +273,11 @@ export const getSignupStateFn = createServerFn({ method: "GET" })
 			allowed: policy.allowed,
 			canResetPassword: mailEnabled(),
 			minPasswordLength: passwordPolicy().minLength,
+			// New accounts confirm their email with a code (EMAIL_VERIFICATION).
+			verifyEmail: emailVerificationRequired(),
+			resendCooldownSeconds: VERIFICATION_CODE.resendCooldownSeconds,
+			// TERMS_URL and PRIVACY_URL, linked from the page when set.
+			legal: legalLinks(),
 		};
 	});
 
