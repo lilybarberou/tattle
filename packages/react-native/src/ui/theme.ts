@@ -1,4 +1,5 @@
 import type { TextStyle } from "react-native";
+import { accentTextFor } from "../appearance";
 import type {
 	AnimationPreset,
 	ColorScheme,
@@ -124,30 +125,44 @@ export function resolveScheme(
 	scheme: ColorScheme | undefined,
 	theme: TattleTheme | undefined,
 	system: "light" | "dark" | null | undefined,
+	/** The project's setting (Settings → Widget), under the app's own. */
+	projectScheme?: ColorScheme,
 ): "light" | "dark" {
 	let wanted = scheme;
 	if (wanted !== "light" && wanted !== "dark" && wanted !== "system") {
 		const top = colors(theme);
 		const singleScheme =
 			!theme?.dark && SURFACE_KEYS.some((key) => top[key] !== undefined);
-		wanted = singleScheme ? "light" : "system";
+		wanted = singleScheme ? "light" : (projectScheme ?? "system");
 	}
 	if (wanted === "system") return system === "dark" ? "dark" : "light";
 	return wanted;
 }
 
+/**
+ * The theme for one scheme. `projectAccent`, from the project's settings,
+ * replaces the ink in both schemes when the app sets no accent (prop or
+ * theme), with white or ink text, whichever reads best on it.
+ */
 export function buildTheme(
 	input: TattleTheme | undefined,
 	scheme: "light" | "dark",
 	accentColor?: string,
+	projectAccent?: string,
 ): Theme {
 	const own = colors(input);
 	const ownDark = scheme === "dark" ? colors(input?.dark) : {};
 	const customAccent = !!(accentColor || own.accent || ownDark.accent);
+	const appSetsAccent = customAccent || !!colors(input?.dark).accent;
+	const project =
+		projectAccent && !appSetsAccent
+			? { accent: projectAccent, accentText: accentTextFor(projectAccent) }
+			: undefined;
 	const c: BaseColors & ThemeColors = {
 		...(scheme === "dark" ? dark : light),
 		// An accent the app chose keeps white text, at night too.
 		...(customAccent ? { accentText: CUSTOM_ACCENT_TEXT } : {}),
+		...project,
 		...(accentColor ? { accent: accentColor } : {}),
 		...own,
 		...ownDark,
@@ -180,7 +195,7 @@ export function buildTheme(
 		selectedIcon: c.selectedText ?? c.accent,
 		selectedBorder: c.selectedBorder ?? c.border,
 		accentEdge: c.accentEdge ?? null,
-		defaultAccent: !customAccent,
+		defaultAccent: !customAccent && !project,
 		title: {
 			...(titleFamily
 				? { fontFamily: titleFamily, fontWeight: "normal" }

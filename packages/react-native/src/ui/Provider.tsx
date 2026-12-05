@@ -7,6 +7,15 @@ import {
 	useState,
 } from "react";
 import { StyleSheet, useColorScheme, View } from "react-native";
+import {
+	appearanceUrl,
+	cacheAppearance,
+	codeAppearance,
+	fetchAppearance,
+	readCachedAppearance,
+	rememberedAppearance,
+	resolveAppearance,
+} from "../appearance";
 import { captureView, type ViewRef } from "../capture";
 import { applyCollection } from "../collection";
 import { detectLocale, resolveStrings } from "../i18n";
@@ -19,7 +28,12 @@ import {
 	reporterKey,
 } from "../reporter";
 import { state, subscribe } from "../state";
-import type { Locale, TattleOptions, TattleType } from "../types";
+import type {
+	Locale,
+	ProjectAppearance,
+	TattleOptions,
+	TattleType,
+} from "../types";
 import { Launcher } from "./Launcher";
 import { type Inbox, Panel } from "./Panel";
 import { buildTheme, resolveScheme } from "./theme";
@@ -27,6 +41,58 @@ import { buildTheme, resolveScheme } from "./theme";
 export type TattleProviderProps = TattleOptions & { children?: ReactNode };
 
 let warned = false;
+
+/** How long a first launch waits for the project's settings before showing the default button. */
+const APPEARANCE_WAIT_MS = 2500;
+
+/**
+ * The project's settings (Settings → Widget): the ones kept on the device
+ * first, then the server's, kept for the next launch. `ready` once known, or
+ * after a short wait: without an answer, the defaults.
+ */
+function useProjectAppearance(
+	configured: boolean,
+	apiUrl: string,
+	projectKey: string,
+) {
+	const [project, setProject] = useState<ProjectAppearance | null>(() =>
+		rememberedAppearance(projectKey),
+	);
+	const [ready, setReady] = useState(
+		() => rememberedAppearance(projectKey) !== null,
+	);
+	useEffect(() => {
+		if (!configured) return;
+		let live = true;
+		const controller =
+			typeof AbortController === "function" ? new AbortController() : null;
+		const timer = setTimeout(() => {
+			if (live) setReady(true);
+		}, APPEARANCE_WAIT_MS);
+		void readCachedAppearance(projectKey).then((cached) => {
+			if (!live || !cached) return;
+			setProject((current) => current ?? cached);
+			setReady(true);
+		});
+		fetchAppearance(apiUrl, projectKey, controller?.signal).then(
+			(appearance) => {
+				if (!live) return;
+				void cacheAppearance(projectKey, appearance);
+				setProject(appearance);
+				setReady(true);
+			},
+			() => {
+				if (live) setReady(true);
+			},
+		);
+		return () => {
+			live = false;
+			controller?.abort();
+			clearTimeout(timer);
+		};
+	}, [configured, apiUrl, projectKey]);
+	return { project, ready };
+}
 
 /** The reporter's reports, fetched on demand (no polling). */
 function useReports(
@@ -85,9 +151,12 @@ export function TattleProvider({
 	children,
 	projectKey,
 	apiUrl,
-	showButton = true,
-	buttonSide = "right",
-	buttonStyle = "label",
+	showButton,
+	buttonSide,
+	buttonStyle,
+	launcher,
+	position,
+	icon,
 	locale,
 	accentColor,
 	theme: themeInput,
@@ -100,7 +169,6 @@ export function TattleProvider({
 	beforeSend,
 }: TattleProviderProps) {
 	const systemScheme = useColorScheme();
-	const scheme = resolveScheme(colorScheme, themeInput, systemScheme);
 	const rootRef: ViewRef = useRef(null);
 	const [screenSize, setScreenSize] = useState({ width: 0, height: 0 });
 	const [open, setOpen] = useState(false);
@@ -112,15 +180,52 @@ export function TattleProvider({
 		() => resolveStrings(resolvedLocale, strings),
 		[resolvedLocale, strings],
 	);
-	const theme = useMemo(
-		() => buildTheme(themeInput, scheme, accentColor || undefined),
-		[themeInput, scheme, accentColor],
-	);
 	const configured =
 		typeof projectKey === "string" &&
 		projectKey !== "" &&
 		typeof apiUrl === "string" &&
 		/^https?:\/\//.test(apiUrl);
+	// The look: the props, then the project's settings, then the defaults.
+	const { project, ready } = useProjectAppearance(
+		configured,
+		apiUrl,
+		projectKey,
+	);
+	const code = codeAppearance({
+		showButton,
+		launcher,
+		buttonStyle,
+		position,
+		buttonSide,
+		icon,
+	});
+	const appearance = resolveAppearance(code, project, resolvedLocale);
+	const scheme = resolveScheme(
+		colorScheme,
+		themeInput,
+		systemScheme,
+		appearance.colorScheme,
+	);
+	const theme = useMemo(
+		() =>
+			buildTheme(
+				themeInput,
+				scheme,
+				accentColor || undefined,
+				appearance.accent,
+			),
+		[themeInput, scheme, accentColor, appearance.accent],
+	);
+	// The app's own words win, then the project's, then the default ones.
+	const wordsFromCode =
+		strings?.launcherText !== undefined || strings?.launcher !== undefined;
+	const launcherWords = wordsFromCode
+		? t.launcherText
+		: (appearance.text ?? t.launcherText);
+	const launcherName =
+		strings?.launcher !== undefined || !appearance.text
+			? t.launcher
+			: launcherWords;
 
 	if (!configured && !warned) {
 		warned = true;
@@ -145,7 +250,11 @@ export function TattleProvider({
 	// The SDK's own requests stay out of the network log.
 	useEffect(() => {
 		if (!configured) return;
-		const endpoints = [ingestUrl(apiUrl), myReportsUrl(apiUrl)];
+		const endpoints = [
+			ingestUrl(apiUrl),
+			myReportsUrl(apiUrl),
+			appearanceUrl(apiUrl, projectKey),
+		];
 		state.ignoredUrls.push(...endpoints);
 		return () => {
 			for (const endpoint of endpoints) {
@@ -153,7 +262,7 @@ export function TattleProvider({
 				if (index !== -1) state.ignoredUrls.splice(index, 1);
 			}
 		};
-	}, [configured, apiUrl]);
+	}, [configured, apiUrl, projectKey]);
 
 	const inbox = useReports(configured, projectKey, apiUrl);
 	const { refresh } = inbox;
@@ -227,20 +336,31 @@ export function TattleProvider({
 			>
 				{children}
 			</View>
-			{configured && showButton && !open && (
-				<Launcher
-					side={buttonSide}
-					text={buttonStyle === "round" ? null : t.launcherText}
-					label={
-						unread > 0
-							? `${t.launcher}, ${t.unreadReplies}: ${unread}`
-							: t.launcher
-					}
-					theme={theme}
-					unread={unread}
-					onPress={() => show(undefined)}
-				/>
-			)}
+			{configured &&
+				appearance.launcher !== "none" &&
+				!open &&
+				(ready || code.launcher !== undefined) && (
+					<Launcher
+						// A new shape starts from its own size.
+						key={appearance.launcher}
+						side={appearance.side}
+						shape={appearance.launcher}
+						icon={appearance.icon}
+						text={
+							appearance.launcher === "label" || appearance.launcher === "tab"
+								? launcherWords
+								: null
+						}
+						label={
+							unread > 0
+								? `${launcherName}, ${t.unreadReplies}: ${unread}`
+								: launcherName
+						}
+						theme={theme}
+						unread={unread}
+						onPress={() => show(undefined)}
+					/>
+				)}
 			{configured && (
 				<Panel
 					visible={open}

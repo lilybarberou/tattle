@@ -92,13 +92,17 @@ Tattle.addBreadcrumb({ message: "Applied coupon", category: "cart", data: { code
 <TattleProvider
   projectKey="pk_..."                  // required
   apiUrl="https://tattle.example.com"  // required: your Tattle server
-  showButton={true}                    // false: open the form yourself with Tattle.open()
+  // The look: each one left out follows the project's settings, else the default.
+  showButton={true}                    // false: open the form yourself with Tattle.open(); true: a button even if the project hides it
+  launcher="label"                     // "label" | "round" | "small" | "tab" | "none"; wins over buttonStyle
+  position="right"                     // edge the button starts on: "left" | "right" (same as buttonSide)
   buttonSide="right"                   // edge the button starts on: "left" | "right"
-  buttonStyle="label"                  // "label": icon and "Feedback?" (default); "round": the icon alone
+  buttonStyle="label"                  // "label": icon and "Feedback?"; "round": the icon alone
+  icon="bubble"                        // "bubble" | "bug"
   locale="fr"                          // "fr" | "en", default from the device language
-  accentColor="#e11d48"                // any React Native color, same as theme.accent; default ink
+  accentColor="#e11d48"                // any React Native color, same as theme.accent; default the project's, else ink
   theme={{ ... }}                      // colors, fonts, corner radius: see below
-  colorScheme="system"                 // "light" | "dark" | "system"
+  colorScheme="system"                 // "light" | "dark" | "system"; default the project's, else "system"
   strings={{ title: "Report a problem" }}  // replaces any text
   backgroundColor="#ffffff"            // behind transparent screens; default white, black in dark mode
   app={{ name: "Shop", version: "1.4.2", build: "87" }}
@@ -107,6 +111,18 @@ Tattle.addBreadcrumb({ message: "Applied coupon", category: "cart", data: { code
   beforeSend={(report) => report}      // change a report before it is sent, or return null to drop it
 >
 ```
+
+### The project's settings, and what your props set
+
+The dashboard sets the widget's look for each project: **Settings → Widget** (the button's shape, its side, its words in English and French, the color, the theme and the icon). The SDK reads them on start from `GET <apiUrl>/api/v1/widget/<projectKey>`, keeps them with `expo-secure-store` or AsyncStorage when the app has one (else for the session), and falls back to the last ones it knew, or to the defaults, when the server does not answer.
+
+Each setting is decided in this order, the first one that says something wins:
+
+1. **Your props**: `launcher`, `buttonStyle`, `showButton`, `position` / `buttonSide`, `icon`, `accentColor`, `theme.accent`, `colorScheme`, `strings.launcherText`…
+2. **The project's settings** in the dashboard.
+3. **The defaults**: "label" on the right, the speech bubble, ink, "system".
+
+`showButton={false}` never shows a button, and any accent your props set keeps the project's color out entirely; the project's color comes with white or ink text, whichever reads best on it. On a first launch the button waits for the project's settings (at most 2.5 s); with `showButton` or `launcher` set, it shows at once. The shapes are those of the web widget: "label", "round" (52 pt), "small" (44 pt), "tab" (a vertical tab against the edge, which people can drag up and down or to the other edge) and "none". The web widget's "fold while scrolling" setting does not apply in an app.
 
 Users can drag the button along the screen edges when it covers something. To use your own entry point instead, for example in a settings screen or on a shake gesture, set `showButton={false}` and call:
 

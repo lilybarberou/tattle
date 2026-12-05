@@ -88,32 +88,75 @@ export interface TattleTheme extends ThemeColors {
 	animation?: AnimationPreset | TattleAnimation;
 }
 export type Locale = "fr" | "en";
+/** The screen edge of the floating button. */
+export type Side = "left" | "right";
+/**
+ * The floating button's shape: "label" (an icon and words, "Feedback?"),
+ * "round" (the icon alone, 52 pt), "small" (a 44 pt circle), "tab" (a
+ * vertical tab against the screen's edge) or "none" (no button: the app calls
+ * `Tattle.open()`).
+ */
+export type LauncherShape = "label" | "round" | "small" | "tab" | "none";
+/** The icon on the button: a speech bubble or a bug. */
+export type LauncherIcon = "bubble" | "bug";
+
+/**
+ * The widget's look as set for the project in the dashboard (Settings →
+ * Widget). Anything the app's props set wins over it.
+ */
+export interface ProjectAppearance {
+	launcher?: LauncherShape;
+	side?: Side;
+	/** The words on the button, by language. */
+	text?: { en?: string; fr?: string };
+	/** #rrggbb. Absent: ink. */
+	accent?: string;
+	colorScheme?: ColorScheme;
+	icon?: LauncherIcon;
+	/** Web only: the "label" button folds while the page scrolls. */
+	foldOnScroll?: boolean;
+}
 
 export interface TattleOptions {
 	/** The project's public key, `pk_…`. */
 	projectKey: string;
 	/** Base URL of your Tattle server, e.g. "https://tattle.example.com". */
 	apiUrl: string;
-	/** Shows a floating button users can drag along the screen edge. Default true. */
+	/**
+	 * A floating button users can drag along the screen edge. false: none,
+	 * the app calls `Tattle.open()`; true: one even if the project's settings
+	 * hide it. Default: the project's setting, else a button.
+	 */
 	showButton?: boolean;
-	/** Screen edge the button starts on. Default "right". */
+	/** Screen edge the button starts on. Same as `position`. Default: the project's setting, else "right". */
 	buttonSide?: "left" | "right";
+	/** Screen edge the button starts on. Default: the project's setting, else "right". */
+	position?: Side;
 	/**
 	 * The floating button: "label", a pill with an icon and words
-	 * ("Feedback?"), or "round", the icon alone in a circle. Default "label".
+	 * ("Feedback?"), or "round", the icon alone in a circle. Kept for older
+	 * code: `launcher` says the same and more.
 	 */
 	buttonStyle?: "label" | "round";
+	/**
+	 * The button's shape: "label", "round", "small", "tab" or "none". Wins
+	 * over `buttonStyle`. Default: the project's setting, else "label".
+	 */
+	launcher?: LauncherShape;
+	/** The icon on the button. Default: the project's setting, else "bubble". */
+	icon?: LauncherIcon;
 	/** Default from the device language ("fr" if it starts with "fr", else "en"). */
 	locale?: Locale;
 	/**
-	 * Any React Native color. Default ink: "#18181b", and "#f4f4f5" in dark
-	 * mode. Same as `theme.accent`.
+	 * Any React Native color. Default: the project's accent, else ink:
+	 * "#18181b", and "#f4f4f5" in dark mode. Same as `theme.accent`.
 	 */
 	accentColor?: string;
 	/** Colors, fonts and corner radius, to match your app's design. */
 	theme?: TattleTheme;
 	/**
-	 * Default "system". Pass your app's own scheme when it has a theme switch.
+	 * Default "system", or the project's setting. Pass your app's own scheme
+	 * when it has a theme switch.
 	 * When `theme` sets surface colors (background, text…) without
 	 * `theme.dark`, it defaults to "light" instead.
 	 */
