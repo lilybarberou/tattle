@@ -35,11 +35,11 @@ import {
  * From the report to the fix, as one issue moves through the dashboard.
  * Four named steps drive the clause on the left and the issue on the
  * right. Once on screen, they advance on their own (5 s at least, longer
- * when the words need it) and start again after the last; the mouse or the
- * keyboard focus inside holds them, a step chosen by hand stops them, the
- * play button starts them again. Done plays its big moment each time the
- * visitor reaches it by hand, and only once a visit when the steps advance
- * on their own.
+ * when the words need it) and start again after the last; a mouse moving
+ * over them or the keyboard focus inside holds them, a step chosen by hand
+ * stops them, the play button starts them again. Done plays its big
+ * moment each time the visitor reaches it by hand, and only once a visit
+ * when the steps advance on their own.
  *
  * It is one issue that changes, so the change shows as a sequel, in under
  * 600 ms: the state changes in place, the fields that change light up, the

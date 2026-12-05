@@ -7,8 +7,8 @@ import { prefersReducedMotion } from "./motion";
 /**
  * Steps that advance on their own (lib/auto-advance.ts), plugged into the
  * page: the element behind `ref` must be at least half on screen, the tab
- * shown, the mouse elsewhere and the keyboard focus outside. Under reduced
- * motion nothing starts on its own; the play button still does.
+ * shown, the mouse still or elsewhere and the keyboard focus outside. Under
+ * reduced motion nothing starts on its own; the play button still does.
  *
  * Rendered on the server with `auto` off, so a page without script shows
  * the first step and no timer.
@@ -48,14 +48,17 @@ export function useAutoAdvance<T extends HTMLElement>({
 		onVisibility();
 		document.addEventListener("visibilitychange", onVisibility);
 
-		// The mouse only: a finger lifting off a touch screen is not a hover.
-		const onEnter = (e: PointerEvent) => {
-			if (e.pointerType === "mouse") ctrl.block("hover", true);
+		// A mouse that really moves, not a cursor the page scrolled under (the
+		// browser sends pointerenter, and sometimes a still pointermove, then),
+		// nor a finger on a touch screen.
+		const onMove = (e: PointerEvent) => {
+			if (e.pointerType === "mouse" && (e.movementX || e.movementY))
+				ctrl.pointerMoved();
 		};
 		const onLeave = (e: PointerEvent) => {
-			if (e.pointerType === "mouse") ctrl.block("hover", false);
+			if (e.pointerType === "mouse") ctrl.pointerLeft();
 		};
-		el.addEventListener("pointerenter", onEnter);
+		el.addEventListener("pointermove", onMove);
 		el.addEventListener("pointerleave", onLeave);
 
 		// The keyboard only: a click also focuses a button, and a click on a
@@ -76,7 +79,7 @@ export function useAutoAdvance<T extends HTMLElement>({
 		return () => {
 			io.disconnect();
 			document.removeEventListener("visibilitychange", onVisibility);
-			el.removeEventListener("pointerenter", onEnter);
+			el.removeEventListener("pointermove", onMove);
 			el.removeEventListener("pointerleave", onLeave);
 			el.removeEventListener("focusin", onFocusIn);
 			el.removeEventListener("focusout", onFocusOut);

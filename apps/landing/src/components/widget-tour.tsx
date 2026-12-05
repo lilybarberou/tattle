@@ -12,9 +12,10 @@ import { type MineItem, WIcon, WMine, WPanel, widgetWords } from "./widget-ui";
  * The widget, as the people who report see it: six steps in a list, the
  * panel of the current one beside it, true size. Once on screen, the steps
  * advance on their own, each long enough to read it (6 s at least), and
- * start again after the last; the mouse or the keyboard focus inside holds
- * them. A step or an arrow chosen by hand stops them; the play button
- * starts them again. Under reduced motion they wait for that button.
+ * start again after the last; a mouse moving over them or the keyboard
+ * focus inside holds them. A step or an arrow chosen by hand stops them; the
+ * play button starts them again. Under reduced motion they wait for that
+ * button.
  */
 const T = {
 	en: {

@@ -4,8 +4,8 @@
  * plugs it into the page).
  *
  * The steps move only while everything allows it: the visitor has not taken
- * over (`auto`), the component is on screen, the tab is shown, and neither
- * the pointer nor the keyboard focus is inside it. A pause keeps the time
+ * over (`auto`), the component is on screen, the tab is shown, the mouse is
+ * not moving over it, and the keyboard focus is not inside it. A pause keeps the time
  * already spent on the step; going to a step by hand stops the automatic
  * advance for good, until `play()`.
  */
@@ -43,6 +43,13 @@ export type AutoAdvanceOptions = {
 	clock?: Clock;
 };
 
+/**
+ * A mouse that stops moving over the component no longer holds the steps
+ * after this long: a cursor left there while the page scrolls is not
+ * someone looking.
+ */
+export const HOVER_IDLE = 2500;
+
 const systemClock: Clock = {
 	now: () => performance.now(),
 	setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms),
@@ -73,6 +80,13 @@ export function createAutoAdvance({
 	let spent = 0;
 	let startedAt = 0;
 	let timer: unknown = null;
+	/** Lifts the hover pause once the mouse has been still long enough. */
+	let idle: unknown = null;
+
+	const stopIdle = () => {
+		if (idle !== null) clock.clearTimeout(idle);
+		idle = null;
+	};
 
 	const emit = (next: Partial<AutoAdvanceState>) => {
 		state = { ...state, ...next };
@@ -122,6 +136,29 @@ export function createAutoAdvance({
 			else blockers.delete(blocker);
 			sync();
 		},
+		/**
+		 * The mouse really moved over the component: the steps hold, until it
+		 * leaves or stays still for `HOVER_IDLE`. A cursor that only finds
+		 * itself over the component (the page scrolled under it) never calls
+		 * this.
+		 */
+		pointerMoved() {
+			stopIdle();
+			idle = clock.setTimeout(() => {
+				idle = null;
+				blockers.delete("hover");
+				sync();
+			}, HOVER_IDLE);
+			if (blockers.has("hover")) return;
+			blockers.add("hover");
+			sync();
+		},
+		/** The mouse left the component. */
+		pointerLeft() {
+			stopIdle();
+			blockers.delete("hover");
+			sync();
+		},
 		/** The visitor chose a step: it shows, and nothing moves on its own. */
 		go(index: number) {
 			const target = ((index % count) + count) % count;
@@ -144,6 +181,7 @@ export function createAutoAdvance({
 		play() {
 			stopTimer();
 			spent = 0;
+			stopIdle();
 			blockers.delete("hover");
 			blockers.delete("focus");
 			emit({ auto: true, running: false, epoch: state.epoch + 1 });

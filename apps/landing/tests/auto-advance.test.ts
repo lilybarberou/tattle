@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	type Clock,
 	createAutoAdvance,
+	HOVER_IDLE,
 	readingTime,
 } from "../src/lib/auto-advance";
 
@@ -91,19 +92,61 @@ describe("createAutoAdvance", () => {
 		expect(ctrl.get().index).toBe(2);
 	});
 
-	it("pauses under the mouse and with the keyboard focus inside", () => {
+	it("pauses with the keyboard focus inside", () => {
 		const { ctrl, tick, show } = setup();
 		show();
-		ctrl.block("hover", true);
-		tick(5000);
-		expect(ctrl.get().index).toBe(0);
 		ctrl.block("focus", true);
-		ctrl.block("hover", false);
 		tick(5000);
 		expect(ctrl.get().index).toBe(0);
 		ctrl.block("focus", false);
 		tick(1000);
 		expect(ctrl.get().index).toBe(1);
+	});
+
+	it("is not held by a still cursor the page scrolled under", () => {
+		// The hook calls pointerMoved() only for a real movement: a still
+		// cursor calls nothing, so the steps go on.
+		const { ctrl, tick, show } = setup();
+		show();
+		tick(1000);
+		expect(ctrl.get()).toMatchObject({ index: 1, running: true });
+	});
+
+	it("holds while the mouse moves, and goes on once it is still", () => {
+		const { ctrl, tick, show } = setup({ duration: 5000 });
+		show();
+		tick(1000);
+		ctrl.pointerMoved();
+		expect(ctrl.get().running).toBe(false);
+		// Moving again and again keeps it held.
+		for (let n = 0; n < 5; n++) {
+			tick(2000);
+			ctrl.pointerMoved();
+		}
+		expect(ctrl.get()).toMatchObject({ index: 0, running: false });
+		tick(HOVER_IDLE - 1);
+		expect(ctrl.get().running).toBe(false);
+		tick(1);
+		expect(ctrl.get().running).toBe(true);
+		// The 1 s spent before the mouse moved is kept.
+		tick(3999);
+		expect(ctrl.get().index).toBe(0);
+		tick(1);
+		expect(ctrl.get().index).toBe(1);
+	});
+
+	it("goes on at once when the mouse leaves", () => {
+		const { ctrl, tick, show } = setup();
+		show();
+		ctrl.pointerMoved();
+		tick(500);
+		ctrl.pointerLeft();
+		expect(ctrl.get().running).toBe(true);
+		tick(1000);
+		expect(ctrl.get().index).toBe(1);
+		// The idle timer of the movement does nothing more.
+		tick(HOVER_IDLE);
+		expect(ctrl.get().running).toBe(true);
 	});
 
 	it("stops for good when the visitor picks a step", () => {
@@ -130,7 +173,7 @@ describe("createAutoAdvance", () => {
 		tick(700);
 		ctrl.go(1);
 		const epoch = ctrl.get().epoch;
-		ctrl.block("hover", true);
+		ctrl.pointerMoved();
 		ctrl.play();
 		expect(ctrl.get()).toMatchObject({ auto: true, running: true });
 		expect(ctrl.get().epoch).toBeGreaterThan(epoch);
