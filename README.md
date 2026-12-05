@@ -28,6 +28,8 @@ On a hosting panel (EasyPanel, Coolify, Dokploy…), run the image `ghcr.io/lily
 
 The first account is the admin: creating it takes the **setup code** printed in the logs (`docker compose logs app | grep setup`), so nobody else can claim a fresh server. Sign-up then closes; invite the rest of your team from **Members** (they open the invitation link, sign up with the invited email and join right away; the link is the proof, so share it only with them). Set `ALLOW_SIGNUP=true` to let anyone create an account.
 
+**A public server**: with open sign-up, set `EMAIL_VERIFICATION=true` (it needs SMTP) so each new account confirms its email with a 6-digit code before it can sign in; the code works for 10 minutes and a few tries. The admin, invited people (the link proves the email) and accounts created before the setting count as verified already. Set `TERMS_URL` and `PRIVACY_URL` to your terms of service and privacy policy: the sign-up form then says creating an account accepts them, the sign-in page links them, and each new account records when it accepted.
+
 **Roles**: owners and admins manage the workspace: members and invitations, project settings (name, allowed sites, public page), verified identity, webhooks, the GitHub sync and duplicate suggestions, deleting issues, reports and projects, and exporting or erasing a person's data. Members triage, comment, reply to reporters, merge duplicates, and create API tokens of their own, which they can revoke; owners and admins can revoke anyone's.
 
 What runs:
