@@ -128,6 +128,13 @@ test("a read-only token reads but every write is refused; a write token acts und
 			.filter({ hasText: "Reporting script" })
 			.getByRole("button", { name: "Revoke" })
 			.click();
+		const dialog = dashboard.getByRole("dialog", {
+			name: "Revoke Reporting script's token?",
+		});
+		await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+		// Still alive until the red button is pressed.
+		expect((await callTool(request, reader, "list_projects")).status).toBe(200);
+		await dialog.getByRole("button", { name: "Revoke the token" }).click();
 		await expect(
 			dashboard.getByText("Reporting script can no longer connect"),
 		).toBeVisible();
