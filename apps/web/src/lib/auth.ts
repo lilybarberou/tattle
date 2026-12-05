@@ -8,8 +8,18 @@ import { haveIBeenPwned, jwt, organization } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { db } from "#/db";
 import * as schema from "#/db/schema";
-import { messages, preferredLocale, resolveVisitorLocale } from "#/i18n";
+import {
+	DEFAULT_LOCALE,
+	messages,
+	preferredLocale,
+	resolveVisitorLocale,
+} from "#/i18n";
 import { errorText } from "#/server/errors";
+import {
+	checkMemberLimit,
+	checkOrganizationLimit,
+	memberCount,
+} from "#/server/Limits";
 import { sendMail } from "#/server/mailer";
 import { CLIENT_IP_HEADER } from "#/server/rate-limit";
 import { passwordPolicy } from "./password-policy";
@@ -30,6 +40,19 @@ const baseUrl = (
 
 /** The MCP endpoint, as the audience of OAuth access tokens. */
 export const MCP_RESOURCE = `${baseUrl}/api/mcp`;
+
+/** Refuses one more member past LIMIT_MEMBERS_PER_ORGANIZATION. */
+const refuseMember = async (
+	organizationId: string,
+	step: "invite" | "join",
+) => {
+	const refusal = await checkMemberLimit(db, organizationId, step);
+	if (refusal)
+		throw new APIError("FORBIDDEN", {
+			code: "MEMBER_LIMIT_REACHED",
+			message: errorText(DEFAULT_LOCALE, "limitMembers", { max: refusal.max }),
+		});
+};
 
 export const auth = betterAuth({
 	database: drizzleAdapter(db, { provider: "pg", schema }),
@@ -115,7 +138,31 @@ export const auth = betterAuth({
 		},
 	},
 	plugins: [
-		organization(),
+		organization({
+			// The server's limits (LIMIT_*), on the plugin's own endpoints too:
+			// they can be called directly, not only from the dashboard. The
+			// dashboard reads the code and says it in the person's language.
+			organizationHooks: {
+				beforeCreateOrganization: async ({ user }) => {
+					const refusal = await checkOrganizationLimit(user.id);
+					if (refusal)
+						throw new APIError("FORBIDDEN", {
+							code: "ORGANIZATION_LIMIT_REACHED",
+							message: errorText(DEFAULT_LOCALE, "limitOrganizations", {
+								max: refusal.max,
+							}),
+						});
+				},
+				beforeCreateInvitation: async ({ invitation }) => {
+					await refuseMember(invitation.organizationId, "invite");
+				},
+				beforeAddMember: async ({ member }) => {
+					// The creator of a new organization always joins it.
+					if ((await memberCount(db, member.organizationId)) === 0) return;
+					await refuseMember(member.organizationId, "join");
+				},
+			},
+		}),
 		haveIBeenPwned({
 			enabled: passwords.breachCheck,
 			customPasswordCompromisedMessage:

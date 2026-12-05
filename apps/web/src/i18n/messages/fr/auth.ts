@@ -14,6 +14,10 @@ export const auth: typeof en = {
 		ORGANIZATION_ALREADY_EXISTS: "Cette organisation existe déjà",
 		PASSWORD_COMPROMISED:
 			"Ce mot de passe figure dans une fuite de données connue. Choisissez-en un autre.",
+		ORGANIZATION_LIMIT_REACHED:
+			"Vous possédez déjà autant d'espaces de travail que ce serveur l'autorise.",
+		MEMBER_LIMIT_REACHED:
+			"Cet espace de travail compte déjà autant de membres que ce serveur l'autorise, invitations en attente comprises.",
 	},
 	tooManyAttempts: "Trop de tentatives. Réessayez dans quelques minutes.",
 	login: {

@@ -14,6 +14,10 @@ export const auth = {
 		ORGANIZATION_ALREADY_EXISTS: "This organization already exists",
 		PASSWORD_COMPROMISED:
 			"This password appears in a known data breach. Choose another one.",
+		ORGANIZATION_LIMIT_REACHED:
+			"You own as many workspaces as this server allows.",
+		MEMBER_LIMIT_REACHED:
+			"This workspace has as many members as this server allows, pending invitations included.",
 	},
 	tooManyAttempts: "Too many attempts. Try again in a few minutes.",
 	login: {
