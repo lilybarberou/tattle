@@ -30,6 +30,8 @@ export {
 	ArrowsOutSimpleIcon as MaximizeIcon,
 	BellIcon,
 	BugIcon,
+	/** Capture the screen (the widget's preview). */
+	CameraIcon,
 	CaretDownIcon as ChevronDownIcon,
 	CaretRightIcon as ChevronRightIcon,
 	CaretUpDownIcon as ChevronsUpDownIcon,
@@ -37,6 +39,8 @@ export {
 	/** Overview. */
 	ChartBarIcon as ChartColumnIcon,
 	/** A conversation with the person who reported. */
+	/** The widget's button: a speech bubble (its preview). */
+	ChatCircleDotsIcon as BubbleIcon,
 	ChatCircleIcon as MessageCircleIcon,
 	CheckCircleIcon as CircleCheckIcon,
 	CheckIcon,

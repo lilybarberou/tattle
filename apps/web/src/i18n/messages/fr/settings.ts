@@ -10,6 +10,7 @@ export const settings: typeof en = {
 	nav: {
 		general: "Général",
 		install: "Installer le widget",
+		widget: "Widget",
 		keys: "Clés et identité",
 		origins: "Sites autorisés",
 		chat: "Discord et Slack",
@@ -257,6 +258,83 @@ export const settings: typeof en = {
 			"Sous « Let me select individual events », puis Add webhook. GitHub envoie aussitôt un essai.",
 		stepPingWait: "En attente de l'essai de GitHub…",
 		stepPingTitle: "Essai reçu",
+	},
+	widget: {
+		title: "Widget",
+		description:
+			"L’apparence du widget sur vos sites et dans vos apps. Ce que votre code fixe (attributs data-*, options d’init, props) l’emporte toujours sur ces réglages.",
+		preview: "Aperçu",
+		previewClosed: "Sur une page",
+		previewOpen: "Ouvert",
+		previewLabel: "Aperçu du widget",
+		button: "Bouton",
+		shapes: {
+			label: {
+				name: "Rond et mots",
+				description: "La bulle et les mots. On comprend à quoi il sert.",
+			},
+			round: {
+				name: "Rond",
+				description: "L’icône seule, 52 px. Discret et connu.",
+			},
+			small: {
+				name: "Petit rond",
+				description: "44 px, la taille tactile minimale. Presque invisible.",
+			},
+			tab: {
+				name: "Onglet sur le bord",
+				description:
+					"Un onglet vertical collé au bord. Ne cache jamais un bouton du site.",
+			},
+			none: {
+				name: "Aucun bouton",
+				description: "Votre app ouvre le widget elle-même, avec Tattle.open().",
+			},
+		},
+		position: "Position",
+		sides: { right: "En bas à droite", left: "En bas à gauche" },
+		edges: { right: "Bord droit", left: "Bord gauche" },
+		words: "Texte du bouton",
+		wordsHint:
+			"Affiché par « Rond et mots » et l’onglet. Vide : le texte par défaut.",
+		wordsEnglish: "Anglais",
+		wordsFrench: "Français",
+		icon: "Icône",
+		icons: { bubble: "Bulle", bug: "Insecte" },
+		accent: "Couleur",
+		accentInk: "Encre (par défaut)",
+		accentInkHint:
+			"Presque noir le jour, presque blanc la nuit. Va avec tous les sites.",
+		accentCustom: "Votre couleur",
+		accentValue: "Couleur hexadécimale",
+		accentPick: "Choisir une couleur",
+		accentInvalid: "Indiquez une couleur hexadécimale, comme #1f7a4d.",
+		contrastGood: (text, ratio) =>
+			`Texte en ${text} dessus : ${ratio}:1, facile à lire.`,
+		contrastLow: (text, ratio) =>
+			`Texte en ${text} dessus : ${ratio}:1, difficile à lire. Choisissez une couleur plus foncée ou plus claire (4,5:1 ou plus).`,
+		textWhite: "blanc",
+		textInk: "encre",
+		scheme: "Thème",
+		schemes: {
+			system: "Auto (suit l’appareil)",
+			light: "Clair",
+			dark: "Sombre",
+		},
+		fold: "Se replier en rond au défilement sur téléphone",
+		foldHint: "Seulement pour « Rond et mots ».",
+		reset: "Revenir aux réglages par défaut",
+		saved: "Réglages du widget enregistrés",
+		codeWins:
+			"Chaque réglage a son option dans le code : data-launcher, data-position, data-icon, data-accent-color, data-color-scheme, data-fold-on-scroll et data-show-button sur la balise script, les mêmes noms dans Tattle.init() et sur TattleProvider.",
+		sample: {
+			title: "Envoyer un retour",
+			bug: "Signaler un bug",
+			feature: "Suggérer une idée",
+			message: "Que s’est-il passé ?",
+			capture: "Capturer l’écran",
+			send: "Envoyer",
+		},
 	},
 	portal: {
 		title: "Demandes publiques",
