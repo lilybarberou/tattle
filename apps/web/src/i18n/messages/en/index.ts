@@ -1,3 +1,4 @@
+import { admin } from "./admin";
 import { app } from "./app";
 import { auth } from "./auth";
 import { chat } from "./chat";
@@ -27,6 +28,7 @@ export const en = {
 	emails,
 	chat,
 	errors,
+	admin,
 };
 
 export type Messages = typeof en;

@@ -18,6 +18,7 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as DotwellKnownSplatRouteImport } from './routes/[.]well-known/$'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAgentsRouteImport } from './routes/_app/agents'
 import { Route as AppMembersRouteImport } from './routes/_app/members'
 import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
@@ -98,6 +99,11 @@ const DotwellKnownSplatRoute = DotwellKnownSplatRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminRoute = AppAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAgentsRoute = AppAgentsRouteImport.update({
@@ -309,6 +315,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/$': typeof DotwellKnownSplatRoute
+  '/admin': typeof AppAdminRoute
   '/agents': typeof AppAgentsRoute
   '/members': typeof AppMembersRoute
   '/notifications': typeof AppNotificationsRoute
@@ -355,6 +362,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/$': typeof DotwellKnownSplatRoute
+  '/admin': typeof AppAdminRoute
   '/agents': typeof AppAgentsRoute
   '/members': typeof AppMembersRoute
   '/notifications': typeof AppNotificationsRoute
@@ -402,6 +410,7 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/$': typeof DotwellKnownSplatRoute
+  '/_app/admin': typeof AppAdminRoute
   '/_app/agents': typeof AppAgentsRoute
   '/_app/members': typeof AppMembersRoute
   '/_app/notifications': typeof AppNotificationsRoute
@@ -452,6 +461,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/reset-password'
     | '/.well-known/$'
+    | '/admin'
     | '/agents'
     | '/members'
     | '/notifications'
@@ -498,6 +508,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/reset-password'
     | '/.well-known/$'
+    | '/admin'
     | '/agents'
     | '/members'
     | '/notifications'
@@ -544,6 +555,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/reset-password'
     | '/.well-known/$'
+    | '/_app/admin'
     | '/_app/agents'
     | '/_app/members'
     | '/_app/notifications'
@@ -670,6 +682,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin': {
+      id: '/_app/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AppAdminRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/agents': {
@@ -996,6 +1015,7 @@ const AppPProjectIdRouteWithChildren = AppPProjectIdRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppAdminRoute: typeof AppAdminRoute
   AppAgentsRoute: typeof AppAgentsRoute
   AppMembersRoute: typeof AppMembersRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
@@ -1005,6 +1025,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAdminRoute: AppAdminRoute,
   AppAgentsRoute: AppAgentsRoute,
   AppMembersRoute: AppMembersRoute,
   AppNotificationsRoute: AppNotificationsRoute,
