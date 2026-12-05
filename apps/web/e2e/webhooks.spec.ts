@@ -121,9 +121,7 @@ test("webhooks receive signed events for the triage of a report, filtered by eve
 		await conversation
 			.getByRole("textbox", { name: "Reply to Nina" })
 			.fill("Thanks Nina, fixed in the next release.");
-		await conversation
-			.getByRole("button", { name: "Reply to reporter" })
-			.click();
+		await conversation.getByRole("button", { name: /^Send/ }).click();
 		await expect(conversation).toContainText("fixed in the next release");
 
 		await expect

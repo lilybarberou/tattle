@@ -30,7 +30,7 @@ test("the reporter answers from the emailed link, and can stop the emails", asyn
 	await conversation
 		.getByRole("textbox", { name: "Reply to Sam" })
 		.fill("Which version of the app do you use?");
-	await conversation.getByRole("button", { name: "Reply to reporter" }).click();
+	await conversation.getByRole("button", { name: /^Send/ }).click();
 	await expect(conversation).toContainText("Which version of the app");
 
 	const email = await waitForEmail(sam.email, /./);
@@ -85,9 +85,7 @@ test("the reporter answers from the emailed link, and can stop the emails", asyn
 		await conversation
 			.getByRole("textbox", { name: "Reply to Sam" })
 			.fill("Thanks, we found the cause.");
-		await conversation
-			.getByRole("button", { name: "Reply to reporter" })
-			.click();
+		await conversation.getByRole("button", { name: /^Send/ }).click();
 		await expect(conversation).toContainText("Thanks, we found the cause.");
 		// The reply is kept for the widget, but no email goes out. Wait for a
 		// message that is sent after it (an invitation) before checking.

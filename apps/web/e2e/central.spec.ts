@@ -155,9 +155,7 @@ test("a bug reported from the widget is triaged, discussed and answered back to 
 		await conversation
 			.getByRole("textbox", { name: "Reply to Rita" })
 			.fill("Thanks Rita, we found it. A fix ships tomorrow.");
-		await conversation
-			.getByRole("button", { name: "Reply to reporter" })
-			.click();
+		await conversation.getByRole("button", { name: /^Send/ }).click();
 		await expect(conversation).toContainText(
 			"Thanks Rita, we found it. A fix ships tomorrow.",
 		);

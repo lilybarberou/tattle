@@ -75,9 +75,7 @@ test("an access then an erasure request for one person", async ({
 		await conversation
 			.getByRole("textbox", { name: "Reply to Léa" })
 			.fill("Thanks Léa, we are on it.");
-		await conversation
-			.getByRole("button", { name: "Reply to reporter" })
-			.click();
+		await conversation.getByRole("button", { name: /^Send/ }).click();
 		await expect(conversation).toContainText("Thanks Léa, we are on it.");
 	});
 
