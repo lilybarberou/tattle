@@ -7,6 +7,7 @@ import {
 	jsonb,
 	pgEnum,
 	pgTable,
+	primaryKey,
 	real,
 	text,
 	timestamp,
@@ -208,6 +209,9 @@ export const report = pgTable(
 		type: issueType("type").notNull(),
 		message: text("message").notNull(),
 		screenshotKey: text("screenshot_key"),
+		// The screenshot's size, for the workspace's storage limit. Reports
+		// saved before it was recorded count 0.
+		screenshotBytes: integer("screenshot_bytes").notNull().default(0),
 		pageUrl: text("page_url").notNull(),
 		pageTitle: text("page_title"),
 		reporter: jsonb("reporter").$type<Reporter>(),
@@ -452,6 +456,25 @@ export const notificationSetting = pgTable("notification_setting", {
 		.notNull()
 		.$onUpdate(() => new Date()),
 });
+
+// What a workspace received in one calendar month (UTC), for its monthly
+// limit: reports and issues created, counted when they arrive. Deleting them
+// later does not give the month back.
+export const organizationUsage = pgTable(
+	"organization_usage",
+	{
+		organizationId: text("organization_id")
+			.notNull()
+			.references(() => organization.id, { onDelete: "cascade" }),
+		// "2026-12": the UTC month.
+		month: text("month").notNull(),
+		reports: integer("reports").notNull().default(0),
+		// The highest share of the monthly limit the owners were told about
+		// by email this month: 0, 80 or 100.
+		notifiedPercent: integer("notified_percent").notNull().default(0),
+	},
+	(t) => [primaryKey({ columns: [t.organizationId, t.month] })],
+);
 
 export const projectRelations = relations(project, ({ one, many }) => ({
 	organization: one(organization, {
