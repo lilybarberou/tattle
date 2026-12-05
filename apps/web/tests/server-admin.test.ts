@@ -97,6 +97,12 @@ describe("who is a server admin", () => {
 		const { owner, person } = await adminAndPerson();
 		expect(await roleOf(owner.userId)).toBe("admin");
 		expect(await roleOf(person.userId)).not.toBe("admin");
+		// The setup code also proves the admin's email: no code to type.
+		const [ownerRow] = await db
+			.select({ verified: user.emailVerified })
+			.from(user)
+			.where(eq(user.id, owner.userId));
+		expect(ownerRow?.verified).toBe(true);
 
 		as(owner);
 		expect((await fns.getSessionFn())?.user.serverAdmin).toBe(true);
@@ -112,7 +118,7 @@ describe("who is a server admin", () => {
 			.set({ createdAt: new Date("2024-01-01") })
 			.where(eq(user.id, earliest.id));
 		const migration = readFileSync(
-			new URL("../drizzle/0012_server_admin.sql", import.meta.url),
+			new URL("../drizzle/0013_server_admin.sql", import.meta.url),
 			"utf8",
 		);
 		const update = migration

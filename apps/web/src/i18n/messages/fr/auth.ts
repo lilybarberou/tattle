@@ -16,6 +16,12 @@ export const auth: typeof en = {
 			"Ce mot de passe figure dans une fuite de données connue. Choisissez-en un autre.",
 		BANNED_USER:
 			"Ce compte est banni de ce serveur. Contactez son administrateur si vous pensez qu'il s'agit d'une erreur.",
+		EMAIL_NOT_VERIFIED:
+			"Confirmez d'abord votre adresse e-mail : saisissez le code que nous vous avons envoyé.",
+		INVALID_OTP: "Code incorrect. Vérifiez-le et réessayez.",
+		OTP_EXPIRED: "Ce code a expiré. Demandez-en un nouveau.",
+		TOO_MANY_ATTEMPTS:
+			"Trop d'essais incorrects pour ce code. Demandez-en un nouveau.",
 	},
 	tooManyAttempts: "Trop de tentatives. Réessayez dans quelques minutes.",
 	login: {
@@ -62,6 +68,29 @@ export const auth: typeof en = {
 		},
 		invitationOnly:
 			"Les comptes se créent sur invitation. Demandez à un membre de votre équipe.",
+		legal: {
+			acceptBefore: "En créant un compte, vous acceptez",
+			terms: "les conditions d'utilisation",
+			and: "et",
+			privacy: "la politique de confidentialité",
+			acceptAfter: ".",
+			footer: "Mentions légales",
+			termsShort: "Conditions d'utilisation",
+			privacyShort: "Politique de confidentialité",
+		},
+	},
+	verify: {
+		title: "Consultez vos e-mails",
+		intro: (p) =>
+			`Saisissez le code à 6 chiffres envoyé à ${p.email}. Il est valable ${p.minutes} minutes.`,
+		code: "Code de vérification",
+		submit: "Vérifier et se connecter",
+		resend: "Envoyer un nouveau code",
+		resendIn: (seconds) => `Nouveau code dans ${seconds} s`,
+		resent: "Nouveau code envoyé.",
+		notReceived:
+			"Toujours rien ? Regardez dans vos courriers indésirables. Si cette adresse a déjà un compte, nous lui avons écrit pour le signaler : connectez-vous plutôt.",
+		useAnother: "Utiliser une autre adresse",
 	},
 	forgot: {
 		checkInbox: "Consultez votre boîte de réception",

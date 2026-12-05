@@ -28,6 +28,9 @@ export const user = pgTable("user", {
 	banned: boolean("banned").default(false),
 	banReason: text("ban_reason"),
 	banExpires: timestamp("ban_expires"),
+	// When they created their account under the server's terms and privacy
+	// policy (TERMS_URL, PRIVACY_URL); null when none was set.
+	termsAcceptedAt: timestamp("terms_accepted_at"),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 	updatedAt: timestamp("updated_at")
 		.defaultNow()

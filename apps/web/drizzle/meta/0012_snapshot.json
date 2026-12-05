@@ -1,5 +1,5 @@
 {
-  "id": "d2285ca8-5137-4e67-8bfd-1ea2e0266d2a",
+  "id": "382380b7-6c13-4501-a58c-4a6820fb8a61",
   "prevId": "8baef7c0-e443-4d15-8252-ca4e834d9a22",
   "version": "7",
   "dialect": "postgresql",
@@ -3372,12 +3372,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "impersonated_by": {
-          "name": "impersonated_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -3473,27 +3467,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "role": {
-          "name": "role",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "banned": {
-          "name": "banned",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "ban_reason": {
-          "name": "ban_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ban_expires": {
-          "name": "ban_expires",
+        "terms_accepted_at": {
+          "name": "terms_accepted_at",
           "type": "timestamp",
           "primaryKey": false,
           "notNull": false

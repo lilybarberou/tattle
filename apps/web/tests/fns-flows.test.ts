@@ -279,6 +279,22 @@ describe("inviting people", () => {
 			}),
 		).toMatchObject({ allowed: true, canResetPassword: false });
 	});
+
+	it("tells the login page whether to ask for a code, and the server's terms", async () => {
+		expect(await fns.getSignupStateFn({ data: {} })).toMatchObject({
+			verifyEmail: false,
+			legal: { terms: null, privacy: null },
+		});
+		vi.stubEnv("TERMS_URL", "https://example.org/terms");
+		vi.stubEnv("PRIVACY_URL", "https://example.org/privacy");
+		expect(await fns.getSignupStateFn({ data: {} })).toMatchObject({
+			legal: {
+				terms: "https://example.org/terms",
+				privacy: "https://example.org/privacy",
+			},
+		});
+		vi.unstubAllEnvs();
+	});
 });
 
 describe("assignees", () => {
