@@ -1,0 +1,388 @@
+/* From report to fix, then everything that follows the report: fragments
+   of the dashboard drawn in HTML. */
+
+/* ---------- From report to fix ---------- */
+.stages {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+	gap: 56px;
+	align-items: center;
+	margin-top: 20px;
+}
+
+.clause {
+	font-size: clamp(28px, 3.4vw, 44px);
+	line-height: 1.1;
+	letter-spacing: -0.03em;
+	font-weight: 600;
+	text-wrap: balance;
+}
+
+.clause .mut {
+	font-weight: 500;
+}
+
+.iss {
+	padding: 18px 20px;
+	font-size: 14px;
+	line-height: 20px;
+	min-height: 430px;
+}
+
+.iss-h {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	color: var(--muted);
+	font-size: 13px;
+}
+
+.iss-state {
+	display: inline-flex;
+	border-radius: 999px;
+}
+
+.iss-t {
+	font-size: 17px;
+	font-weight: 600;
+	margin-top: 8px;
+	letter-spacing: -0.01em;
+}
+
+.iss-sig {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+	padding-top: 10px;
+}
+
+.iss-props {
+	display: grid;
+	grid-template-columns: 110px 1fr;
+	gap: 10px 12px;
+	margin-top: 16px;
+	padding-top: 14px;
+	border-top: 1px solid var(--rule);
+}
+
+.iss-props dt {
+	color: var(--muted);
+}
+
+.iss-props dd {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	flex-wrap: wrap;
+}
+
+.iss-props .pill {
+	height: 20px;
+}
+
+.iss-act {
+	margin-top: 14px;
+	padding-top: 12px;
+	border-top: 1px solid var(--rule);
+}
+
+.iss-act li {
+	display: grid;
+	grid-template-columns: 20px minmax(0, 1fr) auto;
+	gap: 8px;
+	align-items: start;
+	padding: 5px 0;
+	font-size: 13.5px;
+}
+
+.iss-act li > svg,
+.iss-act li > .face {
+	margin-top: 1px;
+}
+
+.iss-act time {
+	font-size: 12px;
+	color: var(--muted);
+}
+
+.iss-act q {
+	display: block;
+	grid-column: 2 / 4;
+	margin-top: 4px;
+	padding: 8px 10px;
+	border-radius: var(--radius);
+	background: var(--raised);
+	font-size: 13px;
+	quotes: none;
+}
+
+.rail {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
+	margin-top: 40px;
+}
+
+.rail button {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 100%;
+	padding: 6px 0 10px;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--muted);
+	text-align: left;
+}
+
+.rail button::before {
+	content: "";
+	height: 4px;
+	border-radius: 2px;
+	background: var(--active);
+	transition: background-color var(--duration-quick) var(--ease-std);
+}
+
+.rail button:hover {
+	color: var(--text);
+}
+
+.rail button.done::before,
+.rail button[aria-current="step"]::before {
+	background: var(--accent);
+}
+
+.rail button[aria-current="step"] {
+	color: var(--text);
+}
+
+/* ---------- Features ---------- */
+.fx {
+	padding: 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.fx h3 {
+	font-size: 17px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.fx-ic {
+	width: 32px;
+	height: 32px;
+	border-radius: var(--radius-card);
+	background: var(--accent-soft);
+	color: var(--accent);
+	display: grid;
+	place-items: center;
+	flex: none;
+}
+
+.fx > p {
+	font-size: 15px;
+	color: var(--muted);
+	line-height: 1.55;
+}
+
+.ui {
+	margin-top: auto;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-card);
+	background: var(--surface);
+	padding: 12px 14px;
+	font-size: 13px;
+	line-height: 18px;
+}
+
+.ui-sub {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 12px;
+	color: var(--muted);
+	margin-bottom: 6px;
+}
+
+.ui-meta {
+	font-size: 12px;
+	color: var(--muted);
+}
+
+p.ui-meta {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-top: 4px;
+}
+
+.ui-row {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+	margin-top: 10px;
+}
+
+.ui-b {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 10px;
+	border-radius: var(--radius);
+	font-size: 12.5px;
+	font-weight: 500;
+	background: var(--primary);
+	color: var(--primary-ink);
+}
+
+.ui-b.out {
+	background: var(--surface);
+	color: var(--text);
+	border: 1px solid var(--control);
+}
+
+.ui-b.neg {
+	background: var(--surface);
+	color: var(--negative);
+	border: 1px solid var(--control);
+}
+
+.ui-act li {
+	display: grid;
+	grid-template-columns: 16px minmax(0, 1fr) auto;
+	gap: 8px;
+	align-items: center;
+	padding: 5px 0;
+}
+
+.ui-act time {
+	font-size: 12px;
+	color: var(--muted);
+}
+
+.ui-chip {
+	display: inline-flex;
+	height: 22px;
+	align-items: center;
+	padding: 0 7px;
+	border-radius: 4px;
+	background: var(--pill-neutral-bg);
+	color: var(--pill-neutral-ink);
+	font: 12px var(--font-mono);
+}
+
+.ui-chip.bad {
+	background: var(--pill-negative-bg);
+	color: var(--pill-negative-ink);
+}
+
+.ui-line {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.ui-line.ui-top {
+	align-items: flex-start;
+}
+
+.ui-line.ui-sep {
+	margin-top: 10px;
+	padding-top: 10px;
+	border-top: 1px solid var(--rule);
+}
+
+.ui-grow {
+	flex: 1;
+	min-width: 0;
+}
+
+.ui-embed {
+	display: block;
+	margin-top: 4px;
+	padding: 6px 10px;
+	border-left: 3px solid var(--accent);
+	background: var(--raised);
+	border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.fx-avatar {
+	width: 26px;
+	height: 26px;
+	border-radius: var(--radius);
+	background: var(--accent);
+	color: var(--surface);
+	display: grid;
+	place-items: center;
+	flex: none;
+}
+
+.ui-search {
+	border: 1px solid var(--control);
+	border-radius: var(--radius);
+	padding: 4px 8px;
+}
+
+.ui-props {
+	display: grid;
+	grid-template-columns: 110px 1fr;
+	gap: 4px 10px;
+	margin-top: 8px;
+}
+
+.ui-props dt {
+	color: var(--muted);
+}
+
+.ui-vote {
+	padding: 4px 0;
+}
+
+.vote {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	width: 34px;
+	padding: 2px 0;
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	color: var(--muted);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.2;
+	flex: none;
+}
+
+.vote.on {
+	border-color: var(--accent);
+	color: var(--accent);
+}
+
+/* ---------- The phone ---------- */
+@media (max-width: 760px) {
+	.stages {
+		grid-template-columns: 1fr;
+		gap: 28px;
+	}
+
+	.iss {
+		min-height: 0;
+	}
+
+	.iss-props {
+		grid-template-columns: 96px 1fr;
+	}
+
+	.rail button {
+		font-size: 12.5px;
+		min-height: 44px;
+	}
+}
