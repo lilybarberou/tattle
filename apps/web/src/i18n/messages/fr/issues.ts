@@ -205,6 +205,7 @@ export const issues: typeof en = {
 		screenshotFailed: "Impossible de charger la capture d'écran.",
 		noResponse: "pas de réponse",
 		logsLabel: "Journaux et contexte",
+		alsoInWhatHappened: "Erreurs et échecs aussi dans « Ce qui s'est passé »",
 		whatHappened: {
 			title: "Ce qui s'est passé",
 			label: "Ce qui s'est passé avant le signalement",

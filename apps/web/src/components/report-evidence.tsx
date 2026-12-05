@@ -233,44 +233,56 @@ export function ReportLogs({ report }: { report: ReportDto }) {
 	};
 	return (
 		<section aria-label={e.logsLabel}>
-			<div
-				role="tablist"
-				aria-label={e.logsLabel}
-				className="flex gap-5 overflow-x-auto border-b"
-			>
-				{tabs.map((t) => (
-					<button
-						key={t.id}
-						ref={(node) => {
-							if (node) tabRefs.current.set(t.id, node);
-							else tabRefs.current.delete(t.id);
-						}}
-						id={`${ids}-tab-${t.id}`}
-						type="button"
-						role="tab"
-						aria-selected={tab === t.id}
-						aria-controls={`${ids}-panel`}
-						tabIndex={tab === t.id ? 0 : -1}
-						onKeyDown={onTabKeyDown}
-						onClick={() => setTab(t.id)}
-						className={cn(
-							"-mb-px flex h-9 flex-none items-center gap-1.5 border-b-2 border-transparent text-muted-foreground hover:text-ink",
-							tab === t.id && "border-brand font-medium text-ink",
-						)}
+			<div className="flex items-end">
+				<div
+					role="tablist"
+					aria-label={e.logsLabel}
+					className="flex max-w-full flex-none gap-5 overflow-x-auto border-b"
+				>
+					{tabs.map((t) => (
+						<button
+							key={t.id}
+							ref={(node) => {
+								if (node) tabRefs.current.set(t.id, node);
+								else tabRefs.current.delete(t.id);
+							}}
+							id={`${ids}-tab-${t.id}`}
+							type="button"
+							role="tab"
+							aria-selected={tab === t.id}
+							aria-controls={`${ids}-panel`}
+							tabIndex={tab === t.id ? 0 : -1}
+							onKeyDown={onTabKeyDown}
+							onClick={() => setTab(t.id)}
+							className={cn(
+								"-mb-px flex h-9 flex-none items-center gap-1.5 border-b-2 border-transparent text-muted-foreground hover:text-ink",
+								tab === t.id && "border-brand font-medium text-ink",
+							)}
+						>
+							{t.label}
+							{t.count !== undefined && (
+								<span className="num text-xs text-muted-foreground">
+									{t.count}
+								</span>
+							)}
+							{t.alert ? (
+								<span className="num rounded-full bg-pill-negative px-1.5 text-xs font-medium text-pill-negative-ink">
+									{t.id === "console" ? e.errors(t.alert) : e.failed(t.alert)}
+								</span>
+							) : null}
+						</button>
+					))}
+				</div>
+				{/* The errors and failed requests are told in What happened too:
+				    the tabs hold the rest. */}
+				{errors + failed > 0 && (
+					<p
+						className="hidden h-9 min-w-0 flex-1 items-center justify-end truncate border-b pl-4 text-xs text-muted-foreground sm:flex"
+						title={e.alsoInWhatHappened}
 					>
-						{t.label}
-						{t.count !== undefined && (
-							<span className="num text-xs text-muted-foreground">
-								{t.count}
-							</span>
-						)}
-						{t.alert ? (
-							<span className="num rounded-full bg-pill-negative px-1.5 text-xs font-medium text-pill-negative-ink">
-								{t.id === "console" ? e.errors(t.alert) : e.failed(t.alert)}
-							</span>
-						) : null}
-					</button>
-				))}
+						<span className="truncate">{e.alsoInWhatHappened}</span>
+					</p>
+				)}
 			</div>
 			{/* Focusable, so the logs scroll with the keyboard too. */}
 			<div

@@ -212,6 +212,7 @@ export const issues = {
 		screenshotFailed: "Couldn't load the screenshot.",
 		noResponse: "no response",
 		logsLabel: "Logs and context",
+		alsoInWhatHappened: "Errors and failures also in What happened",
 		whatHappened: {
 			title: "What happened",
 			label: "What happened before the report",
