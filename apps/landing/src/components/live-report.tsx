@@ -1,6 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import type { Copy, Lang } from "@/i18n";
+import { Pill, State } from "./dashboard";
+import {
+	BotIcon,
+	BrowserIcon,
+	ClickIcon,
+	HouseIcon,
+	NetworkIcon,
+	PenIcon,
+	PhoneIcon,
+	ReachedIcon,
+	StepsIcon,
+	TerminalIcon,
+	WarningIcon,
+} from "./icons";
 
 /**
  * The hero's live fragment: the report Tattle's widget would file from this
@@ -23,30 +38,91 @@ type Device = {
 	page: string;
 };
 
-const TABS = ["Étapes", "Console", "Réseau", "Appareil"] as const;
+const TABS = ["steps", "console", "network", "device"] as const;
 type Tab = (typeof TABS)[number];
 
-const KIND_LABEL: Record<Kind, string> = {
-	navigate: "navigate",
-	click: "click",
-	scroll: "scroll",
-	input: "input",
-	error: "error",
-	failed: "failed",
-};
+const T = {
+	en: {
+		locale: "en-GB",
+		title: "What Tattle would see of your visit",
+		tabs: {
+			steps: "Steps",
+			console: "Console",
+			network: "Network",
+			device: "Device",
+		},
+		browser: "Browser",
+		unknownSystem: "Unknown system",
+		dark: "Dark",
+		light: "Light",
+		step: ["step", "steps"],
+		error: ["error", "errors"],
+		failed: ["failed request", "failed requests"],
+		opened: (page: string) => `Opened ${page}`,
+		reached: (name: string) => `Reached “${name}”`,
+		clicked: (name: string) => `Clicked “${name}”`,
+		changed: (name: string) => `Changed “${name}”`,
+		networkFail: "(network)",
+		head: "Report of this visit",
+		message: "Report message",
+		views: "View",
+		dashboard: "Dashboard",
+		agent: "What the agent reads",
+		content: "Report content",
+		noLog: "Nothing was logged before the report.",
+		noFailed: "No failed request.",
+		device: ["Browser", "System", "Window", "Density", "Language", "Theme"],
+		cause: "Cause an error",
+		nothing: "Nothing is sent.",
+	},
+	fr: {
+		locale: "fr-FR",
+		title: "Ce que Tattle verrait de votre visite",
+		tabs: {
+			steps: "Étapes",
+			console: "Console",
+			network: "Réseau",
+			device: "Appareil",
+		},
+		browser: "Navigateur",
+		unknownSystem: "Système inconnu",
+		dark: "Sombre",
+		light: "Clair",
+		step: ["étape", "étapes"],
+		error: ["erreur", "erreurs"],
+		failed: ["requête échouée", "requêtes échouées"],
+		opened: (page: string) => `A ouvert ${page}`,
+		reached: (name: string) => `A atteint « ${name} »`,
+		clicked: (name: string) => `A cliqué « ${name} »`,
+		changed: (name: string) => `A modifié « ${name} »`,
+		networkFail: "(réseau)",
+		head: "Rapport de cette visite",
+		message: "Message du rapport",
+		views: "Vue",
+		dashboard: "Tableau de bord",
+		agent: "Ce que lit l’agent",
+		content: "Contenu du rapport",
+		noLog: "Rien n’a été journalisé avant le rapport.",
+		noFailed: "Aucune requête échouée.",
+		device: ["Navigateur", "Système", "Fenêtre", "Densité", "Langue", "Thème"],
+		cause: "Provoquer une erreur",
+		nothing: "Rien n’est envoyé.",
+	},
+} satisfies Copy<unknown>;
+type Words = (typeof T)[Lang];
 
-function clock(at: number) {
-	return new Date(at).toLocaleTimeString("fr-FR", { hour12: false });
+function clock(at: number, locale: string) {
+	return new Date(at).toLocaleTimeString(locale, { hour12: false });
 }
 
-function plural(n: number, one: string, many: string) {
+function plural(n: number, [one, many]: string[]) {
 	return `${n} ${n === 1 ? one : many}`;
 }
 
-function readDevice(): Device {
+function readDevice(t: Words): Device {
 	const ua = navigator.userAgent;
 	const pick = (re: RegExp) => ua.match(re)?.[1];
-	let browser = "Navigateur";
+	let browser = t.browser;
 	if (pick(/Edg\/(\d+)/)) browser = `Edge ${pick(/Edg\/(\d+)/)}`;
 	else if (pick(/OPR\/(\d+)/)) browser = `Opera ${pick(/OPR\/(\d+)/)}`;
 	else if (pick(/Firefox\/(\d+)/))
@@ -54,7 +130,7 @@ function readDevice(): Device {
 	else if (pick(/Chrome\/(\d+)/)) browser = `Chrome ${pick(/Chrome\/(\d+)/)}`;
 	else if (pick(/Version\/(\d+(?:\.\d+)?).*Safari/))
 		browser = `Safari ${pick(/Version\/(\d+(?:\.\d+)?)/)}`;
-	let system = "Système inconnu";
+	let system = t.unknownSystem;
 	if (/iPhone|iPad/.test(ua))
 		system = `iOS ${(pick(/OS (\d+)_/) ?? "").trim()}`.trim();
 	else if (/Android/.test(ua))
@@ -66,35 +142,62 @@ function readDevice(): Device {
 		browser,
 		system,
 		language: navigator.language,
-		scheme: matchMedia("(prefers-color-scheme: dark)").matches
-			? "Sombre"
-			: "Clair",
+		scheme:
+			document.documentElement.getAttribute("data-theme") === "dark"
+				? t.dark
+				: t.light,
 		ratio: `${window.devicePixelRatio}×`,
 		page: location.pathname,
 	};
 }
 
-/** A short, human label for what was clicked, the way the widget names it. */
+/** A short label for what was clicked, the way the widget names it. */
 function labelOf(el: Element): string {
 	const aria = el.getAttribute("aria-label");
 	const text = aria ?? el.textContent ?? "";
 	const clean = text.replace(/\s+/g, " ").trim();
 	if (!clean) return el.tagName.toLowerCase();
-	return `« ${clean.length > 38 ? `${clean.slice(0, 37)}…` : clean} »`;
+	return clean.length > 38 ? `${clean.slice(0, 37)}…` : clean;
 }
 
-export function LiveReport() {
+const KIND_ICON: Record<Kind, ReactNode> = {
+	navigate: <HouseIcon size={14} aria-hidden />,
+	scroll: <ReachedIcon size={14} aria-hidden />,
+	click: <ClickIcon size={14} aria-hidden />,
+	input: <PenIcon size={14} aria-hidden />,
+	error: <WarningIcon size={14} aria-hidden />,
+	failed: <NetworkIcon size={14} aria-hidden />,
+};
+
+function sentence(step: Step, t: Words) {
+	switch (step.kind) {
+		case "navigate":
+			return t.opened(step.target);
+		case "scroll":
+			return t.reached(step.target);
+		case "click":
+			return t.clicked(step.target);
+		case "input":
+			return t.changed(step.target);
+		default:
+			return step.target;
+	}
+}
+
+export function LiveReport({ lang }: { lang: Lang }) {
+	const t = T[lang];
 	const root = useRef<HTMLDivElement>(null);
-	const [title, setTitle] = useState("Ce que Tattle verrait de votre visite");
+	const [title, setTitle] = useState(t.title);
 	const [steps, setSteps] = useState<Step[]>([]);
 	const [consoleLog, setConsoleLog] = useState<ConsoleEntry[]>([]);
 	const [network, setNetwork] = useState<NetworkEntry[]>([]);
 	const [device, setDevice] = useState<Device | null>(null);
 	const [size, setSize] = useState<string>("—");
-	const [tab, setTab] = useState<Tab>("Étapes");
+	const [tab, setTab] = useState<Tab>("steps");
 	const [view, setView] = useState<"dashboard" | "agent">("dashboard");
 	const listRef = useRef<HTMLOListElement>(null);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: installed once; the language never changes on a page
 	useEffect(() => {
 		const push = (kind: Kind, target: string) =>
 			setSteps((s) => {
@@ -103,7 +206,7 @@ export function LiveReport() {
 				return [...s, { at: Date.now(), kind, target }].slice(-40);
 			});
 
-		setDevice(readDevice());
+		setDevice(readDevice(t));
 		push("navigate", location.pathname);
 		const onResize = () =>
 			setSize(`${window.innerWidth} × ${window.innerHeight}`);
@@ -125,7 +228,7 @@ export function LiveReport() {
 			const el = e.target as HTMLInputElement;
 			if (root.current?.contains(el)) return;
 			const name = el.labels?.[0]?.textContent?.trim() || el.name || el.type;
-			push("input", `Champ « ${name} » modifié`);
+			push("input", name);
 		};
 		document.addEventListener("change", onChange, true);
 
@@ -135,12 +238,11 @@ export function LiveReport() {
 		const io = new IntersectionObserver(
 			(entries) => {
 				for (const entry of entries) {
-					if (entry.isIntersecting) {
+					if (entry.isIntersecting)
 						push(
 							"scroll",
-							`Section « ${(entry.target as HTMLElement).dataset.stepSection} »`,
+							(entry.target as HTMLElement).dataset.stepSection ?? "",
 						);
-					}
 				}
 			},
 			{ threshold: 0.45 },
@@ -210,7 +312,7 @@ export function LiveReport() {
 					...n,
 					{ at: Date.now(), method, url: path, status: 0 },
 				]);
-				push("failed", `${method} ${path} (réseau)`);
+				push("failed", `${method} ${path} ${t.networkFail}`);
 				throw err;
 			}
 		};
@@ -258,9 +360,11 @@ export function LiveReport() {
 						pixelRatio: device.ratio,
 						language: device.language,
 					},
-					timeline: steps
-						.slice(-6)
-						.map((s) => ({ at: clock(s.at), kind: s.kind, target: s.target })),
+					timeline: steps.slice(-6).map((s) => ({
+						at: clock(s.at, t.locale),
+						kind: s.kind,
+						target: s.target,
+					})),
 					console: consoleLog
 						.slice(-3)
 						.map((c) => ({ level: c.level, message: c.message })),
@@ -271,154 +375,176 @@ export function LiveReport() {
 				null,
 				2,
 			),
-		[title, device, size, steps, consoleLog, network],
+		[title, device, size, steps, consoleLog, network, t.locale],
 	);
 
+	const tabIcon: Record<Tab, ReactNode> = {
+		steps: <StepsIcon size={16} aria-hidden />,
+		console: <TerminalIcon size={16} aria-hidden />,
+		network: <NetworkIcon size={16} aria-hidden />,
+		device: <PhoneIcon size={16} aria-hidden />,
+	};
+	const count: Record<Tab, number | null> = {
+		steps: steps.length,
+		console: consoleLog.length,
+		network: failed,
+		device: null,
+	};
+
 	return (
-		<div className="lr" data-ui ref={root}>
+		<div className="lr" ref={root}>
 			<div className="lr-head">
-				<span className="lr-num">#43</span>
-				<span className="lr-muted">Rapport de cette visite</span>
+				<span className="num">#43</span>
+				<span>{t.head}</span>
 				<span className="lr-state">
-					<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-						<circle
-							cx="7"
-							cy="7"
-							r="5.5"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="1.6"
-							strokeDasharray="2.4 2"
-						/>
-					</svg>
-					Triage
+					<State state="triage" lang={lang} />
 				</span>
 			</div>
 
 			<label className="lr-title">
-				<span className="sr-only">Message du rapport</span>
+				<span className="sr-only">{t.message}</span>
 				<input
+					name="message"
 					value={title}
 					onChange={(e) => setTitle(e.target.value)}
 					maxLength={80}
 				/>
 			</label>
-			<p className="lr-evidence">
-				{plural(steps.length, "étape", "étapes")} ·{" "}
-				<span className={errors ? "lr-bad" : undefined}>
-					{plural(errors, "erreur", "erreurs")}
-				</span>{" "}
-				·{" "}
-				<span className={failed ? "lr-bad" : undefined}>
-					{plural(failed, "requête en échec", "requêtes en échec")}
-				</span>
-			</p>
+			<div className="lr-sig">
+				<Pill tone="neu" icon={<StepsIcon size={12} aria-hidden />}>
+					{plural(steps.length, t.step)}
+				</Pill>
+				<Pill
+					tone={errors ? "neg" : "neu"}
+					icon={<TerminalIcon size={12} aria-hidden />}
+				>
+					{plural(errors, t.error)}
+				</Pill>
+				<Pill
+					tone={failed ? "neg" : "neu"}
+					icon={<NetworkIcon size={12} aria-hidden />}
+				>
+					{plural(failed, t.failed)}
+				</Pill>
+			</div>
 
-			<div className="lr-switch">
-				<button
-					type="button"
-					aria-pressed={view === "dashboard"}
-					onClick={() => setView("dashboard")}
-				>
-					Tableau de bord
-				</button>
-				<button
-					type="button"
-					aria-pressed={view === "agent"}
-					onClick={() => setView("agent")}
-				>
-					Ce que lit l'agent
-				</button>
+			<div className="lr-bar">
+				{/* biome-ignore lint/a11y/useSemanticElements: a group of two toggle buttons */}
+				<div className="seg lr-views" role="group" aria-label={t.views}>
+					<button
+						type="button"
+						aria-pressed={view === "dashboard"}
+						onClick={() => setView("dashboard")}
+					>
+						<BrowserIcon size={16} aria-hidden />
+						{t.dashboard}
+					</button>
+					<button
+						type="button"
+						aria-pressed={view === "agent"}
+						onClick={() => setView("agent")}
+					>
+						<BotIcon size={16} aria-hidden />
+						{t.agent}
+					</button>
+				</div>
 			</div>
 
 			{view === "dashboard" ? (
 				<>
-					<div
-						className="lr-tabs"
-						role="tablist"
-						aria-label="Contenu du rapport"
-					>
-						{TABS.map((t) => (
+					<div className="lr-tabs" role="tablist" aria-label={t.content}>
+						{TABS.map((name) => (
 							<button
-								key={t}
+								key={name}
 								type="button"
 								role="tab"
-								aria-selected={tab === t}
-								onClick={() => setTab(t)}
+								id={`lr-tab-${name}`}
+								aria-selected={tab === name}
+								aria-controls="lr-panel"
+								onClick={() => setTab(name)}
 							>
-								{t}
-								<span className="lr-count">
-									{t === "Étapes"
-										? steps.length
-										: t === "Console"
-											? consoleLog.length
-											: t === "Réseau"
-												? failed
-												: ""}
-								</span>
+								{tabIcon[name]}
+								{t.tabs[name]}
+								{count[name] !== null && (
+									<span className="n num">{count[name]}</span>
+								)}
 							</button>
 						))}
 					</div>
-					<div className="lr-body" role="tabpanel">
-						{tab === "Étapes" && (
-							<ol className="lr-steps" ref={listRef}>
+					<div
+						className="lr-body"
+						role="tabpanel"
+						id="lr-panel"
+						aria-labelledby={`lr-tab-${tab}`}
+					>
+						{tab === "steps" && (
+							<ol className="lr-list" ref={listRef}>
 								{steps.map((s) => (
-									<li key={`${s.at}-${s.kind}-${s.target}`} data-kind={s.kind}>
-										<time>{clock(s.at)}</time>
-										<span className="lr-kind">{KIND_LABEL[s.kind]}</span>
-										<span className="lr-target">{s.target}</span>
+									<li
+										key={`${s.at}-${s.kind}-${s.target}`}
+										className={
+											s.kind === "error" || s.kind === "failed"
+												? "bad"
+												: undefined
+										}
+									>
+										<time className="num">{clock(s.at, t.locale)}</time>
+										<span className="k">{KIND_ICON[s.kind]}</span>
+										<span className="t">{sentence(s, t)}</span>
 									</li>
 								))}
 							</ol>
 						)}
-						{tab === "Console" &&
+						{tab === "console" &&
 							(consoleLog.length ? (
-								<ol className="lr-steps" ref={listRef}>
+								<ol className="lr-list" ref={listRef}>
 									{consoleLog.map((c) => (
 										<li
 											key={`${c.at}-${c.message}`}
-											data-kind={c.level === "error" ? "error" : "click"}
+											className={c.level === "error" ? "bad" : undefined}
 										>
-											<time>{clock(c.at)}</time>
-											<span className="lr-kind">{c.level}</span>
-											<span className="lr-target">{c.message}</span>
+											<time className="num">{clock(c.at, t.locale)}</time>
+											<span className="k">
+												<TerminalIcon size={14} aria-hidden />
+											</span>
+											<span className="t">{c.message}</span>
 										</li>
 									))}
 								</ol>
 							) : (
-								<p className="lr-empty">
-									Rien n'a été journalisé avant le rapport.
-								</p>
+								<p className="lr-empty">{t.noLog}</p>
 							))}
-						{tab === "Réseau" &&
+						{tab === "network" &&
 							(network.length ? (
-								<ol className="lr-steps" ref={listRef}>
+								<ol className="lr-list" ref={listRef}>
 									{network.map((n) => (
-										<li key={`${n.at}-${n.url}`} data-kind="failed">
-											<time>{clock(n.at)}</time>
-											<span className="lr-kind">{n.status || "—"}</span>
-											<span className="lr-target">
-												{n.method} {n.url}
+										<li key={`${n.at}-${n.url}`} className="bad">
+											<time className="num">{clock(n.at, t.locale)}</time>
+											<span className="k">
+												<NetworkIcon size={14} aria-hidden />
+											</span>
+											<span className="t">
+												{n.method} {n.url} {n.status || "—"}
 											</span>
 										</li>
 									))}
 								</ol>
 							) : (
-								<p className="lr-empty">Aucune requête en échec.</p>
+								<p className="lr-empty">{t.noFailed}</p>
 							))}
-						{tab === "Appareil" && (
+						{tab === "device" && (
 							<dl className="lr-device">
-								<dt>Navigateur</dt>
+								<dt>{t.device[0]}</dt>
 								<dd>{device?.browser ?? "—"}</dd>
-								<dt>Système</dt>
+								<dt>{t.device[1]}</dt>
 								<dd>{device?.system ?? "—"}</dd>
-								<dt>Fenêtre</dt>
-								<dd>{size}</dd>
-								<dt>Densité</dt>
-								<dd>{device?.ratio ?? "—"}</dd>
-								<dt>Langue</dt>
+								<dt>{t.device[2]}</dt>
+								<dd className="num">{size}</dd>
+								<dt>{t.device[3]}</dt>
+								<dd className="num">{device?.ratio ?? "—"}</dd>
+								<dt>{t.device[4]}</dt>
 								<dd>{device?.language ?? "—"}</dd>
-								<dt>Thème</dt>
+								<dt>{t.device[5]}</dt>
 								<dd>{device?.scheme ?? "—"}</dd>
 							</dl>
 						)}
@@ -433,13 +559,14 @@ export function LiveReport() {
 			<div className="lr-foot">
 				<button
 					type="button"
-					className="lr-break"
+					className="btn out sm"
 					data-step
 					onClick={breakSomething}
 				>
-					Provoquer une erreur
+					<WarningIcon size={16} aria-hidden />
+					{t.cause}
 				</button>
-				<span className="lr-muted">Fenêtre {size}</span>
+				<span>{t.nothing}</span>
 			</div>
 		</div>
 	);

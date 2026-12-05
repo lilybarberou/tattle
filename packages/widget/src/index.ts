@@ -113,7 +113,12 @@ export function init(options: InitOptions): void {
 			internalState.ignoredUrls.push(endpoint);
 	}
 
-	const cached = readCachedAppearance(apiUrl, options.projectKey);
+	// Deferred: no request, and no settings kept from an earlier visit either,
+	// so the look is the one the code fixes, every time.
+	const deferRequests = options.deferRequests === true;
+	const cached = deferRequests
+		? null
+		: readCachedAppearance(apiUrl, options.projectKey);
 	const code = codeAppearance(options);
 	widget = new Widget(
 		{
@@ -123,7 +128,11 @@ export function init(options: InitOptions): void {
 			project: cached,
 			// The app fixes the button: nothing to wait for.
 			waitForProject:
-				!cached && code.showButton !== false && code.launcher === undefined,
+				!deferRequests &&
+				!cached &&
+				code.showButton !== false &&
+				code.launcher === undefined,
+			deferRequests,
 			locale:
 				options.locale === "fr" || options.locale === "en"
 					? options.locale
@@ -154,7 +163,8 @@ export function init(options: InitOptions): void {
 	pendingTheme = undefined;
 	pendingScheme = undefined;
 	widget.mount();
-	loadAppearance(widget, apiUrl, options.projectKey, cached);
+	if (!deferRequests)
+		loadAppearance(widget, apiUrl, options.projectKey, cached);
 	if (pendingOpen) {
 		const opts = pendingOpen;
 		pendingOpen = null;

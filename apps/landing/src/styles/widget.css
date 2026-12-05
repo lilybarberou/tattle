@@ -1,0 +1,768 @@
+/*
+ * Tattle's web widget drawn in HTML (components/widget-ui.tsx): the colours
+ * of packages/widget/src/theme.ts with ink as the accent, its shapes from
+ * packages/widget/src/ui/styles.ts, in the page's font. It goes dark with
+ * the page, as the real one does.
+ */
+.wg {
+	--fb-accent: #18181b;
+	--fb-accent-fg: #ffffff;
+	--fb-bg: #ffffff;
+	--fb-fg: #18181b;
+	--fb-muted: #6b6b76;
+	--fb-border: #e4e4e7;
+	--fb-subtle: #f4f4f5;
+	--fb-danger: #c81e1e;
+	--fb-danger-bg: #fef2f2;
+	--fb-r: 10px;
+	--fb-shadow:
+		0 16px 48px -12px rgb(15 15 25 / 0.28), 0 4px 12px -4px rgb(15 15 25 / 0.12);
+	font: 14px / 1.45 var(--font-sans);
+	color: var(--fb-fg);
+	text-align: left;
+}
+
+:root[data-theme="dark"] .wg {
+	--fb-accent: #f4f4f5;
+	--fb-accent-fg: #18181b;
+	--fb-bg: #1c1c21;
+	--fb-fg: #f4f4f5;
+	--fb-muted: #a1a1aa;
+	--fb-border: #33333b;
+	--fb-subtle: #27272e;
+	--fb-danger: #fca5a5;
+	--fb-danger-bg: rgb(220 38 38 / 0.14);
+	--fb-shadow:
+		0 16px 48px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.04);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]) .wg {
+		--fb-accent: #f4f4f5;
+		--fb-accent-fg: #18181b;
+		--fb-bg: #1c1c21;
+		--fb-fg: #f4f4f5;
+		--fb-muted: #a1a1aa;
+		--fb-border: #33333b;
+		--fb-subtle: #27272e;
+		--fb-danger: #fca5a5;
+		--fb-danger-bg: rgb(220 38 38 / 0.14);
+	}
+}
+
+.w-ico {
+	display: inline-flex;
+	flex: none;
+}
+
+.w-ico svg {
+	width: 100%;
+	height: 100%;
+}
+
+.w-panel {
+	width: 380px;
+	max-width: 100%;
+	background: var(--fb-bg);
+	border: 1px solid var(--fb-border);
+	border-radius: calc(var(--fb-r) + 6px);
+	box-shadow: var(--fb-shadow);
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.w-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 14px 10px 18px;
+}
+
+.w-head-l {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+}
+
+.w-title {
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.w-ibtn {
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	color: var(--fb-muted);
+	display: grid;
+	place-items: center;
+	flex: none;
+}
+
+button.w-ibtn:hover {
+	background: var(--fb-subtle);
+	color: var(--fb-fg);
+}
+
+.w-back {
+	margin-left: -8px;
+	color: var(--fb-fg);
+}
+
+.w-body {
+	padding: 4px 18px 18px;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.w-seg {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 4px;
+	padding: 4px;
+	background: var(--fb-subtle);
+	border-radius: 11px;
+}
+
+.w-seg > * {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	min-height: 38px;
+	padding: 6px 8px;
+	border-radius: 8px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--fb-muted);
+}
+
+.w-seg > [aria-pressed="true"],
+.w-seg > .on {
+	background: var(--fb-bg);
+	color: var(--fb-fg);
+	box-shadow:
+		0 1px 3px rgb(0 0 0 / 0.12),
+		0 0 0 1px var(--fb-border);
+}
+
+.w-label {
+	display: block;
+	font-size: 13px;
+	font-weight: 600;
+	margin-bottom: 6px;
+}
+
+.w-muted {
+	color: var(--fb-muted);
+	font-weight: 400;
+}
+
+.w-field {
+	display: block;
+	width: 100%;
+	padding: 10px 12px;
+	background: var(--fb-bg);
+	border: 1px solid var(--fb-border);
+	border-radius: var(--fb-r);
+	color: var(--fb-fg);
+	font: inherit;
+	resize: none;
+}
+
+.w-field::placeholder {
+	color: var(--fb-muted);
+}
+
+.w-field:focus-visible {
+	outline: none;
+	border-color: var(--fb-accent);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--fb-accent) 30%, transparent);
+}
+
+.w-area {
+	min-height: 74px;
+}
+
+.w-reply {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	color: var(--fb-muted);
+}
+
+.w-shot {
+	display: flex;
+	gap: 12px;
+	padding: 8px;
+	border: 1px solid var(--fb-border);
+	border-radius: 12px;
+	align-items: center;
+}
+
+.w-thumb {
+	width: 104px;
+	height: 64px;
+	border-radius: 7px;
+	border: 1px solid var(--fb-border);
+	background: var(--fb-subtle);
+	overflow: hidden;
+	flex: none;
+}
+
+.w-thumb img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.w-shot-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	align-items: flex-start;
+}
+
+.w-ghost {
+	min-height: 30px;
+	padding: 4px 10px;
+	font-size: 12.5px;
+	border-radius: 9px;
+	background: var(--fb-subtle);
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: 500;
+	color: var(--fb-fg);
+}
+
+.w-danger {
+	color: var(--fb-danger);
+}
+
+.w-cap {
+	width: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 44px;
+	padding: 10px 12px;
+	border: 1.5px dashed var(--fb-border);
+	border-radius: var(--fb-r);
+	font-weight: 500;
+}
+
+.w-hint {
+	font-size: 12px;
+	color: var(--fb-muted);
+}
+
+.w-err {
+	padding: 9px 12px;
+	border-radius: 9px;
+	font-size: 13px;
+	color: var(--fb-danger);
+	background: var(--fb-danger-bg);
+}
+
+.w-btn {
+	width: 100%;
+	min-height: 42px;
+	border-radius: 9px;
+	background: var(--fb-accent);
+	color: var(--fb-accent-fg);
+	font-size: 14px;
+	font-weight: 600;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+}
+
+.w-btn:disabled {
+	opacity: 0.6;
+}
+
+.w-btn-soft {
+	background: var(--fb-subtle);
+	color: var(--fb-fg);
+}
+
+.w-row {
+	display: flex;
+	gap: 8px;
+	width: 100%;
+	margin-top: 8px;
+}
+
+.w-spin {
+	width: 15px;
+	height: 15px;
+	border-radius: 50%;
+	border: 2px solid currentColor;
+	border-right-color: transparent;
+	display: inline-block;
+	animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.w-success {
+	padding: 28px 8px 8px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	text-align: center;
+}
+
+.w-success-h {
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.w-okc {
+	width: 60px;
+	height: 60px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--fb-accent) 14%, transparent);
+	color: var(--fb-accent);
+	display: grid;
+	place-items: center;
+	animation: pop 520ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+@keyframes pop {
+	from {
+		transform: scale(0.4);
+		opacity: 0;
+	}
+}
+
+.w-mine {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.w-item {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 3px 10px;
+	padding: 10px 12px;
+	border: 1px solid var(--fb-border);
+	border-radius: var(--fb-r);
+}
+
+.w-item b {
+	font-weight: 600;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.w-item-meta {
+	font-size: 12px;
+	color: var(--fb-muted);
+}
+
+.w-item-unread {
+	border-color: color-mix(in srgb, var(--fb-accent) 45%, var(--fb-border));
+}
+
+.w-item-unread .w-item-meta {
+	color: var(--fb-accent);
+	font-weight: 600;
+}
+
+.w-status {
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--fb-subtle);
+	font-size: 11.5px;
+	font-weight: 600;
+	white-space: nowrap;
+	align-self: start;
+}
+
+.w-status.acc {
+	background: color-mix(in srgb, var(--fb-accent) 14%, transparent);
+	color: var(--fb-accent);
+}
+
+.w-thread {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.w-msg {
+	max-width: 88%;
+	padding: 8px 11px;
+	border-radius: var(--fb-r);
+	background: var(--fb-subtle);
+}
+
+.w-msg.mine {
+	margin-left: auto;
+	background: color-mix(in srgb, var(--fb-accent) 12%, var(--fb-bg));
+}
+
+.w-meta {
+	font-size: 11.5px;
+	color: var(--fb-muted);
+	margin-bottom: 2px;
+}
+
+/* The annotation editor, over the screenshot */
+.w-editor {
+	position: relative;
+	width: 100%;
+	border-radius: 12px;
+	overflow: hidden;
+	background: rgb(9 9 11 / 0.82);
+	padding: 16px 16px 76px;
+}
+
+.w-editor img {
+	width: 100%;
+	height: auto;
+	border-radius: 8px;
+}
+
+.w-editor-hint {
+	position: absolute;
+	left: 50%;
+	top: 26px;
+	transform: translateX(-50%);
+	padding: 4px 10px;
+	border-radius: 999px;
+	background: rgb(24 24 27 / 0.9);
+	color: #f4f4f5;
+	font-size: 12.5px;
+	white-space: nowrap;
+}
+
+.w-toolbar {
+	position: absolute;
+	left: 50%;
+	transform: translateX(-50%);
+	bottom: 14px;
+	display: flex;
+	gap: 4px;
+	padding: 6px;
+	border-radius: 14px;
+	background: #18181b;
+	color: #f4f4f5;
+	box-shadow:
+		0 12px 32px rgb(0 0 0 / 0.45),
+		0 0 0 1px rgb(255 255 255 / 0.08);
+	align-items: center;
+	white-space: nowrap;
+}
+
+.w-tool {
+	width: 36px;
+	height: 36px;
+	border-radius: 9px;
+	color: #d4d4d8;
+	display: grid;
+	place-items: center;
+}
+
+.w-tool.on {
+	background: #f4f4f5;
+	color: #18181b;
+}
+
+.w-sep {
+	width: 1px;
+	height: 24px;
+	background: rgb(255 255 255 / 0.14);
+}
+
+.w-tbtn {
+	min-height: 36px;
+	padding: 0 10px;
+	border-radius: 9px;
+	display: inline-flex;
+	align-items: center;
+	font-weight: 600;
+	font-size: 13.5px;
+}
+
+.w-tbtn-main {
+	background: #f4f4f5;
+	color: #18181b;
+}
+
+.tour-stage.wide {
+	padding: 12px;
+}
+
+/* The floating button: "Round and words" */
+.w-launch {
+	position: absolute;
+	right: 20px;
+	bottom: 20px;
+	width: 52px;
+	height: 52px;
+	border-radius: 50%;
+	background: var(--fb-accent);
+	color: var(--fb-accent-fg);
+	display: grid;
+	place-items: center;
+	box-shadow:
+		0 8px 24px -6px color-mix(in srgb, var(--fb-accent) 60%, rgb(0 0 0 / 0.5)),
+		0 2px 6px rgb(0 0 0 / 0.15);
+	z-index: 4;
+}
+
+.w-launch.lbl {
+	width: auto;
+	padding: 0 18px 0 14px;
+	border-radius: 26px;
+	display: flex;
+	gap: 8px;
+	font-weight: 600;
+	font-size: 15px;
+}
+
+/* ---------- The demo: the widget on the shop ---------- */
+.demo-shop .wg {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.demo-shop .wg > * {
+	pointer-events: auto;
+}
+
+.demo-shop .w-panel {
+	position: absolute;
+	right: 20px;
+	bottom: 84px;
+	width: 340px;
+	max-height: calc(100% - 104px);
+	overflow-y: auto;
+	z-index: 4;
+	animation: panel-in var(--duration-panel) var(--ease-out);
+}
+
+@keyframes panel-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px) scale(0.98);
+	}
+}
+
+/* ---------- The pretend shop, Lune ---------- */
+.site {
+	position: absolute;
+	inset: 0;
+	background: #f7f7f8;
+	font:
+		15px / 1.5 system-ui,
+		-apple-system,
+		sans-serif;
+	color: #1f2328;
+	overflow: hidden;
+}
+
+.s-head {
+	height: 56px;
+	background: #2b2340;
+	color: #ffffff;
+	display: flex;
+	align-items: center;
+	gap: 24px;
+	padding: 0 24px;
+}
+
+.s-head span {
+	opacity: 0.8;
+	font-size: 14px;
+}
+
+.s-head .s-cart {
+	margin-left: auto;
+}
+
+.s-main {
+	display: grid;
+	grid-template-columns: 1fr 250px;
+	gap: 16px;
+	padding: 18px;
+}
+
+.s-card {
+	background: #ffffff;
+	border: 1px solid #e4e4e7;
+	border-radius: 12px;
+	padding: 16px 18px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.s-pay {
+	align-self: start;
+}
+
+.s-h {
+	font-size: 18px;
+}
+
+.s-line {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+}
+
+.s-line span:nth-child(2) {
+	flex: 1;
+}
+
+.s-ph {
+	background: #e9ebee;
+	border-radius: 8px;
+	display: block;
+}
+
+.s-thumb {
+	width: 44px;
+	height: 44px;
+	flex: none;
+}
+
+.s-bar {
+	height: 38px;
+	width: 60%;
+}
+
+.s-sum {
+	display: flex;
+	justify-content: space-between;
+	font-weight: 600;
+}
+
+.s-btn {
+	height: 44px;
+	border-radius: 8px;
+	background: #2b2340;
+	color: #ffffff;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-weight: 600;
+}
+
+.s-err {
+	font-size: 13px;
+	color: #b42318;
+	background: #fef3f2;
+	border-radius: 8px;
+	padding: 8px 10px;
+}
+
+/* ---------- The public page of ideas (tour, last step) ---------- */
+.portal {
+	width: 100%;
+	max-width: 380px;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-xl);
+	padding: 16px 18px;
+}
+
+.portal-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 8px;
+}
+
+.portal-title {
+	font-weight: 600;
+	font-size: 16px;
+}
+
+.portal li {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 0;
+	border-top: 1px solid var(--rule);
+	font-size: 14px;
+}
+
+.portal-t {
+	flex: 1;
+	min-width: 0;
+}
+
+.portal .mut {
+	font-size: 12.5px;
+	white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+	.w-panel {
+		width: 100%;
+	}
+
+	.s-main {
+		grid-template-columns: 1fr;
+		padding: 12px;
+	}
+
+	.demo-shop .w-panel {
+		left: 10px;
+		right: 10px;
+		width: auto;
+		bottom: 80px;
+	}
+
+	.w-toolbar {
+		gap: 2px;
+		padding: 4px;
+	}
+
+	.w-tool {
+		width: 30px;
+		height: 30px;
+	}
+
+	.w-tbtn {
+		padding: 0 6px;
+		font-size: 12.5px;
+	}
+
+	.w-editor-hint {
+		display: none;
+	}
+
+	.s-head {
+		gap: 16px;
+		padding: 0 16px;
+	}
+
+	.s-head span:nth-of-type(2) {
+		display: none;
+	}
+}

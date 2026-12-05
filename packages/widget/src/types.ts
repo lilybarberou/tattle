@@ -139,6 +139,14 @@ export interface InitOptions {
 	 * scrolls down. Default: the project's setting, else true.
 	 */
 	foldOnScroll?: boolean;
+	/**
+	 * true: the widget sends no request before it is first opened. It does
+	 * not read the project's settings (the look comes from your code and the
+	 * defaults), and "My reports" is checked when the panel opens. For a page
+	 * that must stay quiet until the person asks, like a public site that
+	 * contacts no other server on load. Default false.
+	 */
+	deferRequests?: boolean;
 	/** Default from navigator.language ("fr" if it starts with "fr", else "en"). */
 	locale?: Locale;
 	/**

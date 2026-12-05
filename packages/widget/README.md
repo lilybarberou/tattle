@@ -39,6 +39,7 @@ The script initializes itself from its `data-*` attributes and exposes `window.T
 | `data-fold-on-scroll`| `"false"` sets `foldOnScroll: false`       |
 | `data-release`       | `release`                                  |
 | `data-collect`       | `collect`: the collectors to keep, e.g. `"console, network"`, or `"none"` |
+| `data-defer-requests`| `"true"` sets `deferRequests: true`        |
 
 With `defer`/`async` your code may run before the script has loaded. To call the API that early, add this stub first. Queued calls are replayed in order when the SDK loads:
 
@@ -70,6 +71,7 @@ So an integration that sets something keeps it whatever the dashboard says, and 
 - A `theme` that sets surface colors without `theme.dark` stays light, as before, whatever the project's theme.
 - On a first visit the button waits for the project's settings (at most 2.5 s) so it does not change shape a moment later; with `showButton` or `launcher` in your code, it shows at once.
 - On a page with a Content-Security-Policy, the settings come from the same server as the reports: nothing to add to `connect-src`.
+- `deferRequests: true` (or `data-defer-requests="true"`) keeps the widget silent until the panel is first opened: it does not read the project's settings at all, so the look is the one your code fixes (and the defaults), and "My reports" is checked when the panel opens. Use it on a page that must contact no other server on load; with the script served from your own domain, nothing leaves the page before the person asks.
 
 | Shape       | `launcher` | What it is |
 | ----------- | ---------- | ---------- |
@@ -92,6 +94,7 @@ Tattle.init(options: {
   buttonStyle?: "label" | "round"        // "label": icon and "Feedback?"; "round": the icon alone
   icon?: "bubble" | "bug"                // default "bubble"
   foldOnScroll?: boolean                 // default true: on a phone, "label" folds into a circle while scrolling
+  deferRequests?: boolean                // true: no request before the panel is first opened; the project's settings are not read
   locale?: "fr" | "en"                   // default from navigator.language
   accentColor?: string                   // any CSS color, default the project's, else ink (#18181b, #f4f4f5 in dark mode); same as theme.accent
   theme?: TattleTheme                    // colors, font, corner radius: see "Match your app's design"

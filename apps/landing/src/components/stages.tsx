@@ -1,271 +1,376 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { Copy, Lang } from "@/i18n";
+import { celebrate } from "@/lib/moments";
+import { Face, type IssueState, Pill, Priority, State } from "./dashboard";
+import {
+	GitHubIcon,
+	NetworkIcon,
+	PackageIcon,
+	PullRequestIcon,
+	RouteIcon,
+	TerminalIcon,
+} from "./icons";
 
 /**
  * From the report to the fix, as one issue moves through the dashboard.
- * A real range input drives the clause on the left and the issue's state on
- * the right; the arrow keys work too. Dashboard labels stay in English, as in
- * the product.
+ * Four named steps drive the clause on the left and the issue on the
+ * right; at the last one, Done plays its big moment once.
  */
-
 type Stage = {
 	name: string;
 	clause: [string, string];
 	note: string;
-	status: { label: string; tone: string };
-	priority: string;
-	assignee: { name: string; agent?: boolean } | null;
+	state: IssueState;
+	urgent: boolean;
+	who: { name: string; agent?: boolean } | null;
 	pr: string | null;
-	activity: { who: string; what: string; at: string; quote?: string }[];
+	act: {
+		who: string;
+		what: string;
+		at: string;
+		agent?: boolean;
+		quote?: string;
+	}[];
 };
 
-const STAGES: Stage[] = [
-	{
-		name: "Signalé",
-		clause: ["D'abord, le rapport", "arrive en Triage"],
-		note: "Avec la capture, les quatre étapes avant l'erreur, la requête POST /api/checkout en 500, Chrome 131 sur macOS et la version 1.4.2.",
-		status: { label: "Triage", tone: "triage" },
-		priority: "No priority",
-		assignee: null,
-		pr: null,
-		activity: [
+const T = {
+	en: {
+		section: "From report to fix",
+		kick: "From report to fix",
+		steps: "Steps of the issue",
+		title: "Payment fails when I click “Pay”.",
+		error: "1 error",
+		failed: "1 failed request",
+		seen: "seen in 1.4.2",
+		priority: "Priority",
+		assignee: "Assignee",
+		pr: "Pull request",
+		none: "None",
+		nobody: "Nobody",
+		urgent: "Urgent",
+		noPriority: "No priority",
+		agent: "agent",
+		stages: [
 			{
-				who: "Marie Dupont",
-				what: "reported it from lune.example/panier",
-				at: "14:02",
+				name: "Reported",
+				clause: ["First, the report", "lands in Triage"],
+				note: "With the screenshot, the four steps before the error, the POST /api/checkout request that failed with a 500, Chrome 131 on macOS and version 1.4.2.",
+				state: "triage",
+				urgent: false,
+				who: null,
+				pr: null,
+				act: [
+					{
+						who: "Marie Dupont",
+						what: "reported it from lune.example/cart",
+						at: "14:02",
+					},
+				],
 			},
-		],
+			{
+				name: "Triaged",
+				clause: ["Then one key", "accepts it"],
+				note: "A accepts, M merges with a duplicate, X declines. Priority and assignee are set before, from the keyboard.",
+				state: "todo",
+				urgent: true,
+				who: { name: "Camille Laurent" },
+				pr: null,
+				act: [
+					{
+						who: "Marie Dupont",
+						what: "reported it from lune.example/cart",
+						at: "14:02",
+					},
+					{
+						who: "Camille Laurent",
+						what: "accepted it into Todo as Urgent",
+						at: "14:09",
+					},
+				],
+			},
+			{
+				name: "Assigned",
+				clause: ["Next, the agent", "opens the pull request"],
+				note: "Through MCP, the agent reads the report with get_report, finds the cause and links its pull request to the issue.",
+				state: "in_review",
+				urgent: true,
+				who: { name: "Triage bot", agent: true },
+				pr: "#318 Fix the cart total · open",
+				act: [
+					{
+						who: "Camille Laurent",
+						what: "assigned the triage bot",
+						at: "14:10",
+					},
+					{
+						who: "Triage bot",
+						what: "commented",
+						at: "14:16",
+						agent: true,
+						quote:
+							"TypeError in checkout.ts:88: total is undefined once a promo code is removed. Fix in #318.",
+					},
+				],
+			},
+			{
+				name: "Fixed",
+				clause: ["Then the merge", "closes it"],
+				note: "“Fixes Tattle #42” in the pull request: when it is merged, the issue is Done and Marie sees “Fixed” in her widget.",
+				state: "done",
+				urgent: true,
+				who: { name: "Triage bot", agent: true },
+				pr: "#318 Fix the cart total · merged",
+				act: [
+					{
+						who: "Camille Laurent",
+						what: "assigned the triage bot",
+						at: "14:10",
+					},
+					{
+						who: "Triage bot",
+						what: "linked pull request #318",
+						at: "14:31",
+						agent: true,
+					},
+					{
+						who: "GitHub",
+						what: "moved it to Done when #318 was merged",
+						at: "17:40",
+					},
+				],
+			},
+		] as Stage[],
 	},
-	{
-		name: "Trié",
-		clause: ["Puis une touche", "l'accepte"],
-		note: "A accepte, M fusionne avec un doublon, X refuse. Priorité et assignation se règlent avant, au clavier.",
-		status: { label: "Todo", tone: "open" },
-		priority: "Urgent",
-		assignee: { name: "Camille Laurent" },
-		pr: null,
-		activity: [
+	fr: {
+		section: "Du signalement au correctif",
+		kick: "Du signalement au correctif",
+		steps: "Les étapes du ticket",
+		title: "Le paiement échoue quand je clique sur « Payer ».",
+		error: "1 erreur",
+		failed: "1 requête échouée",
+		seen: "vu en 1.4.2",
+		priority: "Priorité",
+		assignee: "Assigné à",
+		pr: "Pull request",
+		none: "Aucune",
+		nobody: "Personne",
+		urgent: "Urgente",
+		noPriority: "Sans priorité",
+		agent: "agent",
+		stages: [
 			{
-				who: "Marie Dupont",
-				what: "reported it from lune.example/panier",
-				at: "14:02",
+				name: "Signalé",
+				clause: ["D’abord, le signalement", "arrive en Triage"],
+				note: "Avec la capture, les quatre étapes avant l’erreur, la requête POST /api/checkout en 500, Chrome 131 sur macOS et la version 1.4.2.",
+				state: "triage",
+				urgent: false,
+				who: null,
+				pr: null,
+				act: [
+					{
+						who: "Marie Dupont",
+						what: "l’a signalé depuis lune.example/panier",
+						at: "14:02",
+					},
+				],
 			},
 			{
-				who: "Camille Laurent",
-				what: "accepted it into Todo as Urgent",
-				at: "14:09",
+				name: "Trié",
+				clause: ["Puis une touche", "l’accepte"],
+				note: "A accepte, M fusionne avec un doublon, X refuse. La priorité et l’assignation se règlent avant, au clavier.",
+				state: "todo",
+				urgent: true,
+				who: { name: "Camille Laurent" },
+				pr: null,
+				act: [
+					{
+						who: "Marie Dupont",
+						what: "l’a signalé depuis lune.example/panier",
+						at: "14:02",
+					},
+					{
+						who: "Camille Laurent",
+						what: "l’a accepté dans À faire, en Urgente",
+						at: "14:09",
+					},
+				],
 			},
-		],
+			{
+				name: "Confié",
+				clause: ["Ensuite, l’agent", "ouvre la pull request"],
+				note: "Par MCP, l’agent lit le signalement avec get_report, trouve la cause et lie sa pull request au ticket.",
+				state: "in_review",
+				urgent: true,
+				who: { name: "Agent de tri", agent: true },
+				pr: "#318 Corriger le total du panier · ouverte",
+				act: [
+					{
+						who: "Camille Laurent",
+						what: "a confié le ticket à l’agent de tri",
+						at: "14:10",
+					},
+					{
+						who: "Agent de tri",
+						what: "a commenté",
+						at: "14:16",
+						agent: true,
+						quote:
+							"TypeError dans checkout.ts:88 : total est undefined une fois le code promo retiré. Correctif dans #318.",
+					},
+				],
+			},
+			{
+				name: "Corrigé",
+				clause: ["Enfin, la fusion", "le termine"],
+				note: "« Fixes Tattle #42 » dans la pull request : à la fusion, le ticket passe à Terminé et Marie voit « Corrigé » dans son widget.",
+				state: "done",
+				urgent: true,
+				who: { name: "Agent de tri", agent: true },
+				pr: "#318 Corriger le total du panier · fusionnée",
+				act: [
+					{
+						who: "Camille Laurent",
+						what: "a confié le ticket à l’agent de tri",
+						at: "14:10",
+					},
+					{
+						who: "Agent de tri",
+						what: "a lié la pull request #318",
+						at: "14:31",
+						agent: true,
+					},
+					{
+						who: "GitHub",
+						what: "l’a terminé à la fusion de #318",
+						at: "17:40",
+					},
+				],
+			},
+		] as Stage[],
 	},
-	{
-		name: "Confié",
-		clause: ["Ensuite, l'agent", "ouvre la PR"],
-		note: "Par MCP, l'agent lit le rapport avec get_report, trouve la cause et lie sa pull request à l'issue.",
-		status: { label: "In review", tone: "review" },
-		priority: "Urgent",
-		assignee: { name: "Triage bot", agent: true },
-		pr: "#318 Fix checkout total · open",
-		activity: [
-			{
-				who: "Marie Dupont",
-				what: "reported it from lune.example/panier",
-				at: "14:02",
-			},
-			{ who: "Camille Laurent", what: "assigned Triage bot", at: "14:10" },
-			{
-				who: "Triage bot",
-				what: "commented",
-				at: "14:16",
-				quote:
-					"TypeError in checkout.ts:88: total is undefined once a promo code is removed. Fix in #318.",
-			},
-		],
-	},
-	{
-		name: "Corrigé",
-		clause: ["Enfin, la fusion", "le clôt"],
-		note: "« Fixes Tattle #42 » dans la pull request : à la fusion, l'issue passe à Done et Marie voit « Corrigé » dans son widget.",
-		status: { label: "Done", tone: "done" },
-		priority: "Urgent",
-		assignee: { name: "Triage bot", agent: true },
-		pr: "#318 Fix checkout total · merged",
-		activity: [
-			{ who: "Camille Laurent", what: "assigned Triage bot", at: "14:10" },
-			{ who: "Triage bot", what: "linked pull request #318", at: "14:31" },
-			{
-				who: "GitHub",
-				what: "moved it to Done when #318 was merged",
-				at: "17:40",
-			},
-			{
-				who: "Marie Dupont",
-				what: "now sees Fixed in My reports",
-				at: "17:40",
-			},
-		],
-	},
-];
+} satisfies Copy<unknown>;
 
-function StateGlyph({ tone }: { tone: string }) {
-	if (tone === "done")
-		return (
-			<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-				<circle cx="7" cy="7" r="6" fill="currentColor" />
-				<path
-					d="M4.3 7.2l1.8 1.8 3.6-3.8"
-					fill="none"
-					stroke="#fff"
-					strokeWidth="1.5"
-				/>
-			</svg>
-		);
-	if (tone === "review")
-		return (
-			<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-				<circle
-					cx="7"
-					cy="7"
-					r="5.5"
-					fill="none"
-					stroke="currentColor"
-					strokeWidth="1.6"
-				/>
-				<path d="M7 1.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" />
-			</svg>
-		);
-	return (
-		<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-			<circle
-				cx="7"
-				cy="7"
-				r="5.5"
-				fill="none"
-				stroke="currentColor"
-				strokeWidth="1.6"
-				strokeDasharray={tone === "triage" ? "2.4 2" : undefined}
-			/>
-		</svg>
-	);
+function Who({ name, agent }: { name: string; agent?: boolean }): ReactNode {
+	if (name === "GitHub") return <GitHubIcon size={18} aria-hidden />;
+	return <Face name={name} size={18} agent={agent} />;
 }
 
-export function Stages() {
+export function Stages({ lang }: { lang: Lang }) {
+	const t = T[lang];
 	const [i, setI] = useState(0);
-	const s = STAGES[i];
+	const s = t.stages[i];
+	const state = useRef<HTMLSpanElement>(null);
+	const last = t.stages.length - 1;
+	const was = useRef(i);
+
+	// Done before the visitor's eyes: the big moment, once per arrival.
+	useEffect(() => {
+		if (i === last && was.current !== last) celebrate("done", state.current);
+		was.current = i;
+	}, [i, last]);
 
 	return (
-		<section
-			className="st"
-			aria-labelledby="st-title"
-			data-step-section="Du rapport au correctif"
-		>
-			<div className="st-left">
-				<h2 id="st-title" className="st-clause" key={s.name}>
-					<span>{s.clause[0]}</span> <span>{s.clause[1]}</span>
-				</h2>
-				<p className="st-note">{s.note}</p>
-			</div>
-
-			<div className="st-right">
-				<div className="iss" data-ui key={s.name}>
-					<div className="iss-head">
-						<span className="iss-num">#42</span>
-						<span className={`iss-state tone-${s.status.tone}`}>
-							<StateGlyph tone={s.status.tone} />
-							{s.status.label}
+		<>
+			<span className="kick">
+				<RouteIcon size={18} aria-hidden />
+				{t.kick}
+			</span>
+			<div className="stages">
+				<div>
+					<h2 className="clause" aria-live="polite">
+						{s.clause[0]}
+						<br />
+						<span className="mut">{s.clause[1]}</span>
+					</h2>
+					<p className="lead">{s.note}</p>
+				</div>
+				<div className="card iss">
+					<div className="iss-h">
+						<span className="num">#42</span>
+						<span ref={state} className="iss-state">
+							<State state={s.state} lang={lang} />
 						</span>
 					</div>
-					<p className="iss-title">
-						Le paiement échoue quand je clique sur « Payer ».
-					</p>
-					<p className="iss-evidence">
-						1 report · <b>1 error</b> · <b>1 failed request</b> · seen in 1.4.2
-					</p>
+					<p className="iss-t">{t.title}</p>
+					<div className="iss-sig">
+						<Pill tone="neg" icon={<TerminalIcon size={12} aria-hidden />}>
+							{t.error}
+						</Pill>
+						<Pill tone="neg" icon={<NetworkIcon size={12} aria-hidden />}>
+							{t.failed}
+						</Pill>
+						<Pill tone="neu" icon={<PackageIcon size={12} aria-hidden />}>
+							{t.seen}
+						</Pill>
+					</div>
 					<dl className="iss-props">
-						<dt>Priority</dt>
+						<dt>{t.priority}</dt>
 						<dd>
-							{s.priority === "Urgent" ? (
-								<span className="iss-urgent" aria-hidden="true">
-									!
-								</span>
+							<Priority urgent={s.urgent} />
+							{s.urgent ? (
+								t.urgent
 							) : (
-								<span className="iss-dash" aria-hidden="true">
-									—
-								</span>
+								<span className="mut">{t.noPriority}</span>
 							)}
-							{s.priority}
 						</dd>
-						<dt>Assignee</dt>
+						<dt>{t.assignee}</dt>
 						<dd>
-							{s.assignee ? (
+							{s.who ? (
 								<>
-									<span
-										className={
-											s.assignee.agent ? "iss-face is-agent" : "iss-face"
-										}
-										aria-hidden="true"
-									>
-										{s.assignee.agent ? "◆" : s.assignee.name[0]}
-									</span>
-									{s.assignee.name}
-									{s.assignee.agent && <span className="iss-tag">agent</span>}
+									<Face name={s.who.name} agent={s.who.agent} />
+									{s.who.name}
+									{s.who.agent && <span className="pill acc">{t.agent}</span>}
 								</>
 							) : (
-								"Unassigned"
+								<span className="mut">{t.nobody}</span>
 							)}
 						</dd>
-						<dt>Pull request</dt>
-						<dd>{s.pr ?? "None"}</dd>
+						<dt>{t.pr}</dt>
+						<dd>
+							{s.pr ? (
+								<>
+									<PullRequestIcon
+										size={16}
+										aria-hidden
+										style={{ color: "var(--state-review)" }}
+									/>
+									{s.pr}
+								</>
+							) : (
+								<span className="mut">{t.none}</span>
+							)}
+						</dd>
 					</dl>
-					<p className="iss-sub">Activity</p>
-					<ol className="iss-activity">
-						{s.activity.map((a) => (
+					<ol className="iss-act">
+						{s.act.map((a) => (
 							<li key={`${a.who}-${a.at}-${a.what}`}>
+								<Who name={a.who} agent={a.agent} />
 								<span>
 									<b>{a.who}</b> {a.what}
 								</span>
-								<time>{a.at}</time>
+								<time className="num">{a.at}</time>
 								{a.quote && <q>{a.quote}</q>}
 							</li>
 						))}
 					</ol>
 				</div>
 			</div>
-
-			<div className="st-slider">
-				<label htmlFor="st-range" className="sr-only">
-					Étape du parcours
-				</label>
-				<div className="st-track" aria-hidden="true">
-					<span
-						className="st-fill"
-						style={{ width: `${(i / (STAGES.length - 1)) * 100}%` }}
-					/>
-				</div>
-				<input
-					id="st-range"
-					type="range"
-					min={0}
-					max={STAGES.length - 1}
-					step={1}
-					value={i}
-					onChange={(e) => setI(Number(e.target.value))}
-					aria-valuetext={s.name}
-				/>
-				<ul className="st-names">
-					{STAGES.map((stage, n) => (
-						<li key={stage.name}>
-							<button
-								type="button"
-								aria-current={n === i}
-								onClick={() => setI(n)}
-							>
-								{stage.name}
-							</button>
-						</li>
-					))}
-				</ul>
-			</div>
-		</section>
+			<ol className="rail" aria-label={t.steps}>
+				{t.stages.map((stage, n) => (
+					<li key={stage.name}>
+						<button
+							type="button"
+							className={n < i ? "done" : undefined}
+							aria-current={n === i ? "step" : undefined}
+							onClick={() => setI(n)}
+						>
+							{stage.name}
+						</button>
+					</li>
+				))}
+			</ol>
+		</>
 	);
 }

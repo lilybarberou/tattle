@@ -1,0 +1,67 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"redirects": [
+		{
+			"source": "/",
+			"has": [
+				{
+					"type": "cookie",
+					"key": "tattle-lang",
+					"value": "fr"
+				}
+			],
+			"missing": [
+				{
+					"type": "header",
+					"key": "user-agent",
+					"value": ".*([Bb]ot|[Cc]rawl|[Ss]pider|[Ss]lurp|[Pp]review|Lighthouse|facebookexternalhit|[Ee]mbedly|WhatsApp|Telegram).*"
+				}
+			],
+			"destination": "/fr/",
+			"permanent": false
+		},
+		{
+			"source": "/",
+			"has": [
+				{
+					"type": "header",
+					"key": "accept-language",
+					"value": "[Ff][Rr].*"
+				}
+			],
+			"missing": [
+				{
+					"type": "cookie",
+					"key": "tattle-lang"
+				},
+				{
+					"type": "header",
+					"key": "user-agent",
+					"value": ".*([Bb]ot|[Cc]rawl|[Ss]pider|[Ss]lurp|[Pp]review|Lighthouse|facebookexternalhit|[Ee]mbedly|WhatsApp|Telegram).*"
+				}
+			],
+			"destination": "/fr/",
+			"permanent": false
+		}
+	],
+	"headers": [
+		{
+			"source": "/opengraph-image-:hash",
+			"headers": [
+				{
+					"key": "Content-Type",
+					"value": "image/png"
+				}
+			]
+		},
+		{
+			"source": "/fr/opengraph-image-:hash",
+			"headers": [
+				{
+					"key": "Content-Type",
+					"value": "image/png"
+				}
+			]
+		}
+	]
+}
