@@ -8,24 +8,6 @@ import {
 	useRouter,
 	useRouterState,
 } from "@tanstack/react-router";
-import {
-	BellIcon,
-	BotIcon,
-	ChartColumnIcon,
-	CheckIcon,
-	ChevronsUpDownIcon,
-	InboxIcon,
-	LanguagesIcon,
-	LightbulbIcon,
-	ListIcon,
-	LogOutIcon,
-	MenuIcon,
-	PlusIcon,
-	SearchIcon,
-	SettingsIcon,
-	ShieldIcon,
-	UsersIcon,
-} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -35,7 +17,30 @@ import {
 } from "#/components/app-actions";
 import { Brand } from "#/components/brand";
 import { CommandMenu } from "#/components/command-menu";
+import {
+	BellIcon,
+	BotIcon,
+	ChartColumnIcon,
+	CheckIcon,
+	ChevronsUpDownIcon,
+	type Icon as IconType,
+	InboxIcon,
+	LanguagesIcon,
+	LightbulbIcon,
+	ListIcon,
+	LogOutIcon,
+	MenuIcon,
+	MonitorIcon,
+	MoonIcon,
+	PlusIcon,
+	SearchIcon,
+	SettingsIcon,
+	ShieldIcon,
+	SunIcon,
+	UsersIcon,
+} from "#/components/icons";
 import { Face } from "#/components/issue-meta";
+import { LabelColorsProvider } from "#/components/labels";
 import {
 	type NewIssueDefaults,
 	NewIssueDialog,
@@ -67,6 +72,7 @@ import {
 } from "#/i18n/locales";
 import { useI18n } from "#/i18n/react";
 import { authClient } from "#/lib/auth-client";
+import { THEME_PREFERENCES, type ThemePreference, useTheme } from "#/lib/theme";
 import { cn } from "#/lib/utils";
 import {
 	getSessionFn,
@@ -108,7 +114,7 @@ function NavLink({
 }: {
 	to: string;
 	params?: Record<string, string>;
-	icon: typeof InboxIcon;
+	icon: IconType;
 	children: React.ReactNode;
 	count?: number;
 	onNavigate?: () => void;
@@ -121,12 +127,22 @@ function NavLink({
 			className="flex h-8 items-center gap-2.5 rounded-md px-2 text-muted-foreground hover:bg-active/70 hover:text-ink"
 			activeProps={{ className: "bg-active text-ink" }}
 		>
-			<Icon className="size-4" />
-			<span className="flex-1 truncate">{children}</span>
-			{count !== undefined && count > 0 && (
-				<span className="num rounded-full bg-surface px-1.5 text-xs font-medium text-ink">
-					{count}
-				</span>
+			{({ isActive }) => (
+				<>
+					{/* The current place takes the filled icon. */}
+					<Icon className="size-4" weight={isActive ? "fill" : "regular"} />
+					<span className="flex-1 truncate">{children}</span>
+					{count !== undefined && count > 0 && (
+						<span
+							className={cn(
+								"num rounded-full px-1.5 text-xs font-medium",
+								isActive ? "bg-brand text-surface" : "bg-surface text-ink",
+							)}
+						>
+							{count}
+						</span>
+					)}
+				</>
 			)}
 		</Link>
 	);
@@ -294,6 +310,7 @@ function SidebarContent({
 							</Link>
 						</DropdownMenuItem>
 						<LanguageMenu />
+						<ThemeMenu />
 						<DropdownMenuItem
 							onSelect={async () => {
 								await authClient.signOut();
@@ -370,6 +387,85 @@ function LanguageMenu() {
 	);
 }
 
+const THEME_ICONS = {
+	system: MonitorIcon,
+	light: SunIcon,
+	dark: MoonIcon,
+} satisfies Record<ThemePreference, IconType>;
+
+/** System, Light or Dark, kept on this device. */
+function ThemeChoices() {
+	const { m } = useI18n();
+	const { preference, setPreference } = useTheme();
+	return (
+		<DropdownMenuRadioGroup
+			value={preference}
+			onValueChange={(value) => {
+				const next = THEME_PREFERENCES.find((p) => p === value);
+				if (next) setPreference(next);
+			}}
+		>
+			{THEME_PREFERENCES.map((choice) => {
+				const Icon = THEME_ICONS[choice];
+				return (
+					<DropdownMenuRadioItem key={choice} value={choice}>
+						<Icon className="size-4 text-muted-foreground" />
+						{m.app.theme[choice]}
+					</DropdownMenuRadioItem>
+				);
+			})}
+		</DropdownMenuRadioGroup>
+	);
+}
+
+/** In the account menu, under the language. */
+function ThemeMenu() {
+	const { m } = useI18n();
+	const { theme } = useTheme();
+	const Icon = theme === "dark" ? MoonIcon : SunIcon;
+	return (
+		<DropdownMenuSub>
+			<DropdownMenuSubTrigger>
+				<Icon className="size-4" />
+				<span className="flex-1">{m.app.theme.label}</span>
+			</DropdownMenuSubTrigger>
+			<DropdownMenuSubContent className="w-44">
+				<ThemeChoices />
+			</DropdownMenuSubContent>
+		</DropdownMenuSub>
+	);
+}
+
+/** The same choice from the top bar, on a wide screen. */
+function ThemeButton() {
+	const { m } = useI18n();
+	const { theme } = useTheme();
+	const Icon = theme === "dark" ? MoonIcon : SunIcon;
+	return (
+		<DropdownMenu>
+			<DropdownMenuTrigger asChild>
+				<Button
+					size="icon-sm"
+					variant="ghost"
+					className="max-md:hidden"
+					aria-label={m.app.theme.change}
+					title={m.app.theme.change}
+				>
+					<Icon className="size-4" />
+				</Button>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="end" className="w-44">
+				<DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+					{m.app.theme.label}
+				</DropdownMenuLabel>
+				<ThemeChoices />
+			</DropdownMenuContent>
+		</DropdownMenu>
+	);
+}
+
+const NO_COLORS = {};
+
 function AppLayout() {
 	const { projects } = Route.useLoaderData();
 	const { m } = useI18n();
@@ -413,105 +509,111 @@ function AppLayout() {
 	}, []);
 
 	return (
-		<AppActionsContext.Provider value={actions}>
-			{/* First Tab stop: jumps past the sidebar. Hidden until focused. */}
-			<a
-				href="#content"
-				className="fixed top-2 left-2 z-50 -translate-y-[200%] rounded-md border bg-surface px-3 py-2 font-medium text-ink shadow-md focus:translate-y-0 focus-visible:outline-2"
-			>
-				{m.app.nav.skipToContent}
-			</a>
-			<div className="grid min-h-dvh md:h-dvh md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] md:grid-rows-[48px_minmax(0,1fr)]">
-				<aside
-					aria-label={m.app.nav.sidebar}
-					className="row-span-2 max-md:hidden"
+		<LabelColorsProvider
+			projectId={current?.id ?? null}
+			colors={current?.labelColors ?? NO_COLORS}
+		>
+			<AppActionsContext.Provider value={actions}>
+				{/* First Tab stop: jumps past the sidebar. Hidden until focused. */}
+				<a
+					href="#content"
+					className="fixed top-2 left-2 z-50 -translate-y-[200%] rounded-md border bg-surface px-3 py-2 font-medium text-ink shadow-md focus:translate-y-0 focus-visible:outline-2"
 				>
-					<SidebarContent />
-				</aside>
+					{m.app.nav.skipToContent}
+				</a>
+				<div className="grid min-h-dvh md:h-dvh md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] md:grid-rows-[48px_minmax(0,1fr)]">
+					<aside
+						aria-label={m.app.nav.sidebar}
+						className="row-span-2 max-md:hidden"
+					>
+						<SidebarContent />
+					</aside>
 
-				{/* Top bar: on the frame, no rule. Search centred on the sheet. */}
-				<header className="flex h-12 items-center gap-2 px-3 md:pr-[calc(var(--sheet-inset)+8px)] md:pl-2">
-					<Button
-						size="icon-sm"
-						variant="ghost"
-						className="md:hidden"
-						aria-label={m.app.nav.openMenu}
-						onClick={() => setMenuOpen(true)}
-					>
-						<MenuIcon className="size-5" />
-					</Button>
-					<span className="font-medium md:hidden">{current?.name}</span>
-					<button
-						type="button"
-						onClick={() => setSearchOpen(true)}
-						className="mx-auto hidden h-8 w-full max-w-[548px] items-center gap-2 rounded-md border bg-surface px-3 text-muted-foreground hover:border-control md:flex"
-					>
-						<SearchIcon className="size-4" />
-						<span className="flex-1 text-left">
-							{m.app.nav.searchPlaceholder}
-						</span>
-						<kbd>⌘K</kbd>
-					</button>
-					<div className="ml-auto flex items-center gap-1 md:ml-0">
+					{/* Top bar: on the frame, no rule. Search centred on the sheet. */}
+					<header className="flex h-12 items-center gap-2 px-3 md:pr-[calc(var(--sheet-inset)+8px)] md:pl-2">
 						<Button
 							size="icon-sm"
 							variant="ghost"
 							className="md:hidden"
-							aria-label={m.app.nav.search}
+							aria-label={m.app.nav.openMenu}
+							onClick={() => setMenuOpen(true)}
+						>
+							<MenuIcon className="size-5" />
+						</Button>
+						<span className="font-medium md:hidden">{current?.name}</span>
+						<button
+							type="button"
 							onClick={() => setSearchOpen(true)}
+							className="mx-auto hidden h-8 w-full max-w-[548px] items-center gap-2 rounded-md border bg-surface px-3 text-muted-foreground hover:border-control md:flex"
 						>
 							<SearchIcon className="size-4" />
-						</Button>
-						<Button
-							size="sm"
-							className="md:hidden"
-							onClick={() => setNewIssue({})}
-						>
-							<PlusIcon className="size-4" />
-							{m.app.nav.newShort}
-						</Button>
-					</div>
-				</header>
+							<span className="flex-1 text-left">
+								{m.app.nav.searchPlaceholder}
+							</span>
+							<kbd>⌘K</kbd>
+						</button>
+						<div className="ml-auto flex items-center gap-1 md:ml-0">
+							<Button
+								size="icon-sm"
+								variant="ghost"
+								className="md:hidden"
+								aria-label={m.app.nav.search}
+								onClick={() => setSearchOpen(true)}
+							>
+								<SearchIcon className="size-4" />
+							</Button>
+							<ThemeButton />
+							<Button
+								size="sm"
+								className="md:hidden"
+								onClick={() => setNewIssue({})}
+							>
+								<PlusIcon className="size-4" />
+								{m.app.nav.newShort}
+							</Button>
+						</div>
+					</header>
 
-				{/* The sheet: white, inset 8px right and bottom, 16px corners, 1px edge, no shadow. */}
-				<main
-					id="content"
-					tabIndex={-1}
-					className={cn(
-						"min-w-0 overflow-y-auto bg-surface outline-none",
-						"md:mr-[var(--sheet-inset)] md:mb-[var(--sheet-inset)] md:rounded-[var(--radius-sheet)] md:border",
-					)}
-				>
-					<Outlet />
-				</main>
-			</div>
+					{/* The sheet: white, inset 8px right and bottom, 16px corners, 1px edge, no shadow. */}
+					<main
+						id="content"
+						tabIndex={-1}
+						className={cn(
+							"min-w-0 overflow-y-auto bg-surface outline-none",
+							"md:mr-[var(--sheet-inset)] md:mb-[var(--sheet-inset)] md:rounded-[var(--radius-sheet)] md:border",
+						)}
+					>
+						<Outlet />
+					</main>
+				</div>
 
-			<Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-				<SheetContent side="left" className="w-[85vw] max-w-80 bg-ground p-0">
-					<SheetTitle className="sr-only">{m.app.nav.menu}</SheetTitle>
-					<SheetDescription className="sr-only">
-						{m.app.nav.menuDescription}
-					</SheetDescription>
-					<SidebarContent inSheet onNavigate={() => setMenuOpen(false)} />
-				</SheetContent>
-			</Sheet>
+				<Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+					<SheetContent side="left" className="w-[85vw] max-w-80 bg-ground p-0">
+						<SheetTitle className="sr-only">{m.app.nav.menu}</SheetTitle>
+						<SheetDescription className="sr-only">
+							{m.app.nav.menuDescription}
+						</SheetDescription>
+						<SidebarContent inSheet onNavigate={() => setMenuOpen(false)} />
+					</SheetContent>
+				</Sheet>
 
-			{current && (
-				<>
-					<NewIssueDialog
-						open={newIssue !== null}
-						onOpenChange={(open) => !open && setNewIssue(null)}
-						project={current}
-						defaults={newIssue ?? undefined}
-					/>
-					<CommandMenu
-						open={searchOpen}
-						onOpenChange={setSearchOpen}
-						projectId={current.id}
-						onNewIssue={(type) => setNewIssue({ type })}
-					/>
-				</>
-			)}
-		</AppActionsContext.Provider>
+				{current && (
+					<>
+						<NewIssueDialog
+							open={newIssue !== null}
+							onOpenChange={(open) => !open && setNewIssue(null)}
+							project={current}
+							defaults={newIssue ?? undefined}
+						/>
+						<CommandMenu
+							open={searchOpen}
+							onOpenChange={setSearchOpen}
+							projectId={current.id}
+							onNewIssue={(type) => setNewIssue({ type })}
+						/>
+					</>
+				)}
+			</AppActionsContext.Provider>
+		</LabelColorsProvider>
 	);
 }

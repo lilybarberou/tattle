@@ -1,11 +1,12 @@
 import { Link, notFound, useRouter } from "@tanstack/react-router";
-import { ChevronUpIcon, PlusIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import * as z from "zod/mini";
+import { ChevronUpIcon, PlusIcon } from "#/components/icons";
 import { DEFAULT_LOCALE, LOCALES, type Locale, messages } from "#/i18n";
 import { portalPath } from "#/i18n/portal-address";
 import { useI18n } from "#/i18n/react";
+import { celebrate } from "#/lib/moments";
 import { lenient } from "#/lib/search-params";
 import { cn } from "#/lib/utils";
 import {
@@ -15,7 +16,7 @@ import {
 	portalVoteFn,
 } from "#/server/fns";
 import type { PortalRequest } from "#/server/Portal";
-import { BrandMark } from "./brand";
+import { AnimatedLogo, type AnimatedLogoHandle } from "./animated-logo";
 import { LanguageSwitcher } from "./language-switcher";
 import { Button } from "./ui/button";
 import {
@@ -187,6 +188,8 @@ export function PortalPage({
 }) {
 	const { project, requests } = data;
 	const router = useRouter();
+	// A sent idea: the logo jumps and bubbles leave it.
+	const logo = useRef<AnimatedLogoHandle>(null);
 	const [suggesting, setSuggesting] = useState(false);
 	const [justVoted, setJustVoted] = useState<number | null>(null);
 	const [notifyEmail, setNotifyEmail] = useState("");
@@ -214,7 +217,7 @@ export function PortalPage({
 				<header className="flex flex-wrap items-end justify-between gap-4">
 					<div>
 						<p className="flex items-center gap-2 font-medium text-muted-foreground">
-							<BrandMark className="size-4" />
+							<AnimatedLogo ref={logo} size={16} decorative />
 							{project.name}
 						</p>
 						<h1 className="mt-2 text-[28px] leading-9 font-semibold tracking-[-0.01em]">
@@ -348,6 +351,8 @@ export function PortalPage({
 								});
 								setSuggesting(false);
 								toast.success(t.thanks);
+								void logo.current?.play("success");
+								celebrate("sent", logo.current?.element());
 								await router.invalidate();
 							} catch (error) {
 								toast.error(

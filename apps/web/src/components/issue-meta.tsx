@@ -3,10 +3,13 @@ import {
 	BugIcon,
 	LightbulbIcon,
 	MessageCircleIcon,
-} from "lucide-react";
+	UserIcon,
+} from "#/components/icons";
 import { useI18n } from "#/i18n/react";
+import { initials } from "#/lib/initials";
 import { cn } from "#/lib/utils";
 import { type IssueStatus, PRIORITY_LABELS } from "#/shared/issues";
+import { hueOf } from "#/shared/labels";
 
 /** Each status's colour; its name is `m.common.status`. */
 export const STATUS_META: Record<IssueStatus, { className: string }> = {
@@ -23,13 +26,28 @@ export const STATUS_META: Record<IssueStatus, { className: string }> = {
 /** A 14px glyph with its accessible name as a <title>. */
 function Glyph({
 	label,
+	decorative = false,
 	className,
 	children,
 }: {
 	label: string;
+	decorative?: boolean;
 	className?: string;
 	children: React.ReactNode;
 }) {
+	if (decorative)
+		return (
+			<svg
+				width={14}
+				height={14}
+				viewBox="0 0 14 14"
+				fill="none"
+				aria-hidden
+				className={className}
+			>
+				{children}
+			</svg>
+		);
 	return (
 		<svg
 			width={14}
@@ -50,14 +68,18 @@ function Glyph({
 export function StatusIcon({
 	status,
 	className,
+	decorative = false,
 }: {
 	status: IssueStatus;
 	className?: string;
+	/** Its word is written next to it: screen readers skip the glyph. */
+	decorative?: boolean;
 }) {
 	const { m } = useI18n();
 	const meta = STATUS_META[status];
 	const common = {
 		label: m.common.status[status],
+		decorative,
 		className: cn("shrink-0", meta.className, className),
 	};
 	switch (status) {
@@ -139,6 +161,31 @@ export function StatusIcon({
 				</Glyph>
 			);
 	}
+}
+
+/**
+ * A status as its glyph and its word, wherever a status is shown: the colour
+ * helps, the word carries the meaning.
+ */
+export function StatusBadge({
+	status,
+	className,
+}: {
+	status: IssueStatus;
+	className?: string;
+}) {
+	const { m } = useI18n();
+	return (
+		<span
+			className={cn(
+				"inline-flex flex-none items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground",
+				className,
+			)}
+		>
+			<StatusIcon status={status} decorative />
+			{m.common.status[status]}
+		</span>
+	);
 }
 
 /** Signal bars for high to low; a filled square for urgent; a dashed line for none. */
@@ -241,16 +288,6 @@ export function IssueNumber({
 	);
 }
 
-/** A stable hue per name (FNV-1a), so the same person keeps the same tint. */
-const hueOf = (key: string) => {
-	let hash = 0x811c9dc5;
-	for (const char of key) {
-		hash ^= char.charCodeAt(0);
-		hash = Math.imul(hash, 0x01000193) >>> 0;
-	}
-	return hash % 360;
-};
-
 /** A reporter wrote last in one of the issue's conversations. */
 export function AwaitingReply({ className }: { className?: string }) {
 	const { m } = useI18n();
@@ -266,34 +303,28 @@ export function AwaitingReply({ className }: { className?: string }) {
 	);
 }
 
-export function LabelChip({ children }: { children: string }) {
-	return (
-		<span className="inline-flex h-5 flex-none items-center gap-1.5 rounded-full border px-2 text-xs whitespace-nowrap text-muted-foreground">
-			<span
-				aria-hidden
-				className="size-1.5 rounded-full"
-				style={{ background: `hsl(${hueOf(children)} 45% 50%)` }}
-			/>
-			{children}
-		</span>
-	);
-}
-
-/** A person or an agent: a stable initial on a pale tint of their own hue. */
+/**
+ * A person or an agent. A person: two initials on a pale tint of their own
+ * hue (a deeper one at night). Someone who gave no name: a dashed outline.
+ */
 export function Face({
 	name,
 	id,
 	kind = "user",
 	size = 20,
+	anonymous = false,
 	className,
 }: {
 	name: string;
 	id?: string | null;
 	kind?: "user" | "agent" | "system";
 	size?: number;
+	/** The reporter left no name or email: `name` is only the fallback word. */
+	anonymous?: boolean;
 	className?: string;
 }) {
 	const { m } = useI18n();
+	const box = { width: size, height: size };
 	if (kind === "agent") {
 		return (
 			<span
@@ -302,27 +333,47 @@ export function Face({
 					"inline-flex flex-none items-center justify-center rounded-full bg-brand-soft text-brand",
 					className,
 				)}
-				style={{ width: size, height: size }}
+				style={box}
 			>
 				<BotIcon style={{ width: size * 0.62, height: size * 0.62 }} />
 			</span>
 		);
 	}
+	if (anonymous) {
+		return (
+			<span
+				title={name}
+				className={cn(
+					"inline-flex flex-none items-center justify-center rounded-full border border-dashed border-control text-muted-foreground",
+					className,
+				)}
+				style={box}
+			>
+				<UserIcon style={{ width: size * 0.6, height: size * 0.6 }} />
+			</span>
+		);
+	}
+	const letters = initials(name);
 	return (
 		<span
 			title={name}
 			className={cn(
-				"inline-flex flex-none items-center justify-center rounded-full font-medium text-[#1f2328]",
+				"inline-flex flex-none items-center justify-center rounded-full font-medium tracking-[-0.02em] text-face-ink",
 				className,
 			)}
 			style={{
-				width: size,
-				height: size,
-				fontSize: Math.max(10, Math.round(size * 0.48)),
-				background: `hsl(${hueOf(id ?? name)} 60% 86%)`,
+				...box,
+				fontSize: Math.max(
+					9,
+					Math.round(size * (letters.length > 1 ? 0.4 : 0.48)),
+				),
+				background: `hsl(${hueOf(id ?? name)} var(--face-saturation) var(--face-lightness))`,
 			}}
 		>
-			{(name.trim()[0] ?? "?").toUpperCase()}
+			{letters}
 		</span>
 	);
 }
+
+/** Kept here too: chips were imported from this module before. */
+export { LabelChip } from "./labels";

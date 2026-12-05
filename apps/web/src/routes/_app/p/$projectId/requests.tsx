@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { PlusIcon } from "lucide-react";
 import * as z from "zod/mini";
 import { useAppActions } from "#/components/app-actions";
-import { StatusIcon } from "#/components/issue-meta";
+import { PlusIcon } from "#/components/icons";
+import { StatusBadge } from "#/components/issue-meta";
 import { PageHeader } from "#/components/page-header";
 import { Button } from "#/components/ui/button";
 import { useI18n } from "#/i18n/react";
@@ -121,10 +121,10 @@ function RequestsPage() {
 										/>
 									</span>
 								</span>
-								<span className="hidden items-center gap-1.5 text-muted-foreground sm:flex">
-									<StatusIcon status={request.status} />
-									{m.common.status[request.status]}
-								</span>
+								<StatusBadge
+									status={request.status}
+									className="text-sm max-sm:hidden"
+								/>
 								<span className="num text-right">
 									<span className="font-medium">{number(request.demand)}</span>
 									<span className="text-muted-foreground">

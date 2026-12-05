@@ -66,6 +66,12 @@ export const project = pgTable(
 		identitySecret: text("identity_secret"),
 		// The language of its Discord and Slack messages.
 		chatLocale: text("chat_locale").notNull().default("en"),
+		// The colour chosen for each label, by label: { "checkout": "orange" }.
+		// A label missing here keeps the hue computed from its name.
+		labelColors: jsonb("label_colors")
+			.$type<Record<string, string>>()
+			.notNull()
+			.default({}),
 		createdAt: createdAt(),
 	},
 	(t) => [uniqueIndex("project_org_slug_idx").on(t.organizationId, t.slug)],

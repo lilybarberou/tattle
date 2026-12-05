@@ -6,19 +6,18 @@ import {
 	useNavigate,
 	useRouter,
 } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { DuplicateSuggestion } from "#/components/duplicate-suggestion";
 import {
 	ChevronDownIcon,
 	ChevronRightIcon,
 	GitPullRequestIcon,
-	MessageCircleIcon,
 	PencilIcon,
 	SearchIcon,
 	SendIcon,
-	Trash2Icon,
-} from "lucide-react";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { DuplicateSuggestion } from "#/components/duplicate-suggestion";
+	TrashIcon,
+} from "#/components/icons";
 import {
 	Face,
 	IssueNumber,
@@ -35,17 +34,18 @@ import {
 } from "#/components/pickers";
 import {
 	countErrors,
-	errorSignal,
 	ReportFacts,
 	ReportLogs,
 	Screenshot,
 	SeenIn,
 } from "#/components/report-evidence";
+import { Signal } from "#/components/signal";
 import { errorStatus } from "#/components/status-page";
 import { RelativeTime } from "#/components/time";
 import { Button } from "#/components/ui/button";
 import type { Messages } from "#/i18n";
 import { useI18n } from "#/i18n/react";
+import { useMomentWhen } from "#/lib/moments";
 import { useInlineConfirm } from "#/lib/use-inline-confirm";
 import { cn } from "#/lib/utils";
 import {
@@ -152,13 +152,12 @@ function ReportBlock({
 	/** Only for owners and admins: deleting cannot be undone. */
 	onDelete?: () => Promise<void>;
 }) {
-	const { m, locale } = useI18n();
+	const { m } = useI18n();
 	const [open, setOpen] = useState(defaultOpen);
 	const { confirming, setConfirming, trigger, cancel } = useInlineConfirm();
 	const name =
 		report.reporter?.name || report.reporter?.email || m.issues.page.anonymous;
 	const { errors, failed } = countErrors(report);
-	const signal = errorSignal(errors, failed, locale);
 	return (
 		<article className="rounded-lg border">
 			<button
@@ -175,6 +174,7 @@ function ReportBlock({
 				<Face
 					name={name}
 					id={report.reporter?.id ?? report.reporter?.email}
+					anonymous={!report.reporter?.name && !report.reporter?.email}
 					size={22}
 				/>
 				<span className="min-w-0 flex-1">
@@ -189,15 +189,11 @@ function ReportBlock({
 						</span>
 					)}
 				</span>
-				{report.awaitingReply && (
-					<span className="flex flex-none items-center gap-1 rounded-full bg-brand-soft px-2 text-xs font-medium text-brand">
-						<MessageCircleIcon className="size-3" />
-						{m.issues.page.waitingForReply}
-					</span>
-				)}
-				{signal && (
-					<span className="num flex-none rounded-full bg-pill-negative px-2 text-xs font-medium text-pill-negative-ink">
-						{signal}
+				{(report.awaitingReply || errors > 0 || failed > 0) && (
+					<span className="flex flex-none flex-wrap justify-end gap-1.5">
+						{report.awaitingReply && <Signal kind="reply" />}
+						{errors > 0 && <Signal kind="errors" count={errors} />}
+						{failed > 0 && <Signal kind="failed" count={failed} />}
 					</span>
 				)}
 			</button>
@@ -231,7 +227,7 @@ function ReportBlock({
 										className="text-muted-foreground"
 										onClick={() => setConfirming(true)}
 									>
-										<Trash2Icon />
+										<TrashIcon />
 										{m.issues.page.deleteReport}
 									</Button>
 								)}
@@ -499,6 +495,9 @@ function IssuePage() {
 	const { projectId } = Route.useParams();
 	const router = useRouter();
 	const { issue } = detail;
+	// Done before your eyes (a merged pull request, or set here): a big moment.
+	const statusAnchor = useRef<HTMLDivElement>(null);
+	useMomentWhen(issue.status === "done", "done", statusAnchor);
 	const [title, setTitle] = useState(issue.title);
 	const [comment, setComment] = useState("");
 	const [merging, setMerging] = useState(false);
@@ -821,11 +820,13 @@ function IssuePage() {
 			>
 				<div className="space-y-1 lg:sticky lg:top-5">
 					<PropertyRow label={p.status}>
-						<StatusPicker
-							value={issue.status}
-							onChange={(status) => update({ status })}
-							className="w-full"
-						/>
+						<div ref={statusAnchor} className="rounded-md">
+							<StatusPicker
+								value={issue.status}
+								onChange={(status) => update({ status })}
+								className="w-full"
+							/>
+						</div>
 					</PropertyRow>
 					<PropertyRow label={p.priority}>
 						<PriorityPicker
@@ -991,7 +992,7 @@ function IssuePage() {
 									className="-ml-2 text-muted-foreground"
 									onClick={() => setDeleting(true)}
 								>
-									<Trash2Icon className="size-4" />
+									<TrashIcon className="size-4" />
 									{p.deleteIssue}
 								</Button>
 							)}

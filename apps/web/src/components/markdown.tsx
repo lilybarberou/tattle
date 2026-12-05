@@ -1,7 +1,7 @@
-import { ImageIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { ImageIcon } from "#/components/icons";
 import { useI18n } from "#/i18n/react";
 import { cn } from "#/lib/utils";
 

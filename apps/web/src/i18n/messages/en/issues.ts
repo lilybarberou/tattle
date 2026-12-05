@@ -61,6 +61,9 @@ export const issues = {
 		labels: "Labels",
 		findLabel: "Find or create a label…",
 		createLabel: (label: string) => `Create “${label}”`,
+		labelColor: (label: string) => `Colour of “${label}”`,
+		changeLabelColor: (label: string) => `Change the colour of “${label}”`,
+		backToLabels: "Back to labels",
 	},
 	// The activity timeline: "<name> <what they did>"
 	activity: {

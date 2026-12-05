@@ -1,14 +1,18 @@
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
-import { SendIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { BrandMark } from "#/components/brand";
+import {
+	AnimatedLogo,
+	type AnimatedLogoHandle,
+} from "#/components/animated-logo";
+import { SendIcon } from "#/components/icons";
 import { LanguageSwitcher } from "#/components/language-switcher";
 import { RelativeTime } from "#/components/time";
 import { Button } from "#/components/ui/button";
 import { Textarea } from "#/components/ui/textarea";
 import { useI18n } from "#/i18n/react";
 import { headMessages } from "#/i18n/route";
+import { celebrate } from "#/lib/moments";
 import { cn } from "#/lib/utils";
 import {
 	getThreadLinkFn,
@@ -86,12 +90,34 @@ function ThreadPage() {
 	const expired = data.expired;
 	const { m } = useI18n();
 	const t = m.publicPages.thread;
+	const logo = useRef<AnimatedLogoHandle>(null);
 
 	// Opening the page reads the team's messages.
 	useEffect(() => {
 		if (!expired)
 			void markThreadLinkReadFn({ data: { token } }).catch(() => undefined);
 	}, [expired, token]);
+
+	// A reply from the team this device hasn't seen: the logo's eye grows
+	// once (and a phone taps lightly). Nothing opens or moves by itself.
+	const threadId = data.expired ? null : data.thread.id;
+	const newestReply = data.expired
+		? undefined
+		: data.thread.messages.filter((message) => message.from === "team").at(-1)
+				?.createdAt;
+	useEffect(() => {
+		if (!threadId || !newestReply) return;
+		const key = `tattle-thread-seen:${threadId}`;
+		try {
+			const seen = window.localStorage.getItem(key);
+			if (seen && seen >= newestReply) return;
+			window.localStorage.setItem(key, newestReply);
+		} catch {
+			// No storage: still greet the reply once, on this visit.
+		}
+		void logo.current?.play("ping");
+		celebrate("reply", logo.current?.element());
+	}, [threadId, newestReply]);
 
 	if (data.expired) return <Notice title={t.expired} text={t.expiredHelp} />;
 	const { project, thread } = data;
@@ -103,6 +129,8 @@ function ThreadPage() {
 			await replyThreadLinkFn({ data: { token, body } });
 			setBody("");
 			toast.success(t.sent);
+			void logo.current?.play("success");
+			celebrate("sent", logo.current?.element());
 			await router.invalidate();
 		} catch (error) {
 			toast.error(
@@ -118,7 +146,7 @@ function ThreadPage() {
 			<main className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
 				<div className="flex items-center justify-between gap-4">
 					<p className="flex items-center gap-2 font-medium text-muted-foreground">
-						<BrandMark className="size-4" />
+						<AnimatedLogo ref={logo} size={16} decorative />
 						{project}
 					</p>
 					<LanguageSwitcher />

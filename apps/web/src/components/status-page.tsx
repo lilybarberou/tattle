@@ -1,5 +1,5 @@
 import { Link, useMatch, useRouter } from "@tanstack/react-router";
-import { BrandMark } from "#/components/brand";
+import { AnimatedLogo } from "#/components/animated-logo";
 import { Button } from "#/components/ui/button";
 import { useI18n } from "#/i18n/react";
 
@@ -32,7 +32,12 @@ function StatusPage({
 	const { m } = useI18n();
 	const body = (
 		<div className="w-full max-w-md space-y-3 text-center">
-			{!inApp && <BrandMark className="mx-auto size-6" />}
+			{/* The bubble tilts its head, then comes back. */}
+			<AnimatedLogo
+				size={inApp ? 40 : 28}
+				gesture="error"
+				className="mx-auto flex w-fit"
+			/>
 			<h1 className="text-xl font-semibold text-balance">{title}</h1>
 			<p className="text-pretty text-muted-foreground">{text}</p>
 			{details && (
@@ -94,6 +99,23 @@ export function ErrorPage({ error }: { error: unknown }) {
 				{m.common.actions.retry}
 			</Button>
 		</StatusPage>
+	);
+}
+
+/**
+ * What a page shows while it loads for more than a moment (the router's
+ * pending component): the logo's eye breathing, in place of a spinner.
+ */
+export function PendingPage() {
+	const { m } = useI18n();
+	return (
+		<div
+			role="status"
+			className="flex min-h-full flex-1 items-center justify-center px-4 py-16"
+		>
+			<AnimatedLogo size={32} gesture="load" />
+			<span className="sr-only">{m.app.status.loading}</span>
+		</div>
 	);
 }
 

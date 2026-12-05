@@ -6,8 +6,8 @@ import {
 } from "@tanstack/react-router";
 import { useState } from "react";
 import * as z from "zod/mini";
+import { AnimatedLogo } from "#/components/animated-logo";
 import { authErrorMessage } from "#/components/auth-shell";
-import { Brand } from "#/components/brand";
 import { LanguageSwitcher } from "#/components/language-switcher";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -126,7 +126,7 @@ function LoginPage() {
 		return (
 			<main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-ground px-4 py-10">
 				<LanguageSwitcher className="absolute top-4 right-4" />
-				<Brand className="text-base" />
+				<AnimatedLogo word gesture="arrive" className="text-base" />
 				<div className="w-full max-w-sm space-y-6 rounded-2xl border bg-surface p-7">
 					<div className="space-y-2">
 						<h1 className="text-xl font-semibold">{t.wrongAccountTitle}</h1>
@@ -160,7 +160,7 @@ function LoginPage() {
 	return (
 		<main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-ground px-4 py-10">
 			<LanguageSwitcher className="absolute top-4 right-4" />
-			<Brand className="text-base" />
+			<AnimatedLogo word gesture="arrive" className="text-base" />
 			<div className="w-full max-w-sm space-y-6 rounded-2xl border bg-surface p-7">
 				<div className="space-y-1">
 					<h1 className="text-xl font-semibold">{heading}</h1>

@@ -5,10 +5,10 @@ import {
 	useNavigate,
 	useRouter,
 } from "@tanstack/react-router";
-import { RefreshCwIcon, SendIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CodeBlock } from "#/components/code-block";
+import { RefreshCwIcon, SendIcon, TrashIcon } from "#/components/icons";
 import { PageHeader } from "#/components/page-header";
 import { SettingsSection } from "#/components/settings-section";
 import { RelativeTime } from "#/components/time";
@@ -428,7 +428,7 @@ Tattle.identify({ id: user.id, email: user.email, name: user.name, plan: user.pl
 										await router.invalidate();
 									}}
 								>
-									<Trash2Icon className="size-4" />
+									<TrashIcon className="size-4" />
 								</Button>
 							)}
 						</div>
@@ -574,7 +574,7 @@ Tattle.identify({ id: user.id, email: user.email, name: user.name, plan: user.pl
 												await router.invalidate();
 											}}
 										>
-											<Trash2Icon className="size-4" />
+											<TrashIcon className="size-4" />
 										</Button>
 									)}
 								</div>

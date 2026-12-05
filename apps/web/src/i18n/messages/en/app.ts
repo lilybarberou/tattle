@@ -30,6 +30,13 @@ export const app = {
 	language: {
 		saveFailed: "The language was not changed",
 	},
+	theme: {
+		label: "Theme",
+		change: "Change the theme",
+		system: "System",
+		light: "Light",
+		dark: "Dark",
+	},
 	command: {
 		title: "Search",
 		description: "Search issues or run a command",
@@ -82,6 +89,7 @@ export const app = {
 		notFoundText: "The address may be wrong, or what it showed was deleted.",
 		errorTitle: "This page couldn't load",
 		errorText: "Something went wrong while loading it. Try again in a moment.",
+		loading: "Loading…",
 	},
 	ui: {
 		close: "Close",

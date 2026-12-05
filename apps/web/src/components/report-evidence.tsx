@@ -1,6 +1,5 @@
-import { ExternalLinkIcon, ImageOffIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { DEFAULT_LOCALE, type Locale, messages } from "#/i18n";
+import { ExternalLinkIcon, ImageOffIcon } from "#/components/icons";
 import { useI18n } from "#/i18n/react";
 import { cn } from "#/lib/utils";
 import type { ReportDto, SeenInRelease } from "#/server/Issues";
@@ -90,20 +89,6 @@ export const messageBody = (message: string, title: string) => {
 		first.trim() === title.trim() ||
 		(title.endsWith("…") && first.startsWith(title.slice(0, -1)));
 	return (sameAsTitle ? rest.join("\n") : message).trim();
-};
-
-/** "1 error · 2 failed", or null when the report is clean. */
-export const errorSignal = (
-	errors: number,
-	failed: number,
-	locale: Locale = DEFAULT_LOCALE,
-) => {
-	const m = messages(locale).issues.evidence;
-	return (
-		[errors ? m.errors(errors) : null, failed ? m.failed(failed) : null]
-			.filter(Boolean)
-			.join(" · ") || null
-	);
 };
 
 export const countErrors = (report: ReportDto) => ({

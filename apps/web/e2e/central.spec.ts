@@ -72,7 +72,8 @@ test("a bug reported from the widget is triaged, discussed and answered back to 
 		await expect(
 			item.getByRole("img", { name: "Has a screenshot" }),
 		).toBeVisible();
-		await expect(item).toContainText("1 error · 1 failed");
+		await expect(item).toContainText("1 error");
+		await expect(item).toContainText("1 failed request");
 
 		await item.click();
 		const selected = dashboard.getByRole("region", { name: "Selected report" });

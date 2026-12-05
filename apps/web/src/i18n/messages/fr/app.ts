@@ -31,6 +31,13 @@ export const app: typeof en = {
 	language: {
 		saveFailed: "La langue n'a pas été changée",
 	},
+	theme: {
+		label: "Thème",
+		change: "Changer de thème",
+		system: "Système",
+		light: "Clair",
+		dark: "Sombre",
+	},
 	command: {
 		title: "Rechercher",
 		description: "Rechercher un ticket ou lancer une commande",
@@ -86,6 +93,7 @@ export const app: typeof en = {
 		errorTitle: "Cette page n'a pas pu se charger",
 		errorText:
 			"Une erreur est survenue pendant le chargement. Réessayez dans un instant.",
+		loading: "Chargement…",
 	},
 	ui: {
 		close: "Fermer",

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { IssueNumber, StatusIcon } from "#/components/issue-meta";
+import { IssueNumber, StatusBadge, StatusIcon } from "#/components/issue-meta";
 import { PageHeader } from "#/components/page-header";
 import { ReportsChart } from "#/components/reports-chart";
 import { RelativeTime } from "#/components/time";
@@ -100,13 +100,13 @@ function IssueList({
 					<Link
 						to="/p/$projectId/issues/$number"
 						params={{ projectId, number: String(issue.number) }}
-						className="grid grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-2 py-2 hover:bg-raised"
+						className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2.5 rounded-md px-2 py-2 hover:bg-raised"
 					>
-						<StatusIcon status={issue.status} />
 						<span className="flex min-w-0 items-center gap-2">
 							<span className="truncate font-medium">{issue.title}</span>
 							<IssueNumber number={issue.number} className="flex-none" />
 						</span>
+						<StatusBadge status={issue.status} className="max-sm:hidden" />
 						<span className="num text-muted-foreground">{measure(issue)}</span>
 					</Link>
 				</li>
@@ -220,7 +220,7 @@ function OverviewPage() {
 										}
 										className="grid grid-cols-[14px_96px_minmax(0,1fr)_40px] items-center gap-2.5 rounded-md px-2 py-2 hover:bg-raised"
 									>
-										<StatusIcon status={status} />
+										<StatusIcon status={status} decorative />
 										<span>{m.common.status[status]}</span>
 										<span className="h-[3px] rounded-full bg-rule">
 											<span

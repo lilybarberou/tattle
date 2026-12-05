@@ -5,24 +5,23 @@ import {
 	useNavigate,
 	useRouter,
 } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import * as z from "zod/mini";
+import { AnimatedLogo } from "#/components/animated-logo";
+import { DuplicateSuggestion } from "#/components/duplicate-suggestion";
 import {
 	ArrowLeftIcon,
 	CheckIcon,
-	ImageIcon,
 	InboxIcon,
 	MaximizeIcon,
 	MergeIcon,
 	XIcon,
-} from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
-import * as z from "zod/mini";
-import { DuplicateSuggestion } from "#/components/duplicate-suggestion";
+} from "#/components/icons";
 import {
-	AwaitingReply,
 	Face,
 	IssueNumber,
-	StatusIcon,
+	StatusBadge,
 	TypeIcon,
 } from "#/components/issue-meta";
 import { Markdown } from "#/components/markdown";
@@ -34,10 +33,12 @@ import {
 	ReportLogs,
 	Screenshot,
 } from "#/components/report-evidence";
+import { Signal } from "#/components/signal";
 import { ShortTime } from "#/components/time";
 import { Button } from "#/components/ui/button";
 import type { Messages } from "#/i18n";
 import { useI18n } from "#/i18n/react";
+import { celebrate, noteTriageDecision } from "#/lib/moments";
 import { lenient } from "#/lib/search-params";
 import { cn } from "#/lib/utils";
 import {
@@ -111,14 +112,11 @@ function InboxRow({
 	projectId: string;
 	onPick: () => void;
 }) {
-	const { m, number } = useI18n();
+	const { m } = useI18n();
 	const report = item.lastReport;
-	const signals = [
-		report?.consoleErrors ? m.triage.errors(report.consoleErrors) : null,
-		report?.failedRequests
-			? m.triage.failed(number(report.failedRequests))
-			: null,
-	].filter(Boolean);
+	const errors = report?.consoleErrors ?? 0;
+	const failed = report?.failedRequests ?? 0;
+	const hasSignals = item.awaitingReply || errors > 0 || failed > 0;
 	return (
 		<li>
 			<Link
@@ -142,6 +140,7 @@ function InboxRow({
 				<Face
 					name={reporterName(item, m)}
 					id={report?.reporter?.id ?? report?.reporter?.email}
+					anonymous={!report?.reporter?.name && !report?.reporter?.email}
 					size={20}
 					className="row-span-2 mt-0.5"
 				/>
@@ -151,22 +150,35 @@ function InboxRow({
 				</span>
 				<span className="truncate text-ink/80">{item.title}</span>
 				<span className="flex items-center gap-1.5 text-muted-foreground">
-					{item.awaitingReply && <AwaitingReply />}
-					{report?.hasScreenshot && (
-						<ImageIcon
-							className="size-3.5"
-							aria-label={m.triage.hasScreenshot}
-						/>
-					)}
+					{report?.hasScreenshot && <Signal kind="screenshot" compact />}
 					<TypeIcon type={item.type} />
 				</span>
-				{signals.length > 0 && (
-					<span className="col-start-2 text-xs text-negative">
-						{signals.join(" · ")}
+				{hasSignals && (
+					<span className="col-span-2 col-start-2 mt-1 flex flex-wrap gap-1.5">
+						{item.awaitingReply && <Signal kind="reply" />}
+						{errors > 0 && <Signal kind="errors" count={errors} />}
+						{failed > 0 && <Signal kind="failed" count={failed} />}
 					</span>
 				)}
 			</Link>
 		</li>
+	);
+}
+
+/**
+ * The big moment of the dashboard: the last decision taken, the queue is
+ * empty. The logo arrives as in the promo video and bubbles leave it.
+ */
+function TriageEmptied({ className }: { className?: string }) {
+	const logo = useRef<HTMLSpanElement>(null);
+	useEffect(() => {
+		// Hidden twin (the phone's or the desktop's): it stays quiet.
+		if (logo.current?.offsetParent) celebrate("triage-empty", logo.current);
+	}, []);
+	return (
+		<span ref={logo} className={cn("inline-flex", className)}>
+			<AnimatedLogo size={48} gesture="arrive" />
+		</span>
 	);
 }
 
@@ -181,6 +193,10 @@ function TriagePage() {
 	const [busy, setBusy] = useState(false);
 	const [mobileDetail, setMobileDetail] = useState(false);
 	const listRef = useRef<HTMLUListElement>(null);
+	// A decision was taken on this screen: the queue emptying is then the
+	// big moment, not a queue that was already empty when opened.
+	const decided = useRef(false);
+	const emptied = issues.length === 0 && decided.current;
 
 	const project = projects.find((p) => p.id === projectId);
 	const selected = detail?.issue ?? null;
@@ -199,7 +215,8 @@ function TriagePage() {
 		[navigate],
 	);
 
-	// After a decision, move on to the next report in the queue.
+	// After a decision, move on to the next report in the queue. Decisions
+	// hold the big moments back: no party while the queue is being worked.
 	const decide = useCallback(
 		async (label: string, action: () => Promise<unknown>) => {
 			if (!selected || busy) return;
@@ -207,6 +224,9 @@ function TriagePage() {
 			const next = issues[index + 1] ?? issues[index - 1];
 			try {
 				await action();
+				noteTriageDecision();
+				decided.current = true;
+				if (!next) setMobileDetail(false);
 				toast.success(label);
 				await select(next?.number);
 				await router.invalidate();
@@ -340,7 +360,11 @@ function TriagePage() {
 				</header>
 				{issues.length === 0 ? (
 					<div className="mx-5 mt-2 flex flex-col items-start gap-3 rounded-lg border border-dashed p-5">
-						<InboxIcon className="size-5 text-muted-foreground" />
+						{emptied ? (
+							<TriageEmptied className="lg:hidden" />
+						) : (
+							<InboxIcon className="size-5 text-muted-foreground" />
+						)}
 						<p>{m.triage.emptyText}</p>
 						<Link
 							to="/p/$projectId/settings"
@@ -379,7 +403,7 @@ function TriagePage() {
 												params={{ projectId, number: String(item.number) }}
 												className="-mx-2 flex h-8 items-center gap-2 rounded-md px-2 text-muted-foreground hover:bg-raised hover:text-ink"
 											>
-												<StatusIcon status={item.status} />
+												<StatusBadge status={item.status} />
 												<span className="min-w-0 flex-1 truncate">
 													{item.title}
 												</span>
@@ -591,7 +615,12 @@ function TriagePage() {
 						</div>
 					</>
 				) : (
-					<div className="flex h-full items-center justify-center p-10 text-center text-muted-foreground max-lg:hidden">
+					<div className="flex h-full flex-col items-center justify-center gap-4 p-10 text-center text-muted-foreground max-lg:hidden">
+						{emptied ? (
+							<TriageEmptied />
+						) : (
+							issues.length === 0 && <AnimatedLogo size={48} />
+						)}
 						<p>
 							{m.triage.allCaughtUp}
 							{project && (

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
 	BotIcon,
 	ChartColumnIcon,
@@ -8,8 +9,7 @@ import {
 	ListIcon,
 	PlusIcon,
 	SettingsIcon,
-} from "lucide-react";
-import { useEffect, useState } from "react";
+} from "#/components/icons";
 import {
 	Command,
 	CommandEmpty,
@@ -27,7 +27,7 @@ import {
 } from "#/components/ui/dialog";
 import { useI18n } from "#/i18n/react";
 import { searchIssuesFn } from "#/server/fns";
-import { IssueNumber, StatusIcon } from "./issue-meta";
+import { IssueNumber, StatusBadge } from "./issue-meta";
 
 export function CommandMenu({
 	open,
@@ -155,9 +155,11 @@ export function CommandMenu({
 											)
 										}
 									>
-										<StatusIcon status={issue.status} />
 										<IssueNumber number={issue.number} className="w-10" />
-										<span className="truncate">{issue.title}</span>
+										<span className="min-w-0 flex-1 truncate">
+											{issue.title}
+										</span>
+										<StatusBadge status={issue.status} />
 									</CommandItem>
 								))}
 							</CommandGroup>
