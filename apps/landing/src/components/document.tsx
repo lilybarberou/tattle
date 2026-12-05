@@ -1,8 +1,11 @@
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/500.css";
-import "@fontsource/ibm-plex-sans/600.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "../app/globals.css";
+import "../styles/base.css";
+import "../styles/chrome.css";
+import "../styles/hero.css";
+import "../styles/demo.css";
+import "../styles/story.css";
+import "../styles/agents.css";
+import "../styles/install.css";
+import "../styles/widget.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Reveal } from "@/components/reveal";
@@ -15,19 +18,20 @@ import {
 	type Lang,
 	SITE,
 } from "@/i18n";
+import { THEME_SCRIPT } from "@/lib/theme-script";
 
-const META: Copy<{ title: string; description: string; og: string }> = {
+export const META: Copy<{ title: string; description: string; og: string }> = {
 	en: {
-		title: "Tattle — bugs and ideas, reported from your apps",
+		title: "Tattle · Bug reports that arrive with their proof",
 		description:
-			"A self-hosted widget and tracker: each report arrives with its annotated screenshot, the steps, the console, the network and the device, ready to be triaged by your team or an AI agent.",
-		og: "Bugs and ideas, reported from your apps. Self-hosted, open source, ready for agents.",
+			"Tattle is a widget and a tracker you host yourself. Each report comes with an annotated screenshot, the steps, the console, the network and the device, ready for your team or an AI agent. Open source, in development.",
+		og: "A widget and a tracker you host yourself. Each report comes with its screenshot, steps, console, network and device. Open source, in development.",
 	},
 	fr: {
-		title: "Tattle — bugs et idées, signalés depuis vos apps",
+		title: "Tattle · Des signalements qui arrivent avec leur preuve",
 		description:
-			"Un widget et un tracker auto-hébergés : chaque rapport arrive avec sa capture annotée, les étapes, la console, le réseau et l'appareil, prêt à être trié par votre équipe ou par un agent IA.",
-		og: "Bugs et idées, signalés depuis vos apps. Auto-hébergé, open source, prêt pour les agents.",
+			"Tattle est un widget et un tracker que vous hébergez. Chaque signalement arrive avec sa capture annotée, les étapes, la console, le réseau et l’appareil, prêt pour votre équipe ou un agent IA. Open source, en développement.",
+		og: "Un widget et un tracker que vous hébergez. Chaque signalement arrive avec sa capture, ses étapes, la console, le réseau et l’appareil. Open source, en développement.",
 	},
 };
 
@@ -42,48 +46,63 @@ export function siteMetadata(lang: Lang): Metadata {
 		title: m.title,
 		description: m.description,
 		openGraph: {
-			title: "Tattle",
+			title: m.title,
 			description: m.og,
 			url: HOME[lang],
 			siteName: "Tattle",
 			locale: lang === "fr" ? "fr_FR" : "en_US",
 			alternateLocale: lang === "fr" ? "en_US" : "fr_FR",
 			type: "website",
-			images: ["/media/promo-poster.jpg"],
 		},
-		twitter: {
-			card: "summary_large_image",
-			images: ["/media/promo-poster.jpg"],
-		},
+		twitter: { card: "summary_large_image", title: m.title, description: m.og },
 	};
 }
 
 export const viewport: Viewport = {
-	themeColor: "#0c0c0d",
+	themeColor: [
+		{ media: "(prefers-color-scheme: light)", color: "#f4f6f8" },
+		{ media: "(prefers-color-scheme: dark)", color: "#0c0c0d" },
+	],
 };
 
-/** The <html> of both languages: one root layout each, this same document. */
+/** The title's font: the first paint waits on it. */
+const FIRST_FONTS = ["/fonts/ibm-plex-sans-latin-600-normal.woff2"];
+
+/** The <html> of every page: one root layout per language, this same document. */
 export function Document({
 	lang,
 	children,
+	head,
 }: {
 	lang: Lang;
 	children: ReactNode;
+	/** The page not found picks its language itself. */
+	head?: string;
 }) {
+	const script =
+		head ??
+		`document.documentElement.classList.add('js');${THEME_SCRIPT}${lang === "en" ? LANG_REDIRECT_SCRIPT : LANG_REMEMBER_SCRIPT}`;
 	return (
-		// The inline script below adds the `js` class before React hydrates.
 		<html lang={lang} suppressHydrationWarning>
 			{/* biome-ignore lint/style/noHeadElement: the App Router's root document, not next/head */}
 			<head>
-				{/* Hidden-until-revealed styles apply only once this has run, so the
-				    page reads in full without script. The second script keeps or
-				    finds the visitor's language. */}
+				{/* Before the first paint: the `js` class (hidden-until-revealed
+				    styles apply only once script runs), the theme (no white flash
+				    at night) and the visitor's language. */}
 				<script
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: constants, set before paint
-					dangerouslySetInnerHTML={{
-						__html: `document.documentElement.classList.add('js');${lang === "en" ? LANG_REDIRECT_SCRIPT : LANG_REMEMBER_SCRIPT}`,
-					}}
+					dangerouslySetInnerHTML={{ __html: script }}
 				/>
+				{FIRST_FONTS.map((href) => (
+					<link
+						key={href}
+						rel="preload"
+						href={href}
+						as="font"
+						type="font/woff2"
+						crossOrigin=""
+					/>
+				))}
 			</head>
 			<body>
 				{children}

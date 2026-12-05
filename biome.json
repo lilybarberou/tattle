@@ -18,7 +18,6 @@
 			"**/vitest.config.ts",
 			"!**/src/routeTree.gen.ts",
 			"!**/src/styles.css",
-			"!**/landing/src/app/globals.css",
 			"!**/.taste-skill",
 			"!**/test-results",
 			"!**/playwright-report"
@@ -50,6 +49,16 @@
 		}
 	},
 	"overrides": [
+		{
+			"includes": ["**/landing/src/styles/**/*"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noDescendingSpecificity": "off"
+					}
+				}
+			}
+		},
 		{
 			"includes": ["**/e2e/**/*"],
 			"linter": {
