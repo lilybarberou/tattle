@@ -59,7 +59,9 @@ export const triage: typeof en = {
 	seeOpenIssues: "Voir les tickets ouverts",
 	duplicate: {
 		label: "Doublon possible",
-		looksLike: "Ressemble à",
+		probable: (number) => `Doublon probable de #${number}`,
+		whatHappens: (number) =>
+			`Ses signalements et leurs conversations iront dans #${number}.`,
 		byAi: "suggéré par votre IA",
 		byText: "formulation presque identique",
 		mergeInto: (number) => `Fusionner dans #${number}`,

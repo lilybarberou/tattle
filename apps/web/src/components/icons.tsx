@@ -20,6 +20,8 @@ export {
 	/** Try again, rotate a secret. */
 	ArrowClockwiseIcon as RefreshCwIcon,
 	ArrowLeftIcon,
+	/** One thing leads to another: a duplicate to its original. */
+	ArrowRightIcon,
 	/** Open in a new tab. */
 	ArrowSquareOutIcon as ExternalLinkIcon,
 	/** Sort a list. */

@@ -76,6 +76,9 @@ export const openSuggestion = (
 					title: suggested.title,
 					status: suggested.status,
 					type: suggested.type,
+					priority: suggested.priority,
+					reportCount: suggested.reportCount,
+					assigneeName: suggested.assigneeName,
 				})
 				.from(duplicateSuggestion)
 				.innerJoin(
@@ -107,6 +110,9 @@ export const openSuggestion = (
 								title: row.title,
 								status: row.status,
 								type: row.type,
+								priority: row.priority,
+								reportCount: row.reportCount,
+								assigneeName: row.assigneeName,
 							},
 							createdAt: row.createdAt.toISOString(),
 						}

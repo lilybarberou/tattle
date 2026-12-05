@@ -737,6 +737,8 @@ function IssuePage() {
 						className="mt-4"
 						projectId={projectId}
 						suggestion={detail.duplicateSuggestion}
+						current={issue}
+						report={detail.reports[0]}
 						busy={checking}
 						onMerge={() => {
 							const original = detail.duplicateSuggestion?.issue.number;

@@ -96,6 +96,20 @@ export const deviceSummary = (device: ReportDto["device"]) => {
 	};
 };
 
+/**
+ * Where the report was sent from, short: a web page's path and query, or a
+ * mobile app's screen name.
+ */
+export const shortPage = (report: Pick<ReportDto, "pageUrl" | "pageTitle">) => {
+	if (!isWebPage(report.pageUrl)) return report.pageTitle || report.pageUrl;
+	try {
+		const url = new URL(report.pageUrl);
+		return `${url.pathname}${url.search}`;
+	} catch {
+		return report.pageUrl;
+	}
+};
+
 /** The message without its first line when that line already is the issue title. */
 export const messageBody = (message: string, title: string) => {
 	const [first = "", ...rest] = message.trim().split("\n");
@@ -531,15 +545,7 @@ export function ReportFactsLine({ report }: { report: ReportDto }) {
 	const device = deviceSummary(report.device);
 	const reporter = report.reporter;
 	const web = isWebPage(report.pageUrl);
-	const page = (() => {
-		if (!web) return report.pageTitle || report.pageUrl;
-		try {
-			const url = new URL(report.pageUrl);
-			return `${url.pathname}${url.search}`;
-		} catch {
-			return report.pageUrl;
-		}
-	})();
+	const page = shortPage(report);
 	const items: Array<{
 		key: string;
 		icon: typeof MonitorIcon;

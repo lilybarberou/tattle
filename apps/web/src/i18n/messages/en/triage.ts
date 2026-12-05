@@ -50,7 +50,9 @@ export const triage = {
 	seeOpenIssues: "See open issues",
 	duplicate: {
 		label: "Possible duplicate",
-		looksLike: "Looks like",
+		probable: (number: number) => `Probable duplicate of #${number}`,
+		whatHappens: (number: number) =>
+			`Its reports and their conversations will go to #${number}.`,
 		byAi: "suggested by your AI",
 		byText: "near-identical wording",
 		mergeInto: (number: number) => `Merge into #${number}`,

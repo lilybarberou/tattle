@@ -665,6 +665,8 @@ function TriagePage() {
 								<DuplicateSuggestion
 									projectId={projectId}
 									suggestion={detail.duplicateSuggestion}
+									current={selected}
+									report={latest}
 									busy={busy}
 									onMerge={() => {
 										const original = detail.duplicateSuggestion?.issue.number;
