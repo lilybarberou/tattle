@@ -262,16 +262,21 @@ export const usageOf = async (
 	const limits = env.limits;
 	const cap = (max: number | null) => (exempt ? null : max);
 	const storageMax = cap(limits.storageMb);
-	const [projects, members, reports, bytes] = await Promise.all([
+	const [projects, members, invited, reports, bytes] = await Promise.all([
 		projectCount(handle, organizationId),
 		memberCount(handle, organizationId),
+		pendingInvitations(handle, organizationId),
 		reportsThisMonth(handle, organizationId, now),
 		storageBytes(handle, organizationId),
 	]);
 	return {
 		exempt,
 		projects: { used: projects, max: cap(limits.projectsPerOrganization) },
-		members: { used: members, max: cap(limits.membersPerOrganization) },
+		// Seats: an invitation waiting to be accepted holds one.
+		members: {
+			used: members + invited,
+			max: cap(limits.membersPerOrganization),
+		},
 		reportsThisMonth: { used: reports, max: cap(limits.reportsPerMonth) },
 		storage: {
 			usedBytes: bytes,
