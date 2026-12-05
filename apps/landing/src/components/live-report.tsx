@@ -1,7 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { Copy, Lang } from "@/i18n";
+import { Pill, State } from "./dashboard";
+import {
+	BotIcon,
+	BrowserIcon,
+	ClickIcon,
+	HouseIcon,
+	NetworkIcon,
+	PenIcon,
+	PhoneIcon,
+	ReachedIcon,
+	StepsIcon,
+	TerminalIcon,
+	WarningIcon,
+} from "./icons";
 
 /**
  * The hero's live fragment: the report Tattle's widget would file from this
@@ -44,12 +58,14 @@ const T = {
 		step: ["step", "steps"],
 		error: ["error", "errors"],
 		failed: ["failed request", "failed requests"],
-		field: (name: string) => `Field “${name}” changed`,
-		section: (name: string) => `Section “${name}”`,
-		quote: (text: string) => `“${text}”`,
+		opened: (page: string) => `Opened ${page}`,
+		reached: (name: string) => `Reached “${name}”`,
+		clicked: (name: string) => `Clicked “${name}”`,
+		changed: (name: string) => `Changed “${name}”`,
 		networkFail: "(network)",
 		head: "Report of this visit",
 		message: "Report message",
+		views: "View",
 		dashboard: "Dashboard",
 		agent: "What the agent reads",
 		content: "Report content",
@@ -57,7 +73,7 @@ const T = {
 		noFailed: "No failed request.",
 		device: ["Browser", "System", "Window", "Density", "Language", "Theme"],
 		cause: "Cause an error",
-		window: "Window",
+		nothing: "Nothing is sent.",
 	},
 	fr: {
 		locale: "fr-FR",
@@ -74,33 +90,26 @@ const T = {
 		light: "Clair",
 		step: ["étape", "étapes"],
 		error: ["erreur", "erreurs"],
-		failed: ["requête en échec", "requêtes en échec"],
-		field: (name: string) => `Champ « ${name} » modifié`,
-		section: (name: string) => `Section « ${name} »`,
-		quote: (text: string) => `« ${text} »`,
+		failed: ["requête échouée", "requêtes échouées"],
+		opened: (page: string) => `A ouvert ${page}`,
+		reached: (name: string) => `A atteint « ${name} »`,
+		clicked: (name: string) => `A cliqué « ${name} »`,
+		changed: (name: string) => `A modifié « ${name} »`,
 		networkFail: "(réseau)",
 		head: "Rapport de cette visite",
 		message: "Message du rapport",
+		views: "Vue",
 		dashboard: "Tableau de bord",
-		agent: "Ce que lit l'agent",
+		agent: "Ce que lit l’agent",
 		content: "Contenu du rapport",
-		noLog: "Rien n'a été journalisé avant le rapport.",
-		noFailed: "Aucune requête en échec.",
+		noLog: "Rien n’a été journalisé avant le rapport.",
+		noFailed: "Aucune requête échouée.",
 		device: ["Navigateur", "Système", "Fenêtre", "Densité", "Langue", "Thème"],
 		cause: "Provoquer une erreur",
-		window: "Fenêtre",
+		nothing: "Rien n’est envoyé.",
 	},
 } satisfies Copy<unknown>;
 type Words = (typeof T)[Lang];
-
-const KIND_LABEL: Record<Kind, string> = {
-	navigate: "navigate",
-	click: "click",
-	scroll: "scroll",
-	input: "input",
-	error: "error",
-	failed: "failed",
-};
 
 function clock(at: number, locale: string) {
 	return new Date(at).toLocaleTimeString(locale, { hour12: false });
@@ -133,21 +142,46 @@ function readDevice(t: Words): Device {
 		browser,
 		system,
 		language: navigator.language,
-		scheme: matchMedia("(prefers-color-scheme: dark)").matches
-			? t.dark
-			: t.light,
+		scheme:
+			document.documentElement.getAttribute("data-theme") === "dark"
+				? t.dark
+				: t.light,
 		ratio: `${window.devicePixelRatio}×`,
 		page: location.pathname,
 	};
 }
 
-/** A short, human label for what was clicked, the way the widget names it. */
-function labelOf(el: Element, t: Words): string {
+/** A short label for what was clicked, the way the widget names it. */
+function labelOf(el: Element): string {
 	const aria = el.getAttribute("aria-label");
 	const text = aria ?? el.textContent ?? "";
 	const clean = text.replace(/\s+/g, " ").trim();
 	if (!clean) return el.tagName.toLowerCase();
-	return t.quote(clean.length > 38 ? `${clean.slice(0, 37)}…` : clean);
+	return clean.length > 38 ? `${clean.slice(0, 37)}…` : clean;
+}
+
+const KIND_ICON: Record<Kind, ReactNode> = {
+	navigate: <HouseIcon size={14} aria-hidden />,
+	scroll: <ReachedIcon size={14} aria-hidden />,
+	click: <ClickIcon size={14} aria-hidden />,
+	input: <PenIcon size={14} aria-hidden />,
+	error: <WarningIcon size={14} aria-hidden />,
+	failed: <NetworkIcon size={14} aria-hidden />,
+};
+
+function sentence(step: Step, t: Words) {
+	switch (step.kind) {
+		case "navigate":
+			return t.opened(step.target);
+		case "scroll":
+			return t.reached(step.target);
+		case "click":
+			return t.clicked(step.target);
+		case "input":
+			return t.changed(step.target);
+		default:
+			return step.target;
+	}
 }
 
 export function LiveReport({ lang }: { lang: Lang }) {
@@ -186,7 +220,7 @@ export function LiveReport({ lang }: { lang: Lang }) {
 			if (!el) return;
 			// The fragment's own tabs are the dashboard, not the visit.
 			if (root.current?.contains(el) && !el.hasAttribute("data-step")) return;
-			push("click", labelOf(el, t));
+			push("click", labelOf(el));
 		};
 		document.addEventListener("click", onClick, true);
 
@@ -194,7 +228,7 @@ export function LiveReport({ lang }: { lang: Lang }) {
 			const el = e.target as HTMLInputElement;
 			if (root.current?.contains(el)) return;
 			const name = el.labels?.[0]?.textContent?.trim() || el.name || el.type;
-			push("input", t.field(name));
+			push("input", name);
 		};
 		document.addEventListener("change", onChange, true);
 
@@ -204,14 +238,11 @@ export function LiveReport({ lang }: { lang: Lang }) {
 		const io = new IntersectionObserver(
 			(entries) => {
 				for (const entry of entries) {
-					if (entry.isIntersecting) {
+					if (entry.isIntersecting)
 						push(
 							"scroll",
-							t.section(
-								(entry.target as HTMLElement).dataset.stepSection ?? "",
-							),
+							(entry.target as HTMLElement).dataset.stepSection ?? "",
 						);
-					}
 				}
 			},
 			{ threshold: 0.45 },
@@ -347,61 +378,76 @@ export function LiveReport({ lang }: { lang: Lang }) {
 		[title, device, size, steps, consoleLog, network, t.locale],
 	);
 
+	const tabIcon: Record<Tab, ReactNode> = {
+		steps: <StepsIcon size={16} aria-hidden />,
+		console: <TerminalIcon size={16} aria-hidden />,
+		network: <NetworkIcon size={16} aria-hidden />,
+		device: <PhoneIcon size={16} aria-hidden />,
+	};
+	const count: Record<Tab, number | null> = {
+		steps: steps.length,
+		console: consoleLog.length,
+		network: failed,
+		device: null,
+	};
+
 	return (
-		<div className="lr" data-ui ref={root}>
+		<div className="lr" ref={root}>
 			<div className="lr-head">
-				<span className="lr-num">#43</span>
-				<span className="lr-muted">{t.head}</span>
+				<span className="num">#43</span>
+				<span>{t.head}</span>
 				<span className="lr-state">
-					<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-						<circle
-							cx="7"
-							cy="7"
-							r="5.5"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="1.6"
-							strokeDasharray="2.4 2"
-						/>
-					</svg>
-					Triage
+					<State state="triage" lang={lang} />
 				</span>
 			</div>
 
 			<label className="lr-title">
 				<span className="sr-only">{t.message}</span>
 				<input
+					name="message"
 					value={title}
 					onChange={(e) => setTitle(e.target.value)}
 					maxLength={80}
 				/>
 			</label>
-			<p className="lr-evidence">
-				{plural(steps.length, t.step)} ·{" "}
-				<span className={errors ? "lr-bad" : undefined}>
+			<div className="lr-sig">
+				<Pill tone="neu" icon={<StepsIcon size={12} aria-hidden />}>
+					{plural(steps.length, t.step)}
+				</Pill>
+				<Pill
+					tone={errors ? "neg" : "neu"}
+					icon={<TerminalIcon size={12} aria-hidden />}
+				>
 					{plural(errors, t.error)}
-				</span>{" "}
-				·{" "}
-				<span className={failed ? "lr-bad" : undefined}>
+				</Pill>
+				<Pill
+					tone={failed ? "neg" : "neu"}
+					icon={<NetworkIcon size={12} aria-hidden />}
+				>
 					{plural(failed, t.failed)}
-				</span>
-			</p>
+				</Pill>
+			</div>
 
-			<div className="lr-switch">
-				<button
-					type="button"
-					aria-pressed={view === "dashboard"}
-					onClick={() => setView("dashboard")}
-				>
-					{t.dashboard}
-				</button>
-				<button
-					type="button"
-					aria-pressed={view === "agent"}
-					onClick={() => setView("agent")}
-				>
-					{t.agent}
-				</button>
+			<div className="lr-bar">
+				{/* biome-ignore lint/a11y/useSemanticElements: a group of two toggle buttons */}
+				<div className="seg lr-views" role="group" aria-label={t.views}>
+					<button
+						type="button"
+						aria-pressed={view === "dashboard"}
+						onClick={() => setView("dashboard")}
+					>
+						<BrowserIcon size={16} aria-hidden />
+						{t.dashboard}
+					</button>
+					<button
+						type="button"
+						aria-pressed={view === "agent"}
+						onClick={() => setView("agent")}
+					>
+						<BotIcon size={16} aria-hidden />
+						{t.agent}
+					</button>
+				</div>
 			</div>
 
 			{view === "dashboard" ? (
@@ -412,45 +458,56 @@ export function LiveReport({ lang }: { lang: Lang }) {
 								key={name}
 								type="button"
 								role="tab"
+								id={`lr-tab-${name}`}
 								aria-selected={tab === name}
+								aria-controls="lr-panel"
 								onClick={() => setTab(name)}
 							>
+								{tabIcon[name]}
 								{t.tabs[name]}
-								<span className="lr-count">
-									{name === "steps"
-										? steps.length
-										: name === "console"
-											? consoleLog.length
-											: name === "network"
-												? failed
-												: ""}
-								</span>
+								{count[name] !== null && (
+									<span className="n num">{count[name]}</span>
+								)}
 							</button>
 						))}
 					</div>
-					<div className="lr-body" role="tabpanel">
+					<div
+						className="lr-body"
+						role="tabpanel"
+						id="lr-panel"
+						aria-labelledby={`lr-tab-${tab}`}
+					>
 						{tab === "steps" && (
-							<ol className="lr-steps" ref={listRef}>
+							<ol className="lr-list" ref={listRef}>
 								{steps.map((s) => (
-									<li key={`${s.at}-${s.kind}-${s.target}`} data-kind={s.kind}>
-										<time>{clock(s.at, t.locale)}</time>
-										<span className="lr-kind">{KIND_LABEL[s.kind]}</span>
-										<span className="lr-target">{s.target}</span>
+									<li
+										key={`${s.at}-${s.kind}-${s.target}`}
+										className={
+											s.kind === "error" || s.kind === "failed"
+												? "bad"
+												: undefined
+										}
+									>
+										<time className="num">{clock(s.at, t.locale)}</time>
+										<span className="k">{KIND_ICON[s.kind]}</span>
+										<span className="t">{sentence(s, t)}</span>
 									</li>
 								))}
 							</ol>
 						)}
 						{tab === "console" &&
 							(consoleLog.length ? (
-								<ol className="lr-steps" ref={listRef}>
+								<ol className="lr-list" ref={listRef}>
 									{consoleLog.map((c) => (
 										<li
 											key={`${c.at}-${c.message}`}
-											data-kind={c.level === "error" ? "error" : "click"}
+											className={c.level === "error" ? "bad" : undefined}
 										>
-											<time>{clock(c.at, t.locale)}</time>
-											<span className="lr-kind">{c.level}</span>
-											<span className="lr-target">{c.message}</span>
+											<time className="num">{clock(c.at, t.locale)}</time>
+											<span className="k">
+												<TerminalIcon size={14} aria-hidden />
+											</span>
+											<span className="t">{c.message}</span>
 										</li>
 									))}
 								</ol>
@@ -459,13 +516,15 @@ export function LiveReport({ lang }: { lang: Lang }) {
 							))}
 						{tab === "network" &&
 							(network.length ? (
-								<ol className="lr-steps" ref={listRef}>
+								<ol className="lr-list" ref={listRef}>
 									{network.map((n) => (
-										<li key={`${n.at}-${n.url}`} data-kind="failed">
-											<time>{clock(n.at, t.locale)}</time>
-											<span className="lr-kind">{n.status || "—"}</span>
-											<span className="lr-target">
-												{n.method} {n.url}
+										<li key={`${n.at}-${n.url}`} className="bad">
+											<time className="num">{clock(n.at, t.locale)}</time>
+											<span className="k">
+												<NetworkIcon size={14} aria-hidden />
+											</span>
+											<span className="t">
+												{n.method} {n.url} {n.status || "—"}
 											</span>
 										</li>
 									))}
@@ -480,9 +539,9 @@ export function LiveReport({ lang }: { lang: Lang }) {
 								<dt>{t.device[1]}</dt>
 								<dd>{device?.system ?? "—"}</dd>
 								<dt>{t.device[2]}</dt>
-								<dd>{size}</dd>
+								<dd className="num">{size}</dd>
 								<dt>{t.device[3]}</dt>
-								<dd>{device?.ratio ?? "—"}</dd>
+								<dd className="num">{device?.ratio ?? "—"}</dd>
 								<dt>{t.device[4]}</dt>
 								<dd>{device?.language ?? "—"}</dd>
 								<dt>{t.device[5]}</dt>
@@ -500,15 +559,14 @@ export function LiveReport({ lang }: { lang: Lang }) {
 			<div className="lr-foot">
 				<button
 					type="button"
-					className="lr-break"
+					className="btn out sm"
 					data-step
 					onClick={breakSomething}
 				>
+					<WarningIcon size={16} aria-hidden />
 					{t.cause}
 				</button>
-				<span className="lr-muted">
-					{t.window} {size}
-				</span>
+				<span>{t.nothing}</span>
 			</div>
 		</div>
 	);
