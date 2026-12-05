@@ -116,9 +116,25 @@ export const issues = {
 	},
 	// The issue page
 	page: {
+		afterFix: "After the fix",
 		showReports: "Show reports",
 		showNewest: "Newest",
 		showAll: "All",
+		regression: {
+			label: "Regression",
+			title: (release: string) => `Came back in release ${release}`,
+			titleNoRelease: "Came back after it was done",
+			fixedOn: "Done on",
+			fixedBy: (name: string) => ` by ${name}`,
+			withPr: (number: number | null) =>
+				number ? ` with pull request #${number}` : " with its pull request",
+			reportedAgain: (name: string) => `${name} reported it again`,
+			someone: "Someone",
+			fromRelease: (release: string) => `, from ${release}`,
+			reopenedTo: (status: string) => `The issue went back to ${status}.`,
+			seePr: (number: number | null) =>
+				number ? `See pull request #${number}` : "See the pull request",
+		},
 		anonymous: "Anonymous",
 		waitingForReply: "Waiting for your reply",
 		deleteReportConfirm: "Delete this report, its screenshot and logs?",

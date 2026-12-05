@@ -15,6 +15,7 @@ import {
 	ChevronRightIcon,
 	EyeIcon,
 	GitPullRequestIcon,
+	HistoryIcon,
 	MonitorIcon,
 	PencilIcon,
 	SearchIcon,
@@ -46,7 +47,7 @@ import {
 } from "#/components/report-evidence";
 import { Signal } from "#/components/signal";
 import { errorStatus } from "#/components/status-page";
-import { RelativeTime } from "#/components/time";
+import { MonthDay, RelativeTime } from "#/components/time";
 import { Button } from "#/components/ui/button";
 import type { Messages } from "#/i18n";
 import { useI18n } from "#/i18n/react";
@@ -67,11 +68,14 @@ import {
 	updateIssueFn,
 } from "#/server/fns";
 import type { IssueDetail, ReportDto } from "#/server/Issues";
+import type { RegressionStory } from "#/shared/issues";
 import {
 	ISSUE_STATUSES,
 	type IssueStatus,
 	openRegression,
 	PRIORITY_LABELS,
+	pullRequestNumber,
+	regressionStory,
 } from "#/shared/issues";
 
 export const Route = createFileRoute("/_app/p/$projectId/issues/$number")({
@@ -166,10 +170,13 @@ const describeActivity = (
 function ReportBlock({
 	report,
 	defaultOpen,
+	afterFix = false,
 	onDelete,
 }: {
 	report: ReportDto;
 	defaultOpen: boolean;
+	/** Sent after the bug was last done: it brought it back. */
+	afterFix?: boolean;
 	/** Only for owners and admins: deleting cannot be undone. */
 	onDelete?: () => Promise<void>;
 }) {
@@ -213,11 +220,25 @@ function ReportBlock({
 						</span>
 					)}
 				</span>
-				{(report.awaitingReply || errors > 0 || failed > 0) && (
-					<span className="flex flex-none flex-wrap justify-end gap-1.5">
+				{(report.awaitingReply ||
+					afterFix ||
+					errors > 0 ||
+					failed > 0 ||
+					report.release) && (
+					<span className="flex flex-none flex-wrap items-center justify-end gap-1.5">
+						{afterFix && (
+							<span className="inline-flex h-5 items-center rounded-full bg-pill-negative px-2 text-xs font-medium text-pill-negative-ink">
+								{m.issues.page.afterFix}
+							</span>
+						)}
 						{report.awaitingReply && <Signal kind="reply" />}
 						{errors > 0 && <Signal kind="errors" count={errors} />}
 						{failed > 0 && <Signal kind="failed" count={failed} />}
+						{report.release && (
+							<span className="font-mono text-xs text-muted-foreground">
+								{report.release}
+							</span>
+						)}
 					</span>
 				)}
 			</button>
@@ -563,6 +584,73 @@ function ReporterThread({ report, name }: { report: ReportDto; name: string }) {
 	);
 }
 
+/**
+ * A done bug came back: in which release, when it was done and by whom, the
+ * report that brought it back and where the issue went. Red, at the top.
+ */
+function RegressionBanner({
+	story,
+	prUrl,
+	reports,
+}: {
+	story: RegressionStory;
+	prUrl: string | null;
+	reports: ReportDto[];
+}) {
+	const { m } = useI18n();
+	const p = m.issues.page;
+	const r = p.regression;
+	const report = reports.find((x) => x.id === story.reportId);
+	// The issue's link is the fixing pull request only if it was not changed since.
+	const fixPr = prUrl && !story.prChangedSinceFix ? prUrl : null;
+	const prNumber = pullRequestNumber(fixPr);
+	const who = report?.reporter?.name || report?.reporter?.email || r.someone;
+	return (
+		<section
+			aria-label={r.label}
+			className="mt-4 flex flex-wrap items-start gap-x-2.5 gap-y-2 rounded-[10px] border border-negative/30 bg-pill-negative px-3.5 py-3 text-pill-negative-ink"
+		>
+			<HistoryIcon
+				weight="fill"
+				aria-hidden
+				className="mt-0.5 size-4 flex-none"
+			/>
+			<div className="min-w-0 flex-1 basis-60">
+				<p className="font-semibold">
+					{story.release ? r.title(story.release) : r.titleNoRelease}
+				</p>
+				<p className="mt-0.5 text-pretty">
+					{story.fixedAt && (
+						<>
+							{r.fixedOn} <MonthDay iso={story.fixedAt} />
+							{story.fixedBy && r.fixedBy(story.fixedBy)}
+							{fixPr && r.withPr(prNumber)}
+							{". "}
+						</>
+					)}
+					{r.reportedAgain(who)} <RelativeTime iso={story.regressedAt} />
+					{story.release && r.fromRelease(story.release)}
+					{". "}
+					{story.reopenedTo && r.reopenedTo(m.common.status[story.reopenedTo])}
+				</p>
+			</div>
+			{fixPr && (
+				<Button
+					size="sm"
+					variant="outline"
+					className="flex-none bg-surface text-ink max-lg:h-11"
+					asChild
+				>
+					<a href={fixPr} target="_blank" rel="noreferrer">
+						<GitPullRequestIcon />
+						{r.seePr(prNumber)}
+					</a>
+				</Button>
+			)}
+		</section>
+	);
+}
+
 function PropertyRow({
 	label,
 	children,
@@ -738,6 +826,8 @@ function IssuePage() {
 	// The summary under the title: a regression, and the errors and failed
 	// requests of every report.
 	const regression = openRegression(issue.status, detail.activity);
+	const story = regressionStory(issue.status, detail.activity);
+	const fixedAt = story?.fixedAt ?? null;
 	const totals = detail.reports.reduce(
 		(sum, report) => {
 			const counted = countErrors(report);
@@ -791,6 +881,14 @@ function IssuePage() {
 						</span>
 					)}
 				</nav>
+
+				{story && (
+					<RegressionBanner
+						story={story}
+						prUrl={issue.prUrl}
+						reports={detail.reports}
+					/>
+				)}
 
 				{detail.duplicateOf && (
 					<p className="mt-4 rounded-md bg-raised px-3 py-2">
@@ -930,6 +1028,7 @@ function IssuePage() {
 								// Switching between Newest and All opens or folds them again.
 								key={`${report.id}-${reportsShown}`}
 								report={report}
+								afterFix={fixedAt !== null && report.createdAt > fixedAt}
 								defaultOpen={
 									reportsShown === "all" ||
 									index === 0 ||

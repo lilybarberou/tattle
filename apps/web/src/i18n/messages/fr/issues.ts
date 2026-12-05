@@ -111,9 +111,24 @@ export const issues: typeof en = {
 		separator: ", ",
 	},
 	page: {
+		afterFix: "Après le correctif",
 		showReports: "Afficher les signalements",
 		showNewest: "Le plus récent",
 		showAll: "Tous",
+		regression: {
+			label: "Régression",
+			title: (release) => `Revenu dans la version ${release}`,
+			titleNoRelease: "Revenu après avoir été terminé",
+			fixedOn: "Terminé le",
+			fixedBy: (name) => ` par ${name}`,
+			withPr: (number) =>
+				number ? ` avec la PR #${number}` : " avec sa pull request",
+			reportedAgain: (name) => `${name} l'a signalé de nouveau`,
+			someone: "Quelqu'un",
+			fromRelease: (release) => `, depuis la ${release}`,
+			reopenedTo: (status) => `Le ticket est repassé en « ${status} ».`,
+			seePr: (number) => (number ? `Voir la PR #${number}` : "Voir la PR"),
+		},
 		anonymous: "Anonyme",
 		waitingForReply: "En attente de votre réponse",
 		deleteReportConfirm:
