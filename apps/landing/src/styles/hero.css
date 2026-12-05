@@ -352,6 +352,13 @@
 		grid-template-columns: 56px 22px minmax(0, 1fr);
 	}
 
+	/* Two rows of pills at most: kept, so the counts and the font arriving
+	   never push the report down. */
+	.lr-sig {
+		min-height: 58px;
+		align-content: flex-start;
+	}
+
 	.lr-views {
 		width: 100%;
 	}
