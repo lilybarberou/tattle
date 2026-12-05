@@ -31,7 +31,7 @@ const STATE_WORDS: Copy<Record<IssueState, string>> = {
 	},
 };
 
-const STATE_COLOR: Record<IssueState, string> = {
+export const STATE_COLOR: Record<IssueState, string> = {
 	triage: "var(--state-triage)",
 	todo: "var(--state-open)",
 	in_progress: "var(--state-progress)",
