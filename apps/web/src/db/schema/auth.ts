@@ -21,6 +21,9 @@ export const user = pgTable("user", {
 	// The language the browser last asked for (Accept-Language), so emails
 	// match the dashboard for someone on "Auto".
 	detectedLocale: text("detected_locale"),
+	// When they created their account under the server's terms and privacy
+	// policy (TERMS_URL, PRIVACY_URL); null when none was set.
+	termsAcceptedAt: timestamp("terms_accepted_at"),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 	updatedAt: timestamp("updated_at")
 		.defaultNow()
