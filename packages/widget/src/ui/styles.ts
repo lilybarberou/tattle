@@ -26,7 +26,8 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .fb-panel:focus, .fb-editor:focus { outline: none; } /* programmatic focus targets */
 
 /* Launcher: a pill with words ("Feedback?"), round while open, while the
-   page scrolls on a phone, or with buttonStyle "round". */
+   page scrolls on a phone, or with launcher "round". Also "small" (44 px)
+   and "tab" (on the screen's edge). */
 .fb-launcher {
 	position: fixed;
 	bottom: calc(20px + var(--fb-safe-b));
@@ -55,6 +56,30 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .fb-launcher.fb-round, .fb-launcher.fb-compact, .fb-launcher[aria-expanded="true"] { width: 52px; padding: 0; }
 .fb-launcher.fb-round .fb-launcher-text, .fb-launcher.fb-compact .fb-launcher-text, .fb-launcher[aria-expanded="true"] .fb-launcher-text { display: none; }
 .fb-launcher[aria-expanded="true"] svg { width: 24px; height: 24px; }
+/* Hidden for a moment on a first visit, while the project's settings come. */
+.fb-launcher.fb-pending { visibility: hidden; }
+.fb-launcher.fb-small, .fb-launcher.fb-small[aria-expanded="true"] { width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 22px; }
+.fb-launcher.fb-small svg, .fb-launcher.fb-small[aria-expanded="true"] svg { width: 20px; height: 20px; }
+.fb-launcher.fb-small .fb-launcher-text { display: none; }
+.fb-launcher.fb-tab, .fb-launcher.fb-tab[aria-expanded="true"] {
+	bottom: calc(180px + var(--fb-safe-b));
+	right: var(--fb-safe-r);
+	width: 40px;
+	min-width: 40px;
+	height: auto;
+	min-height: 120px;
+	padding: 14px 0;
+	flex-direction: column;
+	gap: 8px;
+	border-radius: 10px 0 0 10px;
+	font-size: 13.5px;
+}
+.fb-left .fb-launcher.fb-tab { right: auto; left: var(--fb-safe-l); border-radius: 0 10px 10px 0; }
+.fb-launcher.fb-tab:hover, .fb-launcher.fb-tab:active { transform: none; }
+.fb-launcher.fb-tab svg, .fb-launcher.fb-tab[aria-expanded="true"] svg { width: 18px; height: 18px; }
+.fb-launcher.fb-tab .fb-launcher-text, .fb-launcher.fb-tab[aria-expanded="true"] .fb-launcher-text { display: block; writing-mode: vertical-rl; transform: rotate(180deg); }
+.fb-launcher.fb-tab .fb-count-badge { top: -8px; right: auto; left: -8px; }
+.fb-left .fb-launcher.fb-tab .fb-count-badge { left: auto; right: -8px; }
 
 /* Panel */
 .fb-panel {
@@ -75,6 +100,9 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 }
 .fb-left .fb-panel { right: auto; left: calc(20px + var(--fb-safe-l)); transform-origin: bottom left; }
 .fb-no-button .fb-panel { bottom: calc(20px + var(--fb-safe-b)); }
+/* Beside the tab, which stays on the edge. */
+.fb-tab-launcher .fb-panel { bottom: calc(20px + var(--fb-safe-b)); right: calc(56px + var(--fb-safe-r)); }
+.fb-left.fb-tab-launcher .fb-panel { right: auto; left: calc(56px + var(--fb-safe-l)); }
 .fb-backdrop { display: none; }
 
 .fb-header {
@@ -302,7 +330,9 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 /* Narrow screens: bottom sheet */
 @media (max-width: 639.98px) {
 	.fb-backdrop { display: block; position: fixed; inset: 0; background: var(--fb-backdrop); }
-	.fb-panel, .fb-left .fb-panel, .fb-no-button .fb-panel {
+	/* 44 px: the smallest touch target. */
+	.fb-launcher.fb-tab, .fb-launcher.fb-tab[aria-expanded="true"] { width: 44px; min-width: 44px; }
+	.fb-panel, .fb-left .fb-panel, .fb-no-button .fb-panel, .fb-tab-launcher .fb-panel, .fb-left.fb-tab-launcher .fb-panel {
 		left: 0;
 		right: 0;
 		bottom: 0;

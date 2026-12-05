@@ -28,12 +28,15 @@ The script initializes itself from its `data-*` attributes and exposes `window.T
 | -------------------- | ------------------------------------------ |
 | `data-project-key`   | `projectKey` (required for auto-init)      |
 | `data-api-url`       | `apiUrl` (defaults to the script's origin) |
-| `data-position`      | `position`                                 |
+| `data-position`      | `position`: `"bottom-right"`, `"bottom-left"`, `"right"` or `"left"` |
 | `data-locale`        | `locale`                                   |
 | `data-accent-color`  | `accentColor`                              |
 | `data-color-scheme`  | `colorScheme`                              |
-| `data-show-button`   | `"false"` sets `showButton: false`         |
+| `data-show-button`   | `"false"` sets `showButton: false`, `"true"` `showButton: true` |
+| `data-launcher`      | `launcher`: `"label"`, `"round"`, `"small"`, `"tab"` or `"none"` |
 | `data-button-style`  | `buttonStyle`: `"label"` or `"round"`      |
+| `data-icon`          | `icon`: `"bubble"` or `"bug"`              |
+| `data-fold-on-scroll`| `"false"` sets `foldOnScroll: false`       |
 | `data-release`       | `release`                                  |
 | `data-collect`       | `collect`: the collectors to keep, e.g. `"console, network"`, or `"none"` |
 
@@ -49,19 +52,50 @@ With `defer`/`async` your code may run before the script has loaded. To call the
 </script>
 ```
 
+## The project's settings, and what your code sets
+
+The dashboard sets the widget's look for each project: **Settings → Widget** (the button's shape, its side, its words in English and French, the color, the theme, the icon, and whether the button folds while scrolling on phones). The widget reads them on start from `GET <apiUrl>/api/v1/widget/<projectKey>`, keeps them in `localStorage` for the next visit, and falls back to the last ones it knew, or to the defaults, when the server does not answer. A change in the dashboard reaches your sites within a minute.
+
+Each setting is decided in this order, the first one that says something wins:
+
+1. **Your code**: an attribute or option (`data-launcher`, `launcher`, `buttonStyle`, `showButton`, `position`, `icon`, `foldOnScroll`, `accentColor`, `theme.accent`, `colorScheme`, `strings.launcherText`…) or a `--tattle-*` variable of your stylesheet.
+2. **The project's settings** in the dashboard.
+3. **The defaults**: "label" at the bottom right, the speech bubble, ink, "system".
+
+So an integration that sets something keeps it whatever the dashboard says, and one that sets nothing follows the dashboard. A few details:
+
+- `showButton: false` (or `data-show-button="false"`) never shows a button; `showButton: true` shows one even if the project chose "No button".
+- `launcher` wins over `buttonStyle`, which keeps its meaning: `"round"` is the same as `launcher: "round"`.
+- Any accent set by the app (`accentColor`, `theme.accent`, `theme.dark.accent`, `--tattle-accent`) keeps the project's color out entirely. The project's color comes with white or ink text, whichever reads best on it.
+- A `theme` that sets surface colors without `theme.dark` stays light, as before, whatever the project's theme.
+- On a first visit the button waits for the project's settings (at most 2.5 s) so it does not change shape a moment later; with `showButton` or `launcher` in your code, it shows at once.
+- On a page with a Content-Security-Policy, the settings come from the same server as the reports: nothing to add to `connect-src`.
+
+| Shape       | `launcher` | What it is |
+| ----------- | ---------- | ---------- |
+| Round and words | `"label"` | The icon and "Feedback?" ("Un retour ?" in French). On a phone it folds into a circle while the page scrolls down (`foldOnScroll`). |
+| Round       | `"round"`  | The icon alone, 52 px. |
+| Small round | `"small"`  | A 44 px circle, the smallest touch target. |
+| Tab on the edge | `"tab"` | A vertical tab against the right or left edge (`position`), with the words. The panel opens beside it. |
+| No button   | `"none"`   | Your app opens the widget with `Tattle.open()`. Same as `showButton: false`. |
+
 ## API
 
 ```ts
 Tattle.init(options: {
   projectKey: string
   apiUrl?: string                        // server base URL; default: the script's origin
-  position?: "bottom-right" | "bottom-left"   // default "bottom-right"
-  showButton?: boolean                   // default true; when false, open the panel with Tattle.open()
-  buttonStyle?: "label" | "round"        // default "label": icon and "Feedback?"; "round": the icon alone
+  // The look: each one left out follows the project's settings, else the default.
+  position?: "bottom-right" | "bottom-left" | "right" | "left"   // default "bottom-right"; the tab's edge
+  showButton?: boolean                   // false: no button, open the panel with Tattle.open(); true: a button even if the project hides it
+  launcher?: "label" | "round" | "small" | "tab" | "none"   // default "label"; wins over buttonStyle
+  buttonStyle?: "label" | "round"        // "label": icon and "Feedback?"; "round": the icon alone
+  icon?: "bubble" | "bug"                // default "bubble"
+  foldOnScroll?: boolean                 // default true: on a phone, "label" folds into a circle while scrolling
   locale?: "fr" | "en"                   // default from navigator.language
-  accentColor?: string                   // any CSS color, default ink (#18181b, #f4f4f5 in dark mode); same as theme.accent
+  accentColor?: string                   // any CSS color, default the project's, else ink (#18181b, #f4f4f5 in dark mode); same as theme.accent
   theme?: TattleTheme                    // colors, font, corner radius: see "Match your app's design"
-  colorScheme?: "light" | "dark" | "system"   // default "system"
+  colorScheme?: "light" | "dark" | "system"   // default the project's, else "system"
   strings?: Partial<TattleStrings>       // replaces any text
   css?: string                           // extra CSS inside the Shadow DOM
   maskSelectors?: string[]               // extra selectors to mask in screenshots
@@ -275,7 +309,7 @@ On a page with a strict CSP, add the Tattle server (here `https://tattle.example
 
 ```
 script-src  https://tattle.example.com     (widget.js)
-connect-src https://tattle.example.com     (sending reports, "My reports")
+connect-src https://tattle.example.com     (sending reports, "My reports", the project's settings)
 style-src   'unsafe-inline'                (the widget's styles, inside its Shadow DOM)
 img-src     data: blob:                    (the screenshot and its preview)
 ```

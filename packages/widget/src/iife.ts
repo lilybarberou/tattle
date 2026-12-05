@@ -1,7 +1,6 @@
 // Script-tag entry: exposes `window.Tattle` and auto-initializes from the
 // <script data-project-key="pk_..." data-api-url="https://host"> attributes.
 
-import { parseCollect } from "./collection";
 import {
 	addBreadcrumb,
 	close,
@@ -13,8 +12,7 @@ import {
 	setContext,
 	setTheme,
 } from "./index";
-import { isColorScheme } from "./theme";
-import type { InitOptions } from "./types";
+import { readScriptOptions } from "./script-options";
 
 export {
 	addBreadcrumb,
@@ -43,40 +41,6 @@ const api: Record<string, (...args: never[]) => void> = {
 	destroy,
 };
 
-function readScriptOptions(script: HTMLScriptElement): InitOptions | null {
-	const projectKey = script.getAttribute("data-project-key");
-	if (!projectKey) return null;
-	const options: InitOptions = { projectKey };
-	let apiUrl = script.getAttribute("data-api-url");
-	if (!apiUrl && script.src) {
-		try {
-			apiUrl = new URL(script.src, location.href).origin;
-		} catch {
-			// ignore
-		}
-	}
-	if (apiUrl) options.apiUrl = apiUrl;
-	const position = script.getAttribute("data-position");
-	if (position === "bottom-left" || position === "bottom-right")
-		options.position = position;
-	const locale = script.getAttribute("data-locale");
-	if (locale === "fr" || locale === "en") options.locale = locale;
-	const accent = script.getAttribute("data-accent-color");
-	if (accent) options.accentColor = accent;
-	const scheme = script.getAttribute("data-color-scheme");
-	if (isColorScheme(scheme)) options.colorScheme = scheme;
-	if (script.getAttribute("data-show-button") === "false")
-		options.showButton = false;
-	const buttonStyle = script.getAttribute("data-button-style");
-	if (buttonStyle === "label" || buttonStyle === "round")
-		options.buttonStyle = buttonStyle;
-	const release = script.getAttribute("data-release");
-	if (release) options.release = release;
-	const collect = parseCollect(script.getAttribute("data-collect"));
-	if (collect) options.collect = collect;
-	return options;
-}
-
 /**
  * Replays calls recorded by the optional loader stub:
  *   window.Tattle = window.Tattle || { q: [] };
@@ -104,7 +68,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 	// and `window.Tattle` still holds the stub until this IIFE returns.
 	const script = document.currentScript as HTMLScriptElement | null;
 	const stub: unknown = (window as unknown as { Tattle?: unknown }).Tattle;
-	const scriptOptions = script ? readScriptOptions(script) : null;
+	const scriptOptions = script
+		? readScriptOptions(script, location.href)
+		: null;
 	const queued =
 		stub &&
 		typeof stub === "object" &&

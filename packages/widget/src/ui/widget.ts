@@ -1,4 +1,9 @@
 import { openAnnotator, type Shape } from "../annotate";
+import {
+	type Appearance,
+	type CodeAppearance,
+	resolveAppearance,
+} from "../appearance";
 import { type Capture, captureViewport } from "../capture";
 import { applyBeforeSend } from "../collection";
 import { getBreadcrumbs } from "../collectors/breadcrumbs";
@@ -30,10 +35,9 @@ import {
 import { resolveScheme, themeVariables, usesDefaultAccent } from "../theme";
 import type {
 	BeforeSend,
-	ButtonStyle,
 	ColorScheme,
 	Locale,
-	Position,
+	ProjectAppearance,
 	TattleTheme,
 	TattleType,
 	TattleUser,
@@ -47,9 +51,15 @@ import { styles } from "./styles";
 export interface WidgetConfig {
 	projectKey: string;
 	apiUrl: string;
-	position: Position;
-	showButton: boolean;
-	buttonStyle: ButtonStyle;
+	/** What the app's code says about the look: it wins over `project`. */
+	code: CodeAppearance;
+	/** The project's settings, from the cache of the last visit, or null. */
+	project: ProjectAppearance | null;
+	/**
+	 * Keep the button hidden until `setProjectAppearance` (or a short wait):
+	 * a first visit does not show a shape the project replaces a moment later.
+	 */
+	waitForProject: boolean;
 	locale: Locale;
 	accentColor: string | undefined;
 	theme: TattleTheme;
@@ -93,10 +103,13 @@ export class Widget {
 	private readonly shadow: ShadowRoot;
 	private readonly t: Strings;
 	private readonly root: HTMLDivElement;
-	private readonly launcher: HTMLButtonElement | null = null;
-	private readonly launcherIcon: HTMLSpanElement | null = null;
-	private readonly launcherText: HTMLSpanElement | null = null;
-	private readonly launcherBadge: HTMLSpanElement | null = null;
+	private launcher: HTMLButtonElement | null = null;
+	private launcherIcon: HTMLSpanElement | null = null;
+	private launcherBadge: HTMLSpanElement | null = null;
+	/** The look in use: the app's code, then the project's settings, then the defaults. */
+	private appearance: Appearance;
+	/** The button waits for the project's settings. */
+	private pending: boolean;
 	private readonly backBtn: HTMLButtonElement;
 	private readonly titleEl: HTMLHeadingElement;
 	private readonly inboxEntry: HTMLButtonElement;
@@ -178,6 +191,12 @@ export class Widget {
 		this.t = t;
 		this.theme = config.theme;
 		this.colorScheme = config.colorScheme;
+		this.pending = config.waitForProject;
+		this.appearance = resolveAppearance(
+			config.code,
+			config.project,
+			config.locale,
+		);
 		this.host = document.createElement(HOST_TAG);
 		this.host.setAttribute("style", HOST_STYLE);
 		this.host.setAttribute("data-tattle-widget", "");
@@ -187,41 +206,6 @@ export class Widget {
 
 		this.root = h("div", { class: "fb-root" });
 		this.applyTheme();
-		if (config.position === "bottom-left") this.root.classList.add("fb-left");
-		if (!config.showButton) this.root.classList.add("fb-no-button");
-
-		if (config.showButton) {
-			this.launcher = iconButton("", t.launcher, "fb-launcher", {
-				"aria-haspopup": "dialog",
-				"aria-expanded": "false",
-				"aria-controls": "fb-panel",
-			});
-			if (config.buttonStyle === "round")
-				this.launcher.classList.add("fb-round");
-			this.launcherIcon = h("span", {
-				class: "fb-launcher-icon",
-				html: icons.bubble,
-			});
-			this.launcherText = h(
-				"span",
-				{ class: "fb-launcher-text", "aria-hidden": "true" },
-				t.launcherText,
-			);
-			this.launcherBadge = h("span", {
-				class: "fb-count-badge",
-				"aria-hidden": "true",
-				hidden: true,
-			});
-			this.launcher.append(
-				this.launcherIcon,
-				this.launcherText,
-				this.launcherBadge,
-			);
-			this.launcher.addEventListener("click", () =>
-				this.isOpen ? this.close() : this.open(),
-			);
-			this.root.append(this.launcher);
-		}
 
 		this.backdrop = h("div", { class: "fb-backdrop", hidden: true });
 		this.backdrop.addEventListener("click", () => this.close());
@@ -574,8 +558,108 @@ export class Widget {
 		);
 
 		this.root.append(this.backdrop, this.panel);
+		this.renderLauncher();
 		this.shadow.append(this.root);
 		this.refreshIdentity();
+	}
+
+	/**
+	 * The project's settings arrived (or could not): the button and the
+	 * colors follow them, under what the app's code sets.
+	 */
+	setProjectAppearance(project: ProjectAppearance | null): void {
+		if (this.destroyed) return;
+		const next = resolveAppearance(
+			this.config.code,
+			project,
+			this.config.locale,
+		);
+		const same =
+			!this.pending && JSON.stringify(next) === JSON.stringify(this.appearance);
+		this.pending = false;
+		this.appearance = next;
+		if (same) return;
+		this.renderLauncher();
+		this.applyTheme();
+	}
+
+	/** The words on the button: the app's, else the project's, else the default. */
+	private launcherWords(): string {
+		const custom = this.config.strings;
+		const fromCode =
+			custom.launcherText !== undefined || custom.launcher !== undefined;
+		return fromCode
+			? this.t.launcherText
+			: (this.appearance.text ?? this.t.launcherText);
+	}
+
+	/**
+	 * The button's accessible name. With the project's own words, those words
+	 * (what people see is what they can say to a voice assistant).
+	 */
+	private launcherName(): string {
+		const custom = this.config.strings;
+		if (custom.launcher !== undefined || !this.appearance.text)
+			return this.t.launcher;
+		return this.launcherWords();
+	}
+
+	private launcherIconHtml(): string {
+		return this.appearance.icon === "bug" ? icons.bug : icons.bubble;
+	}
+
+	/** Builds the floating button for the look in use, replacing the previous one. */
+	private renderLauncher(): void {
+		const { launcher: shape, side } = this.appearance;
+		this.root.classList.toggle("fb-left", side === "left");
+		this.root.classList.toggle("fb-no-button", shape === "none");
+		this.root.classList.toggle("fb-tab-launcher", shape === "tab");
+		const previous = this.launcher;
+		const hadFocus = !!previous && this.shadow.activeElement === previous;
+		previous?.remove();
+		this.launcher = null;
+		this.launcherIcon = null;
+		this.launcherBadge = null;
+		if (shape === "none") return;
+
+		const launcher = iconButton(
+			"",
+			this.launcherName(),
+			shape === "label" ? "fb-launcher" : `fb-launcher fb-${shape}`,
+			{
+				"aria-haspopup": "dialog",
+				"aria-expanded": String(this.isOpen),
+				"aria-controls": "fb-panel",
+			},
+		);
+		launcher.classList.toggle("fb-pending", this.pending);
+		this.launcherIcon = h("span", {
+			class: "fb-launcher-icon",
+			html: this.isOpen ? icons.close : this.launcherIconHtml(),
+		});
+		this.launcherBadge = h("span", {
+			class: "fb-count-badge",
+			"aria-hidden": "true",
+			hidden: true,
+		});
+		launcher.append(
+			this.launcherIcon,
+			h(
+				"span",
+				{ class: "fb-launcher-text", "aria-hidden": "true" },
+				this.launcherWords(),
+			),
+			this.launcherBadge,
+		);
+		launcher.addEventListener("click", () =>
+			this.isOpen ? this.close() : this.open(),
+		);
+		if (this.isOpen) launcher.setAttribute("aria-label", this.t.closeLauncher);
+		// First in the root: it comes before the panel in the tab order.
+		this.root.prepend(launcher);
+		this.launcher = launcher;
+		this.renderLauncherBadge(false);
+		if (hadFocus) launcher.focus({ preventScroll: true });
 	}
 
 	/** Appends the host to the page (waits for <body> if needed). */
@@ -594,16 +678,23 @@ export class Widget {
 		// "inherit" reads the font of <body>, which may not have existed before,
 		// and the page's --tattle-accent only reaches the host once it is in it.
 		this.applyTheme();
-		if (this.launcher) {
-			this.lastScrollY = window.scrollY;
-			window.addEventListener("scroll", this.onScroll, { passive: true });
-		}
+		// The button may come later, with the project's settings.
+		this.lastScrollY = window.scrollY;
+		window.addEventListener("scroll", this.onScroll, { passive: true });
 		this.scheduleRefresh();
 	}
 
-	/** On a phone, the launcher folds into a circle while the page scrolls down. */
+	/**
+	 * On a phone, the "label" launcher folds into a circle while the page
+	 * scrolls down (unless `foldOnScroll` is off).
+	 */
 	private onScroll = (): void => {
-		if (!this.launcher) return;
+		if (
+			!this.launcher ||
+			this.appearance.launcher !== "label" ||
+			!this.appearance.foldOnScroll
+		)
+			return;
 		const y = window.scrollY;
 		const delta = y - this.lastScrollY;
 		if (Math.abs(delta) < 6) return;
@@ -623,7 +714,11 @@ export class Widget {
 	}
 
 	private applyTheme = (): void => {
-		const scheme = resolveScheme(this.colorScheme, this.theme);
+		const scheme = resolveScheme(
+			this.colorScheme,
+			this.theme,
+			this.appearance.colorScheme,
+		);
 		const dark =
 			scheme === "dark" || (scheme === "system" && !!this.darkQuery?.matches);
 		const theme = { ...this.theme };
@@ -643,12 +738,18 @@ export class Widget {
 			dark ? "dark" : "light",
 			this.config.accentColor,
 			pageAccent,
+			this.appearance.accent,
 		);
 		for (const [name, value] of Object.entries(vars))
 			this.root.style.setProperty(name, value);
 		this.root.classList.toggle(
 			"fb-ink",
-			usesDefaultAccent(theme, this.config.accentColor, pageAccent),
+			usesDefaultAccent(
+				theme,
+				this.config.accentColor,
+				pageAccent,
+				this.appearance.accent,
+			),
 		);
 		this.root.style.colorScheme = dark ? "dark" : "light";
 	};
@@ -713,7 +814,8 @@ export class Widget {
 		this.isOpen = false;
 		if (this.launcher) {
 			this.launcher.setAttribute("aria-expanded", "false");
-			if (this.launcherIcon) this.launcherIcon.innerHTML = icons.bubble;
+			if (this.launcherIcon)
+				this.launcherIcon.innerHTML = this.launcherIconHtml();
 			this.renderUnread();
 		}
 		const target = this.lastFocus;
@@ -811,7 +913,13 @@ export class Widget {
 		);
 		const grew = unread > this.lastUnread;
 		this.lastUnread = unread;
+		this.renderLauncherBadge(grew);
+	}
+
+	/** The launcher's badge and name; `grew`: the team just replied. */
+	private renderLauncherBadge(grew: boolean): void {
 		if (!this.launcher || !this.launcherBadge) return;
+		const unread = this.unread();
 		const showBadge = unread > 0 && !this.isOpen;
 		// The team replied: the launcher jumps once (never with reduced motion).
 		if (grew && showBadge && !this.launcher.hidden && !this.reducedMotion())
@@ -822,8 +930,8 @@ export class Widget {
 			this.launcher.setAttribute(
 				"aria-label",
 				showBadge
-					? `${this.t.launcher} · ${this.t.unreadReplies}: ${unread}`
-					: this.t.launcher,
+					? `${this.launcherName()} · ${this.t.unreadReplies}: ${unread}`
+					: this.launcherName(),
 			);
 	}
 
