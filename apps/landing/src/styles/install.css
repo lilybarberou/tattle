@@ -1,0 +1,384 @@
+/* Plug it in, self-host, open source and the questions. */
+
+/* ---------- Plug it in ---------- */
+.tabs {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	border-bottom: 1px solid var(--border);
+	margin-top: 32px;
+}
+
+.tabs-list {
+	display: flex;
+	gap: 4px;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.tabs-list button {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 44px;
+	padding: 0 12px;
+	color: var(--muted);
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.tabs-list button:hover {
+	color: var(--text);
+}
+
+.tabs-list button[aria-selected="true"] {
+	color: var(--text);
+}
+
+.tabs-list button[aria-selected="true"]::after {
+	content: "";
+	position: absolute;
+	left: 8px;
+	right: 8px;
+	bottom: -1px;
+	height: 2px;
+	border-radius: 2px;
+	background: var(--accent);
+}
+
+.tabs-doc {
+	margin-left: auto;
+	white-space: nowrap;
+}
+
+.tabs-doc-m {
+	display: none;
+	margin-top: 16px;
+}
+
+.lines {
+	margin-top: 8px;
+}
+
+.lines li {
+	display: grid;
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+	gap: 24px;
+	align-items: center;
+	padding: 18px 0;
+	border-bottom: 1px solid var(--rule);
+}
+
+.lines .code {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	background: var(--raised);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-card);
+	padding: 10px 10px 10px 14px;
+	min-width: 0;
+}
+
+.lines .code code {
+	font-size: 13px;
+	flex: 1;
+	min-width: 0;
+	white-space: pre-wrap;
+	word-break: break-all;
+}
+
+.lines .code .copy {
+	flex: none;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	justify-content: center;
+}
+
+.lines b {
+	display: block;
+	font-weight: 600;
+}
+
+.lines .w {
+	font-size: 14.5px;
+	color: var(--muted);
+}
+
+/* ---------- Self-host ---------- */
+.self {
+	align-items: start;
+}
+
+.checks {
+	margin-top: 20px;
+}
+
+.checks li {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	padding: 9px 0;
+	font-size: 15.5px;
+}
+
+.checks li > svg {
+	color: var(--accent);
+	margin-top: 1px;
+	flex: none;
+}
+
+.image {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-top: 22px;
+	padding: 12px 14px;
+	font-size: 14px;
+	transition: border-color var(--duration-quick) var(--ease-std);
+}
+
+.image:hover {
+	border-color: var(--control);
+}
+
+.image > svg {
+	color: var(--accent);
+	flex: none;
+}
+
+.image code {
+	font-size: 13.5px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.image .mut {
+	margin-left: auto;
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+.dlg {
+	padding: 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.dlg h3 {
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.dlg .mut {
+	font-size: 14px;
+}
+
+.dlg-seg {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	height: auto;
+	padding: 4px;
+	margin: 0;
+	border: 0;
+}
+
+.dlg-seg label {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: 36px;
+	padding: 0 8px;
+	border-radius: var(--radius);
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--muted);
+	cursor: pointer;
+	text-align: center;
+}
+
+.dlg-seg input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.dlg-seg label:has(input:checked) {
+	background: var(--surface);
+	color: var(--text);
+	box-shadow: 0 0 0 1px var(--border);
+}
+
+.dlg-seg label:has(input:focus-visible) {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.field span {
+	display: block;
+	font-size: 13px;
+	font-weight: 500;
+	margin-bottom: 6px;
+}
+
+.field input {
+	width: 100%;
+	height: 44px;
+	border: 1px solid var(--control);
+	border-radius: var(--radius-card);
+	background: var(--surface);
+	padding: 0 14px;
+	font-size: 15px;
+}
+
+.field input:disabled {
+	color: var(--muted);
+	background: var(--raised);
+}
+
+.field input:focus-visible {
+	outline: none;
+	border-color: var(--accent);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.dlg .term pre {
+	font-size: 12px;
+	line-height: 1.7;
+	white-space: pre-wrap;
+	word-break: break-all;
+}
+
+.dlg-copy {
+	width: 100%;
+}
+
+/* ---------- Open source ---------- */
+.os {
+	padding: 22px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.os h3 {
+	font-size: 17px;
+	font-weight: 600;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.os h3 > svg {
+	color: var(--accent);
+}
+
+.os p {
+	font-size: 15px;
+	color: var(--muted);
+}
+
+.os .link {
+	margin-top: auto;
+}
+
+/* A button that reads like a link, inside a sentence. */
+.inline-btn {
+	display: inline;
+	color: var(--accent);
+	font-weight: 500;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	text-decoration-thickness: 1px;
+}
+
+/* ---------- Questions ---------- */
+.faq {
+	display: grid;
+	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+	gap: 56px;
+}
+
+.faq .h2 {
+	margin-top: 0;
+}
+
+.faq-list {
+	border-top: 1px solid var(--border);
+}
+
+.faq-list details {
+	border-bottom: 1px solid var(--border);
+}
+
+.faq-list summary {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 58px;
+	padding: 10px 0;
+	font-weight: 500;
+	font-size: 16px;
+	cursor: pointer;
+	list-style: none;
+}
+
+.faq-list summary::-webkit-details-marker {
+	display: none;
+}
+
+.faq-list summary svg {
+	margin-left: auto;
+	color: var(--muted);
+	flex: none;
+}
+
+.faq-list details[open] .faq-plus,
+.faq-list details:not([open]) .faq-minus {
+	display: none;
+}
+
+.faq-list details > p {
+	padding: 0 40px 18px 0;
+	color: var(--muted);
+	font-size: 15.5px;
+	line-height: 1.6;
+}
+
+/* ---------- The phone ---------- */
+@media (max-width: 760px) {
+	.faq {
+		grid-template-columns: 1fr;
+		gap: 28px;
+	}
+
+	.tabs-doc {
+		display: none;
+	}
+
+	.tabs-doc-m {
+		display: inline-flex;
+	}
+
+	.tabs-list button {
+		padding: 0 10px;
+	}
+
+	.lines .code .copy {
+		width: 44px;
+		height: 44px;
+	}
+
+	.lines li {
+		grid-template-columns: 1fr;
+		gap: 10px;
+	}
+
+	.faq-list details > p {
+		padding-right: 8px;
+	}
+}
