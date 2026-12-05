@@ -46,8 +46,20 @@ export const triage = {
 	openFullIssue: "Open the full issue",
 	decisionLabel: "Decision",
 	writtenInDashboard: "This issue was written in the dashboard.",
-	allCaughtUp: "All caught up.",
-	seeOpenIssues: "See open issues",
+	allSorted: "All sorted",
+	sortedDecided: (count: number) =>
+		p(count, {
+			one: "You decided # report. The next ones land here, and your agent can sort them too, through MCP.",
+			other:
+				"You decided # reports. The next ones land here, and your agent can sort them too, through MCP.",
+		}),
+	sortedNext:
+		"New reports land here, and your agent can sort them too, through MCP.",
+	seeOpenCount: (count: number) =>
+		p(count, {
+			one: "See the open issue",
+			other: "See the # open issues",
+		}),
 	duplicate: {
 		label: "Possible duplicate",
 		probable: (number: number) => `Probable duplicate of #${number}`,

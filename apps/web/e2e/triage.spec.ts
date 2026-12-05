@@ -220,3 +220,69 @@ test("an issue deleted meanwhile opens the missing page, also from inside the ap
 	).toBeVisible();
 	await expect(dashboard.getByText("This page couldn't load")).toHaveCount(0);
 });
+
+test("a probable duplicate shows both issues side by side; the emptied queue says all is sorted", async ({
+	workspace,
+	dashboard,
+	request,
+	a11y,
+}) => {
+	const { project } = workspace;
+	const original = await sendReport(request, project.publicKey, {
+		message: "The checkout button does nothing on Safari when paying",
+		reporter: { email: "first@example.test", name: "First" },
+	});
+	const duplicate = await sendReport(request, project.publicKey, {
+		message: "The checkout button does nothing on Safari when I pay",
+		reporter: { email: "second@example.test", name: "Second" },
+	});
+	const selected = dashboard.getByRole("region", { name: "Selected report" });
+	const suggestion = selected.getByRole("complementary", {
+		name: "Possible duplicate",
+	});
+
+	await test.step("the suggestion compares the two issues and says what merging does", async () => {
+		// The suggestion is computed in the background, after the report.
+		await expect(async () => {
+			await dashboard.goto(
+				`/p/${project.id}/triage?selected=${duplicate.issueNumber}`,
+			);
+			await expect(suggestion).toBeVisible({ timeout: 1_000 });
+		}).toPass({ timeout: 20_000 });
+		await expect(suggestion).toContainText(
+			`Probable duplicate of #${original.issueNumber}`,
+		);
+		await expect(suggestion).toContainText("I pay");
+		await expect(suggestion).toContainText("when paying");
+		await expect(suggestion).toContainText("Second");
+		await expect(suggestion).toContainText(
+			`Its reports and their conversations will go to #${original.issueNumber}.`,
+		);
+		await a11y(dashboard, "duplicate suggestion");
+	});
+
+	await test.step("merge from the suggestion, accept the original: all is sorted", async () => {
+		await suggestion
+			.getByRole("button", { name: `Merge into #${original.issueNumber}` })
+			.click();
+		await expect(
+			dashboard.getByText(
+				`#${duplicate.issueNumber} merged into #${original.issueNumber}`,
+			),
+		).toBeVisible();
+		await expect(
+			selected.getByRole("heading", {
+				name: "The checkout button does nothing on Safari when paying",
+			}),
+		).toBeVisible();
+		await selected.getByRole("button", { name: /^Accept/ }).click();
+		await expect(
+			dashboard.getByRole("heading", { name: "All sorted" }),
+		).toBeVisible();
+		await expect(dashboard.getByRole("main")).toContainText(
+			"You decided 2 reports.",
+		);
+		await dashboard.getByRole("link", { name: "See the open issue" }).click();
+		await expect(dashboard).toHaveURL(new RegExp(`/p/${project.id}/issues$`));
+	});
+});

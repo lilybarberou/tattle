@@ -55,8 +55,20 @@ export const triage: typeof en = {
 	openFullIssue: "Ouvrir le ticket complet",
 	decisionLabel: "Décision",
 	writtenInDashboard: "Ce ticket a été rédigé dans le tableau de bord.",
-	allCaughtUp: "Tout est à jour.",
-	seeOpenIssues: "Voir les tickets ouverts",
+	allSorted: "Tout est trié",
+	sortedDecided: (count) =>
+		p(count, {
+			one: "Vous avez décidé # signalement. Les prochains arrivent ici, et votre agent peut aussi les trier via MCP.",
+			other:
+				"Vous avez décidé # signalements. Les prochains arrivent ici, et votre agent peut aussi les trier via MCP.",
+		}),
+	sortedNext:
+		"Les nouveaux signalements arrivent ici, et votre agent peut aussi les trier via MCP.",
+	seeOpenCount: (count) =>
+		p(count, {
+			one: "Voir le ticket ouvert",
+			other: "Voir les # tickets ouverts",
+		}),
 	duplicate: {
 		label: "Doublon possible",
 		probable: (number) => `Doublon probable de #${number}`,
