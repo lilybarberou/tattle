@@ -120,6 +120,8 @@ export const errors = {
 	// What the widget and the SDK show the person sending a report.
 	reporterLimitReports:
 		"This app cannot receive more reports right now. Please try again later.",
+	portalLimitReports:
+		"This page cannot take more ideas right now. Please try again later.",
 	reporterLimitStorage:
 		"This app cannot receive more screenshots right now. Remove the screenshot and send your report again.",
 };

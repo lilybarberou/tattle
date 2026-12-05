@@ -113,6 +113,8 @@ export const errors: typeof en = {
 		`Cet espace de travail a utilisé ses ${n(p.max)} Mo de stockage de captures d'écran. Supprimez d'anciens signalements pour faire de la place.`,
 	reporterLimitReports:
 		"Cette application ne peut pas recevoir d'autres signalements pour le moment. Veuillez réessayer plus tard.",
+	portalLimitReports:
+		"Cette page ne peut pas recevoir d'autres idées pour le moment. Veuillez réessayer plus tard.",
 	reporterLimitStorage:
 		"Cette application ne peut pas recevoir d'autres captures d'écran pour le moment. Retirez la capture et envoyez de nouveau votre signalement.",
 };

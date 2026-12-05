@@ -76,6 +76,7 @@ import {
 	type ErrorKey,
 	Forbidden,
 	InvalidInput,
+	LimitReached,
 	localized,
 	NotFound,
 	violatedConstraint,
@@ -1727,16 +1728,30 @@ export const portalSuggestFn = createServerFn({ method: "POST" })
 			Effect.gen(function* () {
 				yield* portalLimit();
 				const portal = yield* Portal;
-				return yield* portal.suggest(
-					data.slug,
-					{
-						title: data.title,
-						description: data.description,
-						email: data.email || undefined,
-						locale: data.locale ?? visitorLocale(getRequest().headers),
-					},
-					voterKey(true) as string,
-				);
+				return yield* portal
+					.suggest(
+						data.slug,
+						{
+							title: data.title,
+							description: data.description,
+							email: data.email || undefined,
+							locale: data.locale ?? visitorLocale(getRequest().headers),
+						},
+						voterKey(true) as string,
+					)
+					.pipe(
+						// The workspace's month is full: visitors read why in their
+						// words, not the team's.
+						Effect.catchTag("LimitReached", (error) =>
+							Effect.fail(
+								new LimitReached({
+									...localized("portalLimitReports"),
+									limit: error.limit,
+									retryAfter: error.retryAfter,
+								}),
+							),
+						),
+					);
 			}),
 			pageLocale(data),
 		),
