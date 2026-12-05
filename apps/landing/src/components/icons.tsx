@@ -43,6 +43,7 @@ export {
 	MoonIcon,
 	PackageIcon,
 	PathIcon as RouteIcon,
+	PauseIcon,
 	PencilSimpleIcon as PenIcon,
 	PlayIcon,
 	PlugsIcon,

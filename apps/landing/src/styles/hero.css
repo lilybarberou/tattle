@@ -1,5 +1,5 @@
-/* The top of the page: the title first, centred, then the report of the
-   visit, large, under it. */
+/* The top of the page: the title first, centred, then the film, large,
+   under it. The report of the visit, further down, is styled here too. */
 .hero {
 	padding: 64px 56px 72px;
 	text-align: center;
@@ -96,6 +96,93 @@
 	color: var(--muted);
 	margin-top: 12px;
 	text-align: center;
+}
+
+/* ---------- The film: the poster first, the video over it once it plays ---------- */
+.film {
+	position: relative;
+	border-radius: var(--radius-xl);
+	overflow: hidden;
+	border: 1px solid var(--border);
+	aspect-ratio: 16 / 9;
+	background: #0c0c0d;
+}
+
+.film-still,
+.film video,
+.film-poster {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.film video {
+	opacity: 0;
+	transition: opacity var(--duration-sheet) var(--ease-out);
+}
+
+.film video.on {
+	opacity: 1;
+}
+
+.film-play {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	height: 52px;
+	padding: 0 22px 0 18px;
+	border-radius: 26px;
+	background: rgb(255 255 255 / 0.94);
+	color: #131416;
+	font-weight: 600;
+	white-space: nowrap;
+	transition: transform var(--duration-quick) var(--ease-out);
+}
+
+.film-poster:hover .film-play {
+	transform: translate(-50%, -50%) scale(1.03);
+}
+
+.film-meta {
+	position: absolute;
+	left: 14px;
+	bottom: 12px;
+	color: #f2f2f3;
+	font-size: 13px;
+	background: rgb(12 12 13 / 0.72);
+	border-radius: var(--radius);
+	padding: 3px 9px;
+}
+
+/* Pause and play, always in sight while the film plays by itself. */
+.film-toggle {
+	position: absolute;
+	right: 12px;
+	bottom: 12px;
+	width: 40px;
+	height: 40px;
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	background: rgb(12 12 13 / 0.72);
+	color: #f2f2f3;
+	transition: background-color var(--duration-quick) var(--ease-std);
+}
+
+.film-toggle:hover {
+	background: rgb(12 12 13 / 0.88);
+}
+
+.film-toggle:focus-visible {
+	outline: 2px solid #f2f2f3;
+	outline-offset: 2px;
 }
 
 /* ---------- The report of the visit, a fragment of the dashboard ---------- */
@@ -346,6 +433,19 @@
 
 	.caption {
 		text-align: left;
+	}
+
+	.film-play {
+		height: 44px;
+		padding: 0 16px 0 14px;
+		font-size: 14px;
+	}
+
+	.film-toggle {
+		right: 8px;
+		bottom: 8px;
+		width: 44px;
+		height: 44px;
 	}
 
 	.lr-list li {
