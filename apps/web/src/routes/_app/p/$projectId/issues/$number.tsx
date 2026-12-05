@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import * as z from "zod/mini";
 import { DuplicateSuggestion } from "#/components/duplicate-suggestion";
 import {
 	ChevronDownIcon,
@@ -34,9 +35,8 @@ import {
 } from "#/components/pickers";
 import {
 	countErrors,
-	ReportFacts,
-	ReportLogs,
-	Screenshot,
+	ReportEvidence,
+	ReportFactsLine,
 	SeenIn,
 } from "#/components/report-evidence";
 import { Signal } from "#/components/signal";
@@ -46,6 +46,7 @@ import { Button } from "#/components/ui/button";
 import type { Messages } from "#/i18n";
 import { useI18n } from "#/i18n/react";
 import { useMomentWhen } from "#/lib/moments";
+import { lenient } from "#/lib/search-params";
 import { useInlineConfirm } from "#/lib/use-inline-confirm";
 import { cn } from "#/lib/utils";
 import {
@@ -55,6 +56,7 @@ import {
 	dismissDuplicateFn,
 	findDuplicatesFn,
 	getIssueFn,
+	listAwaitingRepliesFn,
 	markDuplicateFn,
 	replyToReporterFn,
 	updateIssueFn,
@@ -63,15 +65,29 @@ import type { IssueDetail, ReportDto } from "#/server/Issues";
 import {
 	ISSUE_STATUSES,
 	type IssueStatus,
+	openRegression,
 	PRIORITY_LABELS,
 } from "#/shared/issues";
 
 export const Route = createFileRoute("/_app/p/$projectId/issues/$number")({
-	loader: async ({ params }) => {
+	validateSearch: z.object({
+		/** The report to open and scroll to. */
+		report: lenient(z.string()),
+		/** Opened from the To answer queue: J and K go through it. */
+		from: lenient(z.enum(["replies"])),
+	}),
+	loaderDeps: ({ search }) => ({ from: search.from }),
+	loader: async ({ params, deps }) => {
 		try {
-			return await getIssueFn({
-				data: { projectId: params.projectId, number: Number(params.number) },
-			});
+			const [detail, replyQueue] = await Promise.all([
+				getIssueFn({
+					data: { projectId: params.projectId, number: Number(params.number) },
+				}),
+				deps.from === "replies"
+					? listAwaitingRepliesFn({ data: { projectId: params.projectId } })
+					: null,
+			]);
+			return { ...detail, replyQueue };
 		} catch (error) {
 			// A wrong or deleted number: the "doesn't exist" page, not an error.
 			if (errorStatus(error) === 404) throw notFound();
@@ -159,7 +175,10 @@ function ReportBlock({
 		report.reporter?.name || report.reporter?.email || m.issues.page.anonymous;
 	const { errors, failed } = countErrors(report);
 	return (
-		<article className="rounded-lg border">
+		<article
+			id={`report-${report.id}`}
+			className="scroll-mt-4 rounded-lg border"
+		>
 			<button
 				type="button"
 				onClick={() => setOpen(!open)}
@@ -198,7 +217,7 @@ function ReportBlock({
 				)}
 			</button>
 			{open && (
-				<div className="grid gap-6 border-t px-4 py-4 lg:grid-cols-[minmax(0,1fr)_260px]">
+				<div className="border-t px-4 py-4">
 					<div className="min-w-0 space-y-4">
 						{onDelete && (
 							<div className="flex flex-wrap items-center justify-end gap-2 text-xs">
@@ -236,11 +255,10 @@ function ReportBlock({
 						<p className="max-w-[70ch] text-[15px] leading-6 whitespace-pre-wrap">
 							{report.message}
 						</p>
-						<Screenshot report={report} />
-						<ReportLogs report={report} />
+						<ReportFactsLine report={report} />
+						<ReportEvidence report={report} />
 						<ReporterThread report={report} name={name} />
 					</div>
-					<ReportFacts report={report} />
 				</div>
 			)}
 		</article>
@@ -385,8 +403,9 @@ function ReporterThread({ report, name }: { report: ReportDto; name: string }) {
 
 	return (
 		<section
+			id={`thread-${report.id}`}
 			aria-label={m.issues.page.conversationWith(name)}
-			className="space-y-3"
+			className="scroll-mt-4 space-y-3"
 		>
 			<h3 className="flex flex-wrap items-baseline gap-x-2 font-medium">
 				{m.issues.page.conversationWith(name)}
@@ -488,13 +507,19 @@ function PropertyRow({
 const projectRoute = getRouteApi("/_app/p/$projectId");
 
 function IssuePage() {
-	const { m } = useI18n();
+	const { m, number } = useI18n();
 	const p = m.issues.page;
 	const detail = Route.useLoaderData();
 	const { canManage } = projectRoute.useLoaderData();
 	const { projectId } = Route.useParams();
+	const search = Route.useSearch();
 	const router = useRouter();
 	const { issue } = detail;
+	// Opened from To answer: where this conversation is in the queue. It
+	// left the queue once answered: the next one is then the one after.
+	const queue = detail.replyQueue;
+	const queueIndex =
+		queue?.findIndex((item) => item.reportId === search.report) ?? -1;
 	// Done before your eyes (a merged pull request, or set here): a big moment.
 	const statusAnchor = useRef<HTMLDivElement>(null);
 	useMomentWhen(issue.status === "done", "done", statusAnchor);
@@ -510,6 +535,54 @@ function IssuePage() {
 	const [checking, setChecking] = useState(false);
 	const navigate = useNavigate();
 	const [prUrl, setPrUrl] = useState(issue.prUrl ?? "");
+
+	// The report asked for, opened, in view.
+	useEffect(() => {
+		if (!search.report) return;
+		// From To answer, straight to the conversation; otherwise the report.
+		const target =
+			(search.from === "replies" &&
+				document.getElementById(`thread-${search.report}`)) ||
+			document.getElementById(`report-${search.report}`);
+		target?.scrollIntoView({ block: "start" });
+	}, [search.report, search.from]);
+
+	// J and K go through the To answer queue.
+	useEffect(() => {
+		if (!queue || queue.length === 0) return;
+		const onKey = (event: KeyboardEvent) => {
+			if (event.metaKey || event.ctrlKey || event.altKey) return;
+			const target = event.target;
+			if (
+				target instanceof HTMLElement &&
+				(target.isContentEditable ||
+					["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+			)
+				return;
+			if (
+				event.defaultPrevented ||
+				document.querySelector(
+					"[role=dialog], [role=alertdialog], [role=menu], [role=listbox]",
+				)
+			)
+				return;
+			const key = event.key.toLowerCase();
+			if (key !== "j" && key !== "k") return;
+			const next =
+				key === "j"
+					? queue[queueIndex === -1 ? 0 : queueIndex + 1]
+					: queue[queueIndex - 1];
+			if (!next) return;
+			event.preventDefault();
+			void navigate({
+				to: "/p/$projectId/issues/$number",
+				params: { projectId, number: String(next.issue.number) },
+				search: { report: next.reportId, from: "replies" },
+			});
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [navigate, projectId, queue, queueIndex]);
 
 	// Navigating between issues reuses this component: resync local fields.
 	useEffect(() => {
@@ -585,6 +658,20 @@ function IssuePage() {
 		})),
 	].sort((a, b) => a.at.localeCompare(b.at));
 
+	// The summary under the title: a regression, and the errors and failed
+	// requests of every report.
+	const regression = openRegression(issue.status, detail.activity);
+	const totals = detail.reports.reduce(
+		(sum, report) => {
+			const counted = countErrors(report);
+			return {
+				errors: sum.errors + counted.errors,
+				failed: sum.failed + counted.failed,
+			};
+		},
+		{ errors: 0, failed: 0 },
+	);
+
 	// The description of a widget issue is its first report's message: show it once.
 	const showDescription =
 		detail.reports.length === 0 ||
@@ -597,15 +684,35 @@ function IssuePage() {
 					aria-label={p.breadcrumb}
 					className="flex items-center gap-1.5 text-muted-foreground"
 				>
-					<Link
-						to="/p/$projectId/issues"
-						params={{ projectId }}
-						className="hover:text-ink"
-					>
-						{p.issues}
-					</Link>
+					{queue ? (
+						<Link
+							to="/p/$projectId/replies"
+							params={{ projectId }}
+							className="hover:text-ink"
+						>
+							{m.triage.replies.title}
+						</Link>
+					) : (
+						<Link
+							to="/p/$projectId/issues"
+							params={{ projectId }}
+							className="hover:text-ink"
+						>
+							{p.issues}
+						</Link>
+					)}
 					<span aria-hidden>/</span>
 					<IssueNumber number={issue.number} />
+					{queue && queue.length > 0 && (
+						<span className="ml-auto flex items-center gap-1.5 text-xs">
+							{queueIndex >= 0 &&
+								m.triage.position(number(queueIndex + 1), number(queue.length))}
+							<span className="hidden items-center gap-1 lg:flex">
+								<kbd>J</kbd> <kbd>K</kbd>
+								<span className="sr-only">{m.triage.replies.keyMove}</span>
+							</span>
+						</span>
+					)}
 				</nav>
 
 				{detail.duplicateOf && (
@@ -679,6 +786,20 @@ function IssuePage() {
 					</h1>
 				</div>
 
+				{(regression || totals.errors > 0 || totals.failed > 0) && (
+					<p className="mt-2 flex flex-wrap items-center gap-1.5">
+						{regression && (
+							<Signal kind="regression" release={regression.release} />
+						)}
+						{totals.errors > 0 && (
+							<Signal kind="errors" count={totals.errors} />
+						)}
+						{totals.failed > 0 && (
+							<Signal kind="failed" count={totals.failed} />
+						)}
+					</p>
+				)}
+
 				{showDescription && (
 					<Description
 						key={issue.id}
@@ -702,7 +823,11 @@ function IssuePage() {
 							<ReportBlock
 								key={report.id}
 								report={report}
-								defaultOpen={index === 0 || report.awaitingReply}
+								defaultOpen={
+									index === 0 ||
+									report.awaitingReply ||
+									report.id === search.report
+								}
 								onDelete={
 									canManage
 										? async () => {

@@ -33,6 +33,7 @@ import { Route as ApiV1IngestRouteImport } from './routes/api/v1/ingest'
 import { Route as FrPortalSlugRouteImport } from './routes/fr/portal.$slug'
 import { Route as AppPProjectIdIndexRouteImport } from './routes/_app/p/$projectId/index'
 import { Route as AppPProjectIdOverviewRouteImport } from './routes/_app/p/$projectId/overview'
+import { Route as AppPProjectIdRepliesRouteImport } from './routes/_app/p/$projectId/replies'
 import { Route as AppPProjectIdRequestsRouteImport } from './routes/_app/p/$projectId/requests'
 import { Route as AppPProjectIdSettingsRouteImport } from './routes/_app/p/$projectId/settings'
 import { Route as AppPProjectIdTriageRouteImport } from './routes/_app/p/$projectId/triage'
@@ -161,6 +162,11 @@ const AppPProjectIdOverviewRoute = AppPProjectIdOverviewRouteImport.update({
   path: '/overview',
   getParentRoute: () => AppPProjectIdRoute,
 } as any)
+const AppPProjectIdRepliesRoute = AppPProjectIdRepliesRouteImport.update({
+  id: '/replies',
+  path: '/replies',
+  getParentRoute: () => AppPProjectIdRoute,
+} as any)
 const AppPProjectIdRequestsRoute = AppPProjectIdRequestsRouteImport.update({
   id: '/requests',
   path: '/requests',
@@ -227,6 +233,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/ingest': typeof ApiV1IngestRoute
   '/fr/portal/$slug': typeof FrPortalSlugRoute
   '/p/$projectId/overview': typeof AppPProjectIdOverviewRoute
+  '/p/$projectId/replies': typeof AppPProjectIdRepliesRoute
   '/p/$projectId/requests': typeof AppPProjectIdRequestsRoute
   '/p/$projectId/settings': typeof AppPProjectIdSettingsRoute
   '/p/$projectId/triage': typeof AppPProjectIdTriageRoute
@@ -259,6 +266,7 @@ export interface FileRoutesByTo {
   '/api/v1/ingest': typeof ApiV1IngestRoute
   '/fr/portal/$slug': typeof FrPortalSlugRoute
   '/p/$projectId/overview': typeof AppPProjectIdOverviewRoute
+  '/p/$projectId/replies': typeof AppPProjectIdRepliesRoute
   '/p/$projectId/requests': typeof AppPProjectIdRequestsRoute
   '/p/$projectId/settings': typeof AppPProjectIdSettingsRoute
   '/p/$projectId/triage': typeof AppPProjectIdTriageRoute
@@ -294,6 +302,7 @@ export interface FileRoutesById {
   '/api/v1/ingest': typeof ApiV1IngestRoute
   '/fr/portal/$slug': typeof FrPortalSlugRoute
   '/_app/p/$projectId/overview': typeof AppPProjectIdOverviewRoute
+  '/_app/p/$projectId/replies': typeof AppPProjectIdRepliesRoute
   '/_app/p/$projectId/requests': typeof AppPProjectIdRequestsRoute
   '/_app/p/$projectId/settings': typeof AppPProjectIdSettingsRoute
   '/_app/p/$projectId/triage': typeof AppPProjectIdTriageRoute
@@ -329,6 +338,7 @@ export interface FileRouteTypes {
     | '/api/v1/ingest'
     | '/fr/portal/$slug'
     | '/p/$projectId/overview'
+    | '/p/$projectId/replies'
     | '/p/$projectId/requests'
     | '/p/$projectId/settings'
     | '/p/$projectId/triage'
@@ -361,6 +371,7 @@ export interface FileRouteTypes {
     | '/api/v1/ingest'
     | '/fr/portal/$slug'
     | '/p/$projectId/overview'
+    | '/p/$projectId/replies'
     | '/p/$projectId/requests'
     | '/p/$projectId/settings'
     | '/p/$projectId/triage'
@@ -395,6 +406,7 @@ export interface FileRouteTypes {
     | '/api/v1/ingest'
     | '/fr/portal/$slug'
     | '/_app/p/$projectId/overview'
+    | '/_app/p/$projectId/replies'
     | '/_app/p/$projectId/requests'
     | '/_app/p/$projectId/settings'
     | '/_app/p/$projectId/triage'
@@ -598,6 +610,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdOverviewRouteImport
       parentRoute: typeof AppPProjectIdRoute
     }
+    '/_app/p/$projectId/replies': {
+      id: '/_app/p/$projectId/replies'
+      path: '/replies'
+      fullPath: '/p/$projectId/replies'
+      preLoaderRoute: typeof AppPProjectIdRepliesRouteImport
+      parentRoute: typeof AppPProjectIdRoute
+    }
     '/_app/p/$projectId/requests': {
       id: '/_app/p/$projectId/requests'
       path: '/requests'
@@ -659,6 +678,7 @@ declare module '@tanstack/react-router' {
 
 interface AppPProjectIdRouteChildren {
   AppPProjectIdOverviewRoute: typeof AppPProjectIdOverviewRoute
+  AppPProjectIdRepliesRoute: typeof AppPProjectIdRepliesRoute
   AppPProjectIdRequestsRoute: typeof AppPProjectIdRequestsRoute
   AppPProjectIdSettingsRoute: typeof AppPProjectIdSettingsRoute
   AppPProjectIdTriageRoute: typeof AppPProjectIdTriageRoute
@@ -669,6 +689,7 @@ interface AppPProjectIdRouteChildren {
 
 const AppPProjectIdRouteChildren: AppPProjectIdRouteChildren = {
   AppPProjectIdOverviewRoute: AppPProjectIdOverviewRoute,
+  AppPProjectIdRepliesRoute: AppPProjectIdRepliesRoute,
   AppPProjectIdRequestsRoute: AppPProjectIdRequestsRoute,
   AppPProjectIdSettingsRoute: AppPProjectIdSettingsRoute,
   AppPProjectIdTriageRoute: AppPProjectIdTriageRoute,

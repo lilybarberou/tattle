@@ -111,7 +111,9 @@ test("the issue, triage and settings pages log no console error", async ({
 				timeZone: "Europe/Paris",
 			}).format(timestamp);
 		await expect(
-			logs.getByRole("list", { name: "Steps before the report" }),
+			dashboard.getByRole("region", {
+				name: "What happened before the report",
+			}),
 		).toContainText(local(at));
 		await logs.getByRole("tab", { name: /^Console/ }).click();
 		await expect(logs.getByRole("tabpanel")).toContainText(local(at + 5000));

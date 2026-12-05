@@ -26,15 +26,19 @@ import {
 } from "#/components/issue-meta";
 import { Markdown } from "#/components/markdown";
 import { MergeDialog } from "#/components/merge-dialog";
-import { AssigneePicker, PriorityPicker } from "#/components/pickers";
 import {
+	AssigneePicker,
+	LabelsPicker,
+	PriorityPicker,
+} from "#/components/pickers";
+import {
+	countErrors,
 	messageBody,
-	ReportFacts,
-	ReportLogs,
-	Screenshot,
+	ReportEvidence,
+	ReportFactsLine,
 } from "#/components/report-evidence";
 import { Signal } from "#/components/signal";
-import { ShortTime } from "#/components/time";
+import { RelativeTime, ShortTime } from "#/components/time";
 import { Button } from "#/components/ui/button";
 import type { Messages } from "#/i18n";
 import { useI18n } from "#/i18n/react";
@@ -53,8 +57,14 @@ import type { IssueListItem } from "#/server/Issues";
 const appRoute = getRouteApi("/_app");
 
 export const Route = createFileRoute("/_app/p/$projectId/triage")({
-	validateSearch: z.object({ selected: lenient(z.int()) }),
-	loaderDeps: ({ search }) => ({ selected: search.selected }),
+	validateSearch: z.object({
+		selected: lenient(z.int()),
+		type: lenient(z.enum(["bug", "feature"])),
+	}),
+	loaderDeps: ({ search }) => ({
+		selected: search.selected,
+		type: search.type,
+	}),
 	loader: async ({ params, deps }) => {
 		const [issues, recent] = await Promise.all([
 			// Oldest first: triage is a queue. Sorted by the server, so the
@@ -74,8 +84,11 @@ export const Route = createFileRoute("/_app/p/$projectId/triage")({
 				},
 			}),
 		]);
+		const shown = deps.type
+			? issues.filter((i) => i.type === deps.type)
+			: issues;
 		const selected =
-			issues.find((i) => i.number === deps.selected) ?? issues[0] ?? null;
+			shown.find((i) => i.number === deps.selected) ?? shown[0] ?? null;
 		const detail = selected
 			? await getIssueFn({
 					data: { projectId: params.projectId, number: selected.number },
@@ -113,21 +126,21 @@ function InboxRow({
 	onPick: () => void;
 }) {
 	const { m } = useI18n();
+	const search = Route.useSearch();
 	const report = item.lastReport;
 	const errors = report?.consoleErrors ?? 0;
 	const failed = report?.failedRequests ?? 0;
-	const hasSignals = item.awaitingReply || errors > 0 || failed > 0;
 	return (
 		<li>
 			<Link
 				onClick={onPick}
 				to="/p/$projectId/triage"
 				params={{ projectId }}
-				search={{ selected: item.number }}
+				search={{ ...search, selected: item.number }}
 				replace
 				aria-current={selected ? "true" : undefined}
 				className={cn(
-					"relative grid grid-cols-[20px_minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 rounded-md px-3 py-2.5 hover:bg-raised",
+					"relative grid grid-cols-[24px_minmax(0,1fr)_auto] gap-x-2.5 gap-y-0.5 rounded-lg px-3 py-3 hover:bg-raised lg:py-2.5",
 					selected && "bg-active hover:bg-active",
 				)}
 			>
@@ -141,25 +154,24 @@ function InboxRow({
 					name={reporterName(item, m)}
 					id={report?.reporter?.id ?? report?.reporter?.email}
 					anonymous={!report?.reporter?.name && !report?.reporter?.email}
-					size={20}
-					className="row-span-2 mt-0.5"
+					size={24}
+					className="row-span-3 mt-px"
 				/>
 				<span className="truncate font-semibold">{reporterName(item, m)}</span>
 				<span className="num text-xs text-muted-foreground">
 					<ShortTime iso={item.createdAt} />
 				</span>
-				<span className="truncate text-ink/80">{item.title}</span>
-				<span className="flex items-center gap-1.5 text-muted-foreground">
+				<span className="col-span-2 truncate">{item.title}</span>
+				<span className="col-span-2 mt-1 flex flex-wrap items-center gap-1.5">
+					<TypeIcon type={item.type} className="size-[13px]" />
 					{report?.hasScreenshot && <Signal kind="screenshot" compact />}
-					<TypeIcon type={item.type} />
+					{item.suggestedDuplicate ? (
+						<Signal kind="duplicate" number={item.suggestedDuplicate} />
+					) : null}
+					{errors > 0 && <Signal kind="errors" count={errors} />}
+					{failed > 0 && <Signal kind="failed" count={failed} />}
+					{item.awaitingReply && <Signal kind="reply" />}
 				</span>
-				{hasSignals && (
-					<span className="col-span-2 col-start-2 mt-1 flex flex-wrap gap-1.5">
-						{item.awaitingReply && <Signal kind="reply" />}
-						{errors > 0 && <Signal kind="errors" count={errors} />}
-						{failed > 0 && <Signal kind="failed" count={failed} />}
-					</span>
-				)}
 			</Link>
 		</li>
 	);
@@ -182,28 +194,38 @@ function TriageEmptied({ className }: { className?: string }) {
 	);
 }
 
+type PickerKey = "priority" | "assignee" | "labels";
+
 function TriagePage() {
 	const { m, number } = useI18n();
-	const { issues, detail, recent } = Route.useLoaderData();
+	const { issues: queue, detail, recent } = Route.useLoaderData();
 	const { projectId } = Route.useParams();
+	const search = Route.useSearch();
 	const { projects } = appRoute.useLoaderData();
 	const navigate = useNavigate({ from: Route.fullPath });
 	const router = useRouter();
 	const [merging, setMerging] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [mobileDetail, setMobileDetail] = useState(false);
+	// The property picker opened by its shortcut (P, I, L).
+	const [picker, setPicker] = useState<PickerKey | null>(null);
 	const listRef = useRef<HTMLUListElement>(null);
 	// A decision was taken on this screen: the queue emptying is then the
 	// big moment, not a queue that was already empty when opened.
 	const decided = useRef(false);
-	const emptied = issues.length === 0 && decided.current;
+	const emptied = queue.length === 0 && decided.current;
+	// Bugs first, then the ideas in one go: the filter keeps the queue order.
+	const issues = search.type
+		? queue.filter((i) => i.type === search.type)
+		: queue;
+	const bugs = queue.filter((i) => i.type === "bug").length;
 
 	const project = projects.find((p) => p.id === projectId);
 	const selected = detail?.issue ?? null;
 	const index = selected
 		? issues.findIndex((i) => i.number === selected.number)
 		: -1;
-	const withErrors = issues.filter(
+	const withErrors = queue.filter(
 		(i) =>
 			(i.lastReport?.consoleErrors ?? 0) + (i.lastReport?.failedRequests ?? 0) >
 			0,
@@ -211,7 +233,10 @@ function TriagePage() {
 
 	const select = useCallback(
 		(number: number | undefined) =>
-			navigate({ search: { selected: number }, replace: true }),
+			navigate({
+				search: (prev) => ({ ...prev, selected: number }),
+				replace: true,
+			}),
 		[navigate],
 	);
 
@@ -239,6 +264,31 @@ function TriagePage() {
 			}
 		},
 		[busy, index, issues, router, select, selected, m],
+	);
+
+	// Priority, person and labels are part of the decision too: they keep
+	// the moments quiet the same way.
+	const setProperty = useCallback(
+		async (
+			patch: Omit<
+				Parameters<typeof updateIssueFn>[0]["data"],
+				"projectId" | "number"
+			>,
+		) => {
+			if (!selected) return;
+			noteTriageDecision();
+			try {
+				await updateIssueFn({
+					data: { projectId, number: selected.number, ...patch },
+				});
+				await router.invalidate();
+			} catch (error) {
+				toast.error(
+					error instanceof Error ? error.message : m.common.errors.generic,
+				);
+			}
+		},
+		[projectId, router, selected, m],
 	);
 
 	const accept = useCallback(
@@ -270,6 +320,7 @@ function TriagePage() {
 			await dismissDuplicateFn({
 				data: { projectId, number: selected.number },
 			});
+			noteTriageDecision();
 			await router.invalidate();
 		} catch (error) {
 			toast.error(
@@ -308,6 +359,12 @@ function TriagePage() {
 			} else if (key === "m") {
 				event.preventDefault();
 				if (selected) setMerging(true);
+			} else if (key === "p" || key === "i" || key === "l") {
+				event.preventDefault();
+				if (selected)
+					setPicker(
+						key === "p" ? "priority" : key === "i" ? "assignee" : "labels",
+					);
 			}
 		};
 		window.addEventListener("keydown", onKey);
@@ -332,9 +389,45 @@ function TriagePage() {
 			detail.issue.description.trim() !== detail.reports.at(-1)?.message.trim())
 			? detail.issue.description.trim()
 			: "";
+	const reporter = latest?.reporter;
+	const reporterLabel = reporter?.name || reporter?.email || m.triage.anonymous;
+	const counted = latest ? countErrors(latest) : { errors: 0, failed: 0 };
+	const pickerProps = (key: PickerKey, shortcut: string) => ({
+		open: picker === key,
+		onOpenChange: (open: boolean) => setPicker(open ? key : null),
+		shortcut,
+		className:
+			"border border-control text-xs max-lg:min-h-11 lg:h-7 lg:min-h-7 lg:py-0",
+	});
+
+	const decisions = (
+		<>
+			<Button onClick={accept} disabled={busy}>
+				<CheckIcon className="size-4" />
+				{m.triage.accept}
+				<kbd className="border-white/20 bg-white/10 text-current dark:border-black/20 dark:bg-black/10">
+					A
+				</kbd>
+			</Button>
+			<Button
+				variant="outline"
+				onClick={() => setMerging(true)}
+				disabled={busy}
+			>
+				<MergeIcon className="size-4" />
+				{m.triage.merge}
+				<kbd>M</kbd>
+			</Button>
+			<Button variant="ghost" onClick={decline} disabled={busy}>
+				<XIcon className="size-4" />
+				{m.triage.decline}
+				<kbd>X</kbd>
+			</Button>
+		</>
+	);
 
 	return (
-		<div className="grid h-full min-h-[calc(100dvh-48px)] md:min-h-0 lg:grid-cols-[minmax(300px,384px)_minmax(0,1fr)]">
+		<div className="grid h-full min-h-[calc(100dvh-48px)] md:min-h-0 lg:grid-cols-[minmax(300px,352px)_minmax(0,1fr)]">
 			{/* Queue */}
 			<section
 				aria-label={m.triage.queueLabel}
@@ -343,22 +436,51 @@ function TriagePage() {
 					mobileDetail && "max-lg:hidden",
 				)}
 			>
-				<header className="px-5 pt-5 pb-3">
+				<header className="px-4 pt-4 pb-2.5 lg:px-5 lg:pt-5">
 					<h1 className="flex items-baseline gap-2 text-[22px] leading-7 font-semibold tracking-[-0.01em]">
 						{m.triage.title}
 						<span className="num text-base font-normal text-muted-foreground">
-							{issues.length}
+							{queue.length}
 						</span>
 					</h1>
 					<p className="mt-1 text-muted-foreground">
-						{issues.length === 0
+						{queue.length === 0
 							? m.triage.nothingWaiting
 							: withErrors > 0
-								? m.triage.withErrors(withErrors, number(issues.length))
-								: m.triage.newOldestFirst(issues.length)}
+								? m.triage.withErrors(withErrors, number(queue.length))
+								: m.triage.newOldestFirst(queue.length)}
 					</p>
+					{queue.length > 0 && bugs > 0 && bugs < queue.length && (
+						<nav
+							aria-label={m.triage.typeFilter}
+							className="mt-2.5 flex w-fit rounded-md border border-control p-0.5"
+						>
+							{(
+								[
+									[undefined, m.triage.typeAll],
+									["bug", m.triage.typeBugs(bugs)],
+									["feature", m.triage.typeRequests(queue.length - bugs)],
+								] as const
+							).map(([type, label]) => (
+								<Link
+									key={type ?? "all"}
+									to="/p/$projectId/triage"
+									params={{ projectId }}
+									search={{ type }}
+									replace
+									aria-current={search.type === type ? "true" : undefined}
+									className={cn(
+										"num flex items-center rounded px-3 text-muted-foreground hover:text-ink max-lg:min-h-10 lg:h-6 lg:px-2.5",
+										search.type === type && "bg-active font-medium text-ink",
+									)}
+								>
+									{label}
+								</Link>
+							))}
+						</nav>
+					)}
 				</header>
-				{issues.length === 0 ? (
+				{queue.length === 0 ? (
 					<div className="mx-5 mt-2 flex flex-col items-start gap-3 rounded-lg border border-dashed p-5">
 						{emptied ? (
 							<TriageEmptied className="lg:hidden" />
@@ -376,7 +498,12 @@ function TriagePage() {
 					</div>
 				) : (
 					<div className="flex-1 overflow-y-auto pb-3">
-						<ul ref={listRef} className="space-y-0.5 px-3 lg:px-2">
+						{issues.length === 0 && (
+							<p className="px-5 py-3 text-muted-foreground">
+								{m.triage.noneOfType}
+							</p>
+						)}
+						<ul ref={listRef} className="space-y-0.5 px-2">
 							{issues.map((item) => (
 								<InboxRow
 									key={item.id}
@@ -418,8 +545,8 @@ function TriagePage() {
 						)}
 					</div>
 				)}
-				{issues.length > 0 && (
-					<p className="hidden gap-3 border-t px-5 py-2.5 text-xs text-muted-foreground lg:flex">
+				{queue.length > 0 && (
+					<p className="hidden flex-wrap gap-x-3 gap-y-1 border-t px-5 py-2.5 text-xs text-muted-foreground lg:flex">
 						<span>
 							<kbd>J</kbd> <kbd>K</kbd> {m.triage.keyMove}
 						</span>
@@ -431,6 +558,15 @@ function TriagePage() {
 						</span>
 						<span>
 							<kbd>X</kbd> {m.triage.keyDecline}
+						</span>
+						<span>
+							<kbd>P</kbd> {m.triage.keyPriority}
+						</span>
+						<span>
+							<kbd>I</kbd> {m.triage.keyAssignee}
+						</span>
+						<span>
+							<kbd>L</kbd> {m.triage.keyLabels}
 						</span>
 					</p>
 				)}
@@ -446,180 +582,217 @@ function TriagePage() {
 			>
 				{selected && detail ? (
 					<>
-						<div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b bg-surface/95 px-6 py-3">
-							<Button
-								size="icon-sm"
-								variant="ghost"
-								className="lg:hidden"
-								aria-label={m.triage.backToQueue}
-								onClick={() => setMobileDetail(false)}
-							>
-								<ArrowLeftIcon className="size-4" />
-							</Button>
-							<IssueNumber number={selected.number} />
-							<span className="text-xs text-muted-foreground">
-								{m.triage.position(number(index + 1), number(issues.length))}
-							</span>
-							<div className="ml-auto flex flex-wrap items-center gap-2">
-								<Button onClick={accept} disabled={busy}>
-									<CheckIcon className="size-4" />
-									{m.triage.accept}
-									<kbd className="border-white/20 bg-white/10 text-current dark:border-black/20 dark:bg-black/10">
-										A
-									</kbd>
-								</Button>
+						{/* The decision in one place: what to do with it, and its
+						    priority, person and labels right under, at every width. */}
+						{/* On a phone only the first line stays at the top: the
+						    pickers scroll away with the report. */}
+						<div className="max-lg:contents lg:sticky lg:top-0 lg:z-10 lg:flex lg:flex-col lg:gap-2.5 lg:border-b lg:bg-surface/95 lg:px-6 lg:py-3 lg:backdrop-blur-sm">
+							<div className="flex flex-wrap items-center gap-2 max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:border-b max-lg:bg-surface max-lg:px-3 max-lg:py-1">
 								<Button
-									variant="outline"
-									onClick={() => setMerging(true)}
-									disabled={busy}
+									size="icon"
+									variant="ghost"
+									className="size-11 lg:hidden"
+									aria-label={m.triage.backToQueue}
+									onClick={() => setMobileDetail(false)}
 								>
-									<MergeIcon className="size-4" />
-									{m.triage.merge}
-									<kbd>M</kbd>
+									<ArrowLeftIcon className="size-5" />
 								</Button>
-								<Button variant="ghost" onClick={decline} disabled={busy}>
-									<XIcon className="size-4" />
-									{m.triage.decline}
-									<kbd>X</kbd>
-								</Button>
-								<Button size="icon-sm" variant="ghost" asChild>
-									<Link
-										to="/p/$projectId/issues/$number"
-										params={{ projectId, number: String(selected.number) }}
-										aria-label={m.triage.openFullIssue}
-										title={m.triage.openFullIssue}
+								<IssueNumber number={selected.number} />
+								<span className="text-xs text-muted-foreground">
+									{m.triage.position(number(index + 1), number(issues.length))}
+								</span>
+								<div className="ml-auto flex flex-wrap items-center gap-1.5">
+									<div className="hidden items-center gap-1.5 lg:flex">
+										{decisions}
+									</div>
+									<Button
+										size="icon"
+										variant="ghost"
+										className="max-lg:size-11 lg:size-8"
+										asChild
 									>
-										<MaximizeIcon className="size-4" />
-									</Link>
-								</Button>
+										<Link
+											to="/p/$projectId/issues/$number"
+											params={{ projectId, number: String(selected.number) }}
+											aria-label={m.triage.openFullIssue}
+											title={m.triage.openFullIssue}
+										>
+											<MaximizeIcon className="size-4" />
+										</Link>
+									</Button>
+								</div>
 							</div>
+							<fieldset className="flex flex-wrap items-center gap-1.5 max-lg:px-4 max-lg:pt-3">
+								<legend className="sr-only">{m.triage.decisionLabel}</legend>
+								<PriorityPicker
+									value={selected.priority}
+									onChange={(priority) => void setProperty({ priority })}
+									{...pickerProps("priority", "P")}
+								/>
+								<AssigneePicker
+									projectId={projectId}
+									value={
+										selected.assignee
+											? {
+													type:
+														selected.assignee.type === "agent"
+															? "agent"
+															: "user",
+													id: selected.assignee.id ?? "",
+													name: selected.assignee.name ?? "",
+												}
+											: null
+									}
+									onChange={(assignee) =>
+										void setProperty({
+											assignee: assignee
+												? { type: assignee.type, id: assignee.id }
+												: null,
+										})
+									}
+									{...pickerProps("assignee", "I")}
+								/>
+								<LabelsPicker
+									value={selected.labels}
+									onChange={(labels) => void setProperty({ labels })}
+									{...pickerProps("labels", "L")}
+								/>
+							</fieldset>
 						</div>
 
-						<div className="grid gap-6 px-6 py-6 xl:grid-cols-[minmax(0,1fr)_300px]">
-							<div className="min-w-0 space-y-5">
-								{detail.duplicateSuggestion && (
-									<DuplicateSuggestion
-										projectId={projectId}
-										suggestion={detail.duplicateSuggestion}
-										busy={busy}
-										onMerge={() => {
-											const original = detail.duplicateSuggestion?.issue.number;
-											if (original === undefined) return;
-											void decide(
-												m.triage.merged(selected.number, original),
-												() =>
-													markDuplicateFn({
-														data: {
+						<div className="min-w-0 space-y-4 px-4 pt-4 pb-28 lg:px-6 lg:pt-5 lg:pb-6">
+							{detail.duplicateSuggestion && (
+								<DuplicateSuggestion
+									projectId={projectId}
+									suggestion={detail.duplicateSuggestion}
+									busy={busy}
+									onMerge={() => {
+										const original = detail.duplicateSuggestion?.issue.number;
+										if (original === undefined) return;
+										void decide(
+											m.triage.merged(selected.number, original),
+											() =>
+												markDuplicateFn({
+													data: {
+														projectId,
+														number: selected.number,
+														duplicateOf: original,
+													},
+												}),
+										);
+									}}
+									onDismiss={dismissSuggestion}
+								/>
+							)}
+							<div>
+								<h2 className="text-xl leading-7 font-semibold text-balance">
+									{selected.title}
+								</h2>
+								{latest && (
+									<p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+										<Face
+											name={reporterLabel}
+											id={reporter?.id ?? reporter?.email}
+											anonymous={!reporter?.name && !reporter?.email}
+											size={20}
+										/>
+										<span className="font-medium">{reporterLabel}</span>
+										<span className="text-muted-foreground">
+											· <RelativeTime iso={latest.createdAt} />
+											{selected.reportCount > 1 && (
+												<>
+													{" · "}
+													<Link
+														to="/p/$projectId/issues/$number"
+														params={{
 															projectId,
-															number: selected.number,
-															duplicateOf: original,
-														},
-													}),
-											);
-										}}
-										onDismiss={dismissSuggestion}
-									/>
-								)}
-								<div>
-									<h2 className="text-xl leading-7 font-semibold text-balance">
-										{selected.title}
-									</h2>
-									{description && (
-										<Markdown className="mt-2 max-w-[70ch] text-[15px] leading-6">
-											{description}
-										</Markdown>
-									)}
-									{body && (
-										<p
-											className={cn(
-												"mt-2 max-w-[70ch] text-[15px] leading-6 whitespace-pre-wrap",
-												description &&
-													"border-l-2 border-control pl-3 text-muted-foreground",
+															number: String(selected.number),
+														}}
+														className="underline-offset-4 hover:text-ink hover:underline"
+													>
+														{m.triage.reportedCount(selected.reportCount)}
+													</Link>
+												</>
 											)}
-										>
-											{body}
-										</p>
-									)}
-									{selected.reportCount > 1 && (
-										<p className="mt-2 text-muted-foreground">
-											{m.triage.peopleReported(selected.reportCount)}{" "}
-											<Link
-												to="/p/$projectId/issues/$number"
-												params={{ projectId, number: String(selected.number) }}
-												className="font-medium text-ink underline-offset-4 hover:underline"
-											>
-												{m.triage.seeEveryReport}
-											</Link>
-										</p>
-									)}
-								</div>
-								{latest && <Screenshot report={latest} />}
-								{latest && <ReportLogs report={latest} />}
-							</div>
-
-							<aside
-								aria-label={m.triage.decisionLabel}
-								className="space-y-6 xl:border-l xl:pl-6"
-							>
-								<div className="space-y-1">
-									<p className="text-xs text-muted-foreground">
-										{m.triage.setBeforeAccepting}
+										</span>
 									</p>
-									<PriorityPicker
-										value={selected.priority}
-										onChange={async (priority) => {
-											await updateIssueFn({
-												data: { projectId, number: selected.number, priority },
-											});
-											await router.invalidate();
-										}}
-										className="-ml-2 w-full"
-									/>
-									<AssigneePicker
-										projectId={projectId}
-										value={
-											selected.assignee
-												? {
-														type:
-															selected.assignee.type === "agent"
-																? "agent"
-																: "user",
-														id: selected.assignee.id ?? "",
-														name: selected.assignee.name ?? "",
-													}
-												: null
-										}
-										onChange={async (assignee) => {
-											await updateIssueFn({
-												data: {
-													projectId,
-													number: selected.number,
-													assignee: assignee
-														? { type: assignee.type, id: assignee.id }
-														: null,
-												},
-											});
-											await router.invalidate();
-										}}
-										className="-ml-2 w-full"
-									/>
-								</div>
-								{latest ? (
-									<ReportFacts report={latest} seenIn={detail.releases} />
-								) : (
-									<p className="text-muted-foreground">
+								)}
+								{(counted.errors > 0 ||
+									counted.failed > 0 ||
+									latest?.awaitingReply) && (
+									<p className="mt-2 flex flex-wrap gap-1.5">
+										{counted.errors > 0 && (
+											<Signal kind="errors" count={counted.errors} />
+										)}
+										{counted.failed > 0 && (
+											<Signal kind="failed" count={counted.failed} />
+										)}
+										{latest?.awaitingReply && <Signal kind="reply" />}
+									</p>
+								)}
+								{description && (
+									<Markdown className="mt-2.5 max-w-[70ch] text-[15px] leading-6">
+										{description}
+									</Markdown>
+								)}
+								{body && (
+									<p
+										className={cn(
+											"mt-2.5 max-w-[70ch] text-[15px] leading-6 whitespace-pre-wrap",
+											description &&
+												"border-l-2 border-control pl-3 text-muted-foreground",
+										)}
+									>
+										{body}
+									</p>
+								)}
+								{!latest && (
+									<p className="mt-2 text-muted-foreground">
 										{m.triage.writtenInDashboard}
 									</p>
 								)}
-							</aside>
+							</div>
+							{latest && <ReportFactsLine report={latest} />}
+							{latest && <ReportEvidence report={latest} compact />}
 						</div>
+
+						{/* On a phone the decisions sit under the thumb. */}
+						<fieldset className="fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t bg-surface px-3 pt-2.5 pb-[max(10px,env(safe-area-inset-bottom))] lg:hidden">
+							<legend className="sr-only">{m.triage.decisionLabel}</legend>
+							<Button
+								variant="outline"
+								className="h-11 w-[52px] flex-none"
+								onClick={decline}
+								disabled={busy}
+								aria-label={m.triage.decline}
+							>
+								<XIcon className="size-[18px]" />
+							</Button>
+							<Button
+								variant="outline"
+								className="h-11 flex-1"
+								onClick={() => setMerging(true)}
+								disabled={busy}
+							>
+								<MergeIcon className="size-[18px]" />
+								{m.triage.merge}
+							</Button>
+							<Button
+								className="h-11 flex-[1.4]"
+								onClick={accept}
+								disabled={busy}
+							>
+								<CheckIcon className="size-[18px]" />
+								{m.triage.accept}
+							</Button>
+						</fieldset>
 					</>
 				) : (
 					<div className="flex h-full flex-col items-center justify-center gap-4 p-10 text-center text-muted-foreground max-lg:hidden">
 						{emptied ? (
 							<TriageEmptied />
 						) : (
-							issues.length === 0 && <AnimatedLogo size={48} />
+							queue.length === 0 && <AnimatedLogo size={48} />
 						)}
 						<p>
 							{m.triage.allCaughtUp}

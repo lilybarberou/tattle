@@ -27,6 +27,16 @@ export const triage = {
 	keyAccept: "accept",
 	keyMerge: "merge",
 	keyDecline: "decline",
+	reportedCount: (count: number) =>
+		p(count, { one: "# person reported it", other: "# people reported it" }),
+	keyPriority: "priority",
+	keyAssignee: "person",
+	keyLabels: "labels",
+	typeFilter: "Show",
+	typeAll: "All",
+	typeBugs: (count: number) => `Bugs ${n(count)}`,
+	typeRequests: (count: number) => `Requests ${n(count)}`,
+	noneOfType: "None of this kind is waiting.",
 	selectedLabel: "Selected report",
 	backToQueue: "Back to the queue",
 	position: (index: string, total: string) => `${index} of ${total}`,
@@ -34,14 +44,7 @@ export const triage = {
 	merge: "Merge",
 	decline: "Decline",
 	openFullIssue: "Open the full issue",
-	peopleReported: (count: number) =>
-		p(count, {
-			one: "# person reported this.",
-			other: "# people reported this.",
-		}),
-	seeEveryReport: "See every report",
 	decisionLabel: "Decision",
-	setBeforeAccepting: "Set before accepting",
 	writtenInDashboard: "This issue was written in the dashboard.",
 	allCaughtUp: "All caught up.",
 	seeOpenIssues: "See open issues",
@@ -62,6 +65,22 @@ export const triage = {
 		noResult: "No similar issue. Try other words.",
 		results: "Results",
 		similar: "Similar issues",
+	},
+	replies: {
+		title: "To answer",
+		waiting: (count: number) =>
+			p(count, {
+				one: "# person waits for an answer from the team, the longest waiting first.",
+				other:
+					"# people wait for an answer from the team, the longest waiting first.",
+			}),
+		nobody: "No one is waiting for an answer.",
+		emptyText:
+			"When someone writes to you from the widget or by email, their conversation lands here until the team answers.",
+		quote: (text: string) => `“${text}”`,
+		queueLabel: "Conversations waiting for an answer",
+		about: (number: number, title: string) => `About #${number} ${title}`,
+		keyMove: "next and previous",
 	},
 	requests: {
 		title: "Feature requests",

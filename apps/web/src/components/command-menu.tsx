@@ -7,6 +7,7 @@ import {
 	InboxIcon,
 	LightbulbIcon,
 	ListIcon,
+	MessageCircleIcon,
 	PlusIcon,
 	SettingsIcon,
 } from "#/components/icons";
@@ -84,6 +85,13 @@ export function CommandMenu({
 			icon: InboxIcon,
 			run: () =>
 				navigate({ to: "/p/$projectId/triage", params: { projectId } }),
+		},
+		{
+			id: "replies",
+			label: m.app.command.goReplies,
+			icon: MessageCircleIcon,
+			run: () =>
+				navigate({ to: "/p/$projectId/replies", params: { projectId } }),
 		},
 		{
 			id: "issues",

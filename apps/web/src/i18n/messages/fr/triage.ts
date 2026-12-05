@@ -1,7 +1,8 @@
-import { pluralizer } from "../../format";
+import { numberer, pluralizer } from "../../format";
 import type { triage as en } from "../en/triage";
 
 const p = pluralizer("fr");
+const n = numberer("fr");
 
 export const triage: typeof en = {
 	title: "Triage",
@@ -32,6 +33,19 @@ export const triage: typeof en = {
 	keyAccept: "accepter",
 	keyMerge: "fusionner",
 	keyDecline: "écarter",
+	reportedCount: (count) =>
+		p(count, {
+			one: "# personne l'a signalé",
+			other: "# personnes l'ont signalé",
+		}),
+	keyPriority: "priorité",
+	keyAssignee: "personne",
+	keyLabels: "étiquettes",
+	typeFilter: "Afficher",
+	typeAll: "Tous",
+	typeBugs: (count) => `Bugs ${n(count)}`,
+	typeRequests: (count) => `Demandes ${n(count)}`,
+	noneOfType: "Rien de ce type n'attend.",
 	selectedLabel: "Signalement sélectionné",
 	backToQueue: "Retour à la file",
 	position: (index, total) => `${index} sur ${total}`,
@@ -39,14 +53,7 @@ export const triage: typeof en = {
 	merge: "Fusionner",
 	decline: "Écarter",
 	openFullIssue: "Ouvrir le ticket complet",
-	peopleReported: (count) =>
-		p(count, {
-			one: "# personne l'a signalé.",
-			other: "# personnes l'ont signalé.",
-		}),
-	seeEveryReport: "Voir tous les signalements",
 	decisionLabel: "Décision",
-	setBeforeAccepting: "À régler avant d'accepter",
 	writtenInDashboard: "Ce ticket a été rédigé dans le tableau de bord.",
 	allCaughtUp: "Tout est à jour.",
 	seeOpenIssues: "Voir les tickets ouverts",
@@ -67,6 +74,22 @@ export const triage: typeof en = {
 		noResult: "Aucun ticket similaire. Essayez d'autres mots.",
 		results: "Résultats",
 		similar: "Tickets similaires",
+	},
+	replies: {
+		title: "À répondre",
+		waiting: (count) =>
+			p(count, {
+				one: "# personne attend une réponse de l'équipe, la plus ancienne d'abord.",
+				other:
+					"# personnes attendent une réponse de l'équipe, la plus ancienne d'abord.",
+			}),
+		nobody: "Personne n'attend de réponse.",
+		emptyText:
+			"Quand quelqu'un vous écrit depuis le widget ou par e-mail, sa conversation arrive ici jusqu'à ce que l'équipe réponde.",
+		quote: (text) => `« ${text} »`,
+		queueLabel: "Conversations qui attendent une réponse",
+		about: (number, title) => `À propos de #${number} ${title}`,
+		keyMove: "suivante et précédente",
 	},
 	requests: {
 		title: "Demandes",

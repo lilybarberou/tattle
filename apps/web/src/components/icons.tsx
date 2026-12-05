@@ -16,6 +16,8 @@ export {
 	ArrowLeftIcon,
 	/** Open in a new tab. */
 	ArrowSquareOutIcon as ExternalLinkIcon,
+	/** Sort a list. */
+	ArrowsDownUpIcon as SortIcon,
 	/** Open the full issue. */
 	ArrowsOutSimpleIcon as MaximizeIcon,
 	BellIcon,
@@ -39,6 +41,8 @@ export {
 	/** A probable duplicate. */
 	CopySimpleIcon as DuplicateIcon,
 	DownloadSimpleIcon as DownloadIcon,
+	/** Filter a list. */
+	FunnelSimpleIcon as FilterIcon,
 	/** Project settings. */
 	GearSixIcon as SettingsIcon,
 	GitMergeIcon as MergeIcon,

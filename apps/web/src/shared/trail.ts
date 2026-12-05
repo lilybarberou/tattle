@@ -25,13 +25,14 @@ type NetworkEntry = {
 
 export type TrailItem =
 	| ({ kind: "step" } & Breadcrumb)
-	| { kind: "error"; timestamp: number; message: string }
+	| { kind: "error"; timestamp: number; message: string; stack?: string }
 	| {
 			kind: "request";
 			timestamp: number;
 			method: string;
 			url: string;
 			status: number;
+			durationMs?: number;
 			error?: string;
 	  };
 
@@ -53,6 +54,7 @@ export const buildTrail = (report: {
 					kind: "error",
 					timestamp: c.timestamp,
 					message: c.message,
+					...(c.stack ? { stack: c.stack } : {}),
 				}),
 			),
 		...report.network.filter(isFailedRequest).map(
@@ -62,6 +64,7 @@ export const buildTrail = (report: {
 				method: n.method,
 				url: n.url,
 				status: n.status,
+				durationMs: n.durationMs,
 				error: n.error,
 			}),
 		),
@@ -91,4 +94,73 @@ export const trailLine = (item: TrailItem) => {
 				.join(", ")})`
 		: "";
 	return `${at} ${item.category}: ${item.message}${data}`;
+};
+
+/**
+ * What a step says, for a sentence: "Opens /cart", "Clicks “Pay”", "Fills in
+ * “Postcode”". The SDKs write `button “Pay now” #pay` for a click and
+ * `Changed “Email” (email)` for a field; anything else is told as it is.
+ */
+export type StepAction =
+	| { action: "open"; target: string }
+	| { action: "click"; target: string; named: boolean }
+	| { action: "fill"; target: string }
+	| { action: "leave"; app: boolean }
+	| { action: "return"; app: boolean }
+	| { action: "other"; category: string; target: string };
+
+const quoted = (message: string) => message.match(/“([^”]+)”/)?.[1]?.trim();
+
+export const describeStep = (step: {
+	category: string;
+	message: string;
+}): StepAction => {
+	const message = step.message.trim();
+	switch (step.category) {
+		case "navigation":
+			return { action: "open", target: message };
+		case "click": {
+			const name = quoted(message);
+			return name
+				? { action: "click", target: name, named: true }
+				: { action: "click", target: message, named: false };
+		}
+		case "input": {
+			const name = /^Changed “/.test(message) ? quoted(message) : undefined;
+			return name
+				? { action: "fill", target: name }
+				: { action: "other", category: step.category, target: message };
+		}
+		case "app":
+			if (/^Left the (tab|app)$/.test(message))
+				return { action: "leave", app: message.endsWith("app") };
+			if (/^Came back to the (tab|app)$/.test(message))
+				return { action: "return", app: message.endsWith("app") };
+			return { action: "other", category: step.category, target: message };
+		default:
+			return { action: "other", category: step.category, target: message };
+	}
+};
+
+/** "checkout.js:212": the first file and line of a stack, when there is one. */
+export const errorPlace = (stack?: string) => {
+	const match = stack?.match(/([\w.-]+\.[a-z]{1,4}):(\d+)(?::\d+)?/i);
+	return match ? `${match[1]}:${match[2]}` : undefined;
+};
+
+/** The first line of an error message, without its run of spaces. */
+export const errorHeadline = (message: string) =>
+	shorten(message.split("\n")[0] ?? message, 200);
+
+/** The address without its origin when the request went to the page's own site. */
+export const requestPath = (url: string, pageUrl?: string) => {
+	try {
+		const target = new URL(url, pageUrl);
+		const page = pageUrl ? new URL(pageUrl) : null;
+		if (page && target.origin === page.origin)
+			return `${target.pathname}${target.search}` || "/";
+		return url;
+	} catch {
+		return url;
+	}
 };

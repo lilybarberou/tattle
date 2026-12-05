@@ -39,6 +39,19 @@ export type AssigneeValue = {
 	name: string;
 } | null;
 
+/** Open from outside (a keyboard shortcut) or on its own. */
+type Controlled = {
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
+	/** The key that opens it, announced to assistive technologies. */
+	shortcut?: string;
+};
+
+function useOpen({ open, onOpenChange }: Controlled) {
+	const [own, setOwn] = useState(false);
+	return [open ?? own, onOpenChange ?? setOwn] as const;
+}
+
 /** The pill-shaped button every property picker opens from. */
 function Trigger({
 	children,
@@ -206,13 +219,14 @@ export function PriorityPicker({
 	value,
 	onChange,
 	className,
+	...controlled
 }: {
 	value: number;
 	onChange: (priority: number) => void;
 	className?: string;
-}) {
+} & Controlled) {
 	const { m } = useI18n();
-	const [open, setOpen] = useState(false);
+	const [open, setOpen] = useOpen(controlled);
 	const order = [1, 2, 3, 4, 0];
 	const label = (priority: number) =>
 		m.common.priority[PRIORITY_LABELS[priority] ?? "none"];
@@ -222,7 +236,7 @@ export function PriorityPicker({
 			open={open}
 			onOpenChange={setOpen}
 			trigger={
-				<Trigger className={className}>
+				<Trigger className={className} aria-keyshortcuts={controlled.shortcut}>
 					<PriorityIcon priority={value} />
 					<span className={cn("truncate", !value && "text-muted-foreground")}>
 						{label(value)}
@@ -303,14 +317,15 @@ export function AssigneePicker({
 	value,
 	onChange,
 	className,
+	...controlled
 }: {
 	projectId: string;
 	value: AssigneeValue;
 	onChange: (assignee: AssigneeValue) => void;
 	className?: string;
-}) {
+} & Controlled) {
 	const { m } = useI18n();
-	const [open, setOpen] = useState(false);
+	const [open, setOpen] = useOpen(controlled);
 	const { data } = useQuery({
 		queryKey: ["assignees", projectId],
 		queryFn: () => listAssigneesFn({ data: { projectId } }),
@@ -327,7 +342,7 @@ export function AssigneePicker({
 			open={open}
 			onOpenChange={setOpen}
 			trigger={
-				<Trigger className={className}>
+				<Trigger className={className} aria-keyshortcuts={controlled.shortcut}>
 					{value ? (
 						<>
 							<Face
@@ -410,14 +425,15 @@ export function LabelsPicker({
 	value,
 	onChange,
 	className,
+	...controlled
 }: {
 	value: string[];
 	onChange: (labels: string[]) => void;
 	className?: string;
-}) {
+} & Controlled) {
 	const { m } = useI18n();
 	const t = m.issues.pickers;
-	const [open, setOpen] = useState(false);
+	const [open, setOpen] = useOpen(controlled);
 	const [search, setSearch] = useState("");
 	// The label whose colour is being chosen, in place of the list.
 	const [editing, setEditing] = useState<string | null>(null);
@@ -453,7 +469,10 @@ export function LabelsPicker({
 			}}
 		>
 			<PopoverTrigger asChild>
-				<Trigger className={cn("h-auto min-h-8 flex-wrap py-1.5", className)}>
+				<Trigger
+					className={cn("h-auto min-h-8 flex-wrap py-1.5", className)}
+					aria-keyshortcuts={controlled.shortcut}
+				>
 					{value.length === 0 ? (
 						<>
 							<TagIcon className="size-3.5 text-muted-foreground" />

@@ -1,5 +1,6 @@
 import {
 	and,
+	arrayContains,
 	asc,
 	desc,
 	eq,
@@ -7,13 +8,17 @@ import {
 	ilike,
 	inArray,
 	isNotNull,
+	isNull,
+	ne,
 	type SQL,
 	sql,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer } from "effect";
 import {
 	activity,
 	comment,
+	duplicateSuggestion,
 	issue,
 	issueVote,
 	type Json,
@@ -27,6 +32,7 @@ import { portalPath } from "#/i18n/portal-address";
 import type { DuplicateSuggestionView } from "#/shared/ai";
 import {
 	ISSUE_STATUSES,
+	type IssueSort,
 	type IssueStatus,
 	type IssueType,
 	PRIORITY_LABELS,
@@ -89,6 +95,29 @@ export type IssueListItem = IssueDto & {
 	lastReport: ReportSummary | null;
 	/** A reporter wrote last in one of its conversations: they wait for the team. */
 	awaitingReply: boolean;
+	/**
+	 * Only when the list was asked `withSignals` (the dashboard): the issue it
+	 * probably duplicates, still to check, and the release it came back in
+	 * after it was done. Agents read both from get_issue.
+	 */
+	suggestedDuplicate?: number | null;
+	regression?: { release: string | null } | null;
+};
+
+/** A conversation whose last message is the reporter's: they wait for the team. */
+export type AwaitingReplyItem = {
+	reportId: string;
+	reporter: { id?: string; email?: string; name?: string } | null;
+	/** The reporter's last message, the one waiting. */
+	message: string;
+	waitingSince: string;
+	issue: {
+		number: number;
+		title: string;
+		status: IssueStatus;
+		type: IssueType;
+		priority: number;
+	};
 };
 
 type MessageRow = typeof reportMessage.$inferSelect;
@@ -126,6 +155,16 @@ export type IssueFilter = {
 	offset?: number;
 	/** Least recently updated first: Triage is a queue. */
 	oldestFirst?: boolean;
+	/** Newest activity first (default), newest first, most urgent or most reported first. */
+	sort?: IssueSort;
+	/** Exact priorities, 0 for none. */
+	priorities?: ReadonlyArray<number>;
+	/** Issues carrying every one of these labels. */
+	labels?: ReadonlyArray<string>;
+	/** Assigned to this person or agent, or to no one (null). */
+	assignee?: { type: "user" | "agent"; id: string } | null;
+	/** Add suggestedDuplicate and regression to each item. */
+	withSignals?: boolean;
 };
 
 export const titleFromMessage = (message: string) => {
@@ -134,6 +173,21 @@ export const titleFromMessage = (message: string) => {
 		? `${firstLine.slice(0, 87)}…`
 		: firstLine || "Untitled";
 };
+
+/**
+ * The message (a row of report_message, under `message`) is the reporter's
+ * and nothing was written after it: they wait for the team. The one rule
+ * behind the "Waiting for your reply" pill, the To answer queue and its count.
+ */
+export const reporterWroteLast = (message = "report_message") =>
+	sql.raw(
+		`${message}.author_type = 'reporter' and not exists (select 1 from report_message as later where later.report_id = ${message}.report_id and later.created_at > ${message}.created_at)`,
+	);
+
+/** Statuses an issue can't regress from: it is closed, or it is the fix. */
+const SETTLED: ReadonlyArray<IssueStatus> = ["done", "canceled", "duplicate"];
+
+const suggestedIssue = alias(issue, "suggested");
 
 // The same limits for the dashboard and for agents (MCP).
 const MAX_TITLE = 200;
@@ -170,6 +224,10 @@ export class Issues extends Context.Service<
 		readonly counts: (
 			projectId: string,
 		) => Effect.Effect<Record<IssueStatus, number>, DbError>;
+		/** Conversations whose last message is the reporter's, longest waiting first. */
+		readonly awaitingReplies: (
+			projectId: string,
+		) => Effect.Effect<AwaitingReplyItem[], DbError>;
 		readonly search: (
 			projectId: string,
 			query: string,
@@ -401,6 +459,108 @@ export class Issues extends Context.Service<
 				},
 			);
 
+			/**
+			 * For each issue: the open duplicate suggestion (as in get_issue),
+			 * and the last time it came back after being done, unless it was
+			 * done again since.
+			 */
+			const listSignals = Effect.fn("Issues.listSignals")(function* (
+				ids: string[],
+			) {
+				const duplicates = yield* database.query((db) =>
+					db
+						.selectDistinctOn([duplicateSuggestion.issueId], {
+							issueId: duplicateSuggestion.issueId,
+							number: suggestedIssue.number,
+						})
+						.from(duplicateSuggestion)
+						.innerJoin(
+							suggestedIssue,
+							eq(suggestedIssue.id, duplicateSuggestion.suggestedIssueId),
+						)
+						.where(
+							and(
+								inArray(duplicateSuggestion.issueId, ids),
+								isNull(duplicateSuggestion.dismissedAt),
+								ne(suggestedIssue.status, "duplicate"),
+							),
+						)
+						.orderBy(
+							duplicateSuggestion.issueId,
+							desc(duplicateSuggestion.createdAt),
+						),
+				);
+				const regressions = yield* database.query((db) =>
+					db
+						.selectDistinctOn([activity.issueId], {
+							issueId: activity.issueId,
+							release: sql<string | null>`${activity.data}->>'release'`,
+						})
+						.from(activity)
+						.where(
+							and(
+								inArray(activity.issueId, ids),
+								eq(activity.action, "regressed"),
+								sql`not exists (select 1 from ${activity} as done where done.issue_id = ${activity.issueId} and done.action = 'updated' and done.data->'changes'->'status'->>'to' = 'done' and done.created_at > ${activity.createdAt})`,
+							),
+						)
+						.orderBy(activity.issueId, desc(activity.createdAt)),
+				);
+				return {
+					duplicates: new Map(duplicates.map((d) => [d.issueId, d.number])),
+					regressions: new Map(
+						regressions.map((r) => [r.issueId, { release: r.release }]),
+					),
+				};
+			});
+
+			/** Conversations waiting for the team, the longest waiting first. */
+			const awaitingReplies = Effect.fn("Issues.awaitingReplies")(function* (
+				projectId: string,
+			) {
+				const rows = yield* database.query((db) =>
+					db
+						.select({
+							reportId: report.id,
+							reporter: report.reporter,
+							message: reportMessage.body,
+							waitingSince: reportMessage.createdAt,
+							number: issue.number,
+							title: issue.title,
+							status: issue.status,
+							type: issue.type,
+							priority: issue.priority,
+						})
+						.from(reportMessage)
+						.innerJoin(report, eq(report.id, reportMessage.reportId))
+						.innerJoin(issue, eq(issue.id, report.issueId))
+						.where(and(eq(report.projectId, projectId), reporterWroteLast()))
+						.orderBy(asc(reportMessage.createdAt))
+						.limit(200),
+				);
+				return rows.map(
+					(row): AwaitingReplyItem => ({
+						reportId: row.reportId,
+						reporter: row.reporter
+							? {
+									id: row.reporter.id,
+									email: row.reporter.email,
+									name: row.reporter.name,
+								}
+							: null,
+						message: row.message,
+						waitingSince: row.waitingSince.toISOString(),
+						issue: {
+							number: row.number,
+							title: row.title,
+							status: row.status,
+							type: row.type,
+							priority: row.priority,
+						},
+					}),
+				);
+			});
+
 			const list = Effect.fn("Issues.list")(function* (filter: IssueFilter) {
 				const conditions: SQL[] = [eq(issue.projectId, filter.projectId)];
 				if (filter.statuses?.length)
@@ -409,14 +569,37 @@ export class Issues extends Context.Service<
 				if (filter.query)
 					conditions.push(ilike(issue.title, `%${filter.query}%`));
 				if (filter.release) conditions.push(seenInRelease(filter.release));
+				if (filter.priorities?.length)
+					conditions.push(inArray(issue.priority, [...filter.priorities]));
+				if (filter.labels?.length)
+					conditions.push(arrayContains(issue.labels, [...filter.labels]));
+				if (filter.assignee === null)
+					conditions.push(isNull(issue.assigneeType));
+				else if (filter.assignee)
+					conditions.push(
+						eq(issue.assigneeType, filter.assignee.type),
+						eq(issue.assigneeId, filter.assignee.id),
+					);
+				const order: SQL[] = filter.oldestFirst
+					? [asc(issue.updatedAt)]
+					: filter.sort === "created"
+						? [desc(issue.createdAt)]
+						: filter.sort === "priority"
+							? // Urgent (1) first, no priority (0) last.
+								[
+									asc(sql`${issue.priority} = 0`),
+									asc(issue.priority),
+									desc(issue.updatedAt),
+								]
+							: filter.sort === "reports"
+								? [desc(issue.reportCount), desc(issue.updatedAt)]
+								: [desc(issue.updatedAt)];
 				const rows = yield* database.query((db) =>
 					db
 						.select()
 						.from(issue)
 						.where(and(...conditions))
-						.orderBy(
-							filter.oldestFirst ? asc(issue.updatedAt) : desc(issue.updatedAt),
-						)
+						.orderBy(...order, asc(issue.number))
 						.limit(Math.min(filter.limit ?? 50, 200))
 						.offset(filter.offset ?? 0),
 				);
@@ -473,20 +656,24 @@ export class Issues extends Context.Service<
 						.selectDistinct({ issueId: report.issueId })
 						.from(reportMessage)
 						.innerJoin(report, eq(report.id, reportMessage.reportId))
-						.where(
-							and(
-								inArray(report.issueId, ids),
-								eq(reportMessage.authorType, "reporter"),
-								sql`not exists (select 1 from ${reportMessage} as later where later.report_id = ${reportMessage.reportId} and later.created_at > ${reportMessage.createdAt})`,
-							),
-						),
+						.where(and(inArray(report.issueId, ids), reporterWroteLast())),
 				);
 				const awaiting = new Set(waiting.map((w) => w.issueId));
 				const byIssue = new Map(latest.map((r) => [r.issueId, r]));
+				const signals = filter.withSignals ? yield* listSignals(ids) : null;
 				return rows.map((row): IssueListItem => {
 					const last = byIssue.get(row.id);
 					return {
 						...issueDto(row),
+						...(signals && {
+							suggestedDuplicate:
+								row.status === "duplicate"
+									? null
+									: (signals.duplicates.get(row.id) ?? null),
+							regression: SETTLED.includes(row.status)
+								? null
+								: (signals.regressions.get(row.id) ?? null),
+						}),
 						awaitingReply: awaiting.has(row.id),
 						lastReport: last
 							? {
@@ -1100,6 +1287,7 @@ export class Issues extends Context.Service<
 			return Issues.of({
 				list,
 				counts,
+				awaitingReplies,
 				search,
 				releases,
 				get,

@@ -88,8 +88,8 @@ test("a bug reported from the widget is triaged, discussed and answered back to 
 
 		const logs = selected.getByRole("region", { name: "Logs and context" });
 		await expect(
-			logs.getByRole("list", { name: "Steps before the report" }),
-		).toContainText("button “Pay now” #pay");
+			selected.getByRole("region", { name: "What happened before the report" }),
+		).toContainText("Clicks “Pay now”");
 		await logs.getByRole("tab", { name: /^Console/ }).click();
 		await expect(logs.getByRole("tabpanel")).toContainText(
 			"Payment failed with status 500",
@@ -98,9 +98,15 @@ test("a bug reported from the widget is triaged, discussed and answered back to 
 		await expect(logs.getByRole("tabpanel")).toContainText("/api/broken");
 		await expect(logs.getByRole("tabpanel")).toContainText("500");
 
-		const decision = selected.getByRole("complementary", { name: "Decision" });
-		await expect(decision).toContainText(reporter.email);
-		await expect(decision).toContainText("1.4.2");
+		const facts = selected.getByRole("list", { name: "Device and page" });
+		await expect(facts).toContainText(reporter.email);
+		await expect(facts).toContainText("1.4.2");
+		// Priority, person and labels sit with the decisions.
+		await expect(
+			selected
+				.getByRole("group", { name: "Decision" })
+				.getByRole("button", { name: /No priority/ }),
+		).toBeVisible();
 		await a11y(dashboard, "triage");
 	});
 
