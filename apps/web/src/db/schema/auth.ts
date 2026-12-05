@@ -21,6 +21,13 @@ export const user = pgTable("user", {
 	// The language the browser last asked for (Accept-Language), so emails
 	// match the dashboard for someone on "Auto".
 	detectedLocale: text("detected_locale"),
+	// Server-wide role (Better Auth's admin plugin), distinct from the role in
+	// a workspace (member.role): "admin" runs this server, see /admin.
+	role: text("role"),
+	// A banned account cannot sign in, and its API and MCP tokens stop working.
+	banned: boolean("banned").default(false),
+	banReason: text("ban_reason"),
+	banExpires: timestamp("ban_expires"),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 	updatedAt: timestamp("updated_at")
 		.defaultNow()
@@ -44,6 +51,8 @@ export const session = pgTable(
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
 		activeOrganizationId: text("active_organization_id"),
+		// Required by the admin plugin's schema; impersonation stays disabled.
+		impersonatedBy: text("impersonated_by"),
 	},
 	(table) => [index("session_userId_idx").on(table.userId)],
 );

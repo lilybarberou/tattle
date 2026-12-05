@@ -100,4 +100,21 @@ export const errors: typeof en = {
 		"Code de configuration incorrect. Il se trouve dans les journaux du serveur, sur la ligne qui commence par [setup].",
 	signupClosed:
 		"Les inscriptions sont fermées sur ce serveur. Ouvrez le lien d'invitation que vous avez reçu, ou demandez à un membre d'inviter votre adresse e-mail.",
+
+	accountBanned:
+		"Ce compte est banni de ce serveur. Contactez son administrateur si vous pensez qu'il s'agit d'une erreur.",
+	tokenCreatorBanned:
+		"Le compte qui a créé ce jeton d'API est banni de ce serveur",
+	onlyServerAdmins: "Seuls les administrateurs du serveur peuvent faire cela",
+	accountNotFound: "Compte introuvable",
+	workspaceNotFound: "Espace de travail introuvable",
+	cannotBanYourself: "Vous ne pouvez pas bannir votre propre compte",
+	cannotDeleteYourself: "Vous ne pouvez pas supprimer votre propre compte ici",
+	lastServerAdmin: "C'est le dernier administrateur du serveur",
+	confirmWorkspaceName: (p) =>
+		`Saisissez le nom de l'espace de travail, « ${p.name} », pour confirmer.`,
+	confirmAccountEmail: (p) =>
+		`Saisissez l'adresse e-mail du compte, « ${p.email} », pour confirmer.`,
+	accountOwnsSharedWorkspaces: (p) =>
+		`Ce compte est le seul propriétaire d'espaces de travail utilisés par d'autres personnes : ${p.names}. Supprimez d'abord ces espaces, ou faites-y ajouter un propriétaire.`,
 };

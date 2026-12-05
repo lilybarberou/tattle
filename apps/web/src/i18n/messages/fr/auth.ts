@@ -14,6 +14,8 @@ export const auth: typeof en = {
 		ORGANIZATION_ALREADY_EXISTS: "Cette organisation existe déjà",
 		PASSWORD_COMPROMISED:
 			"Ce mot de passe figure dans une fuite de données connue. Choisissez-en un autre.",
+		BANNED_USER:
+			"Ce compte est banni de ce serveur. Contactez son administrateur si vous pensez qu'il s'agit d'une erreur.",
 	},
 	tooManyAttempts: "Trop de tentatives. Réessayez dans quelques minutes.",
 	login: {

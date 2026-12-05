@@ -4,7 +4,7 @@ import { mcp } from "@better-auth/mcp";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { haveIBeenPwned, jwt, organization } from "better-auth/plugins";
+import { admin, haveIBeenPwned, jwt, organization } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { db } from "#/db";
 import * as schema from "#/db/schema";
@@ -17,6 +17,28 @@ import { checkSetupCode } from "./setup-code";
 import { signupPolicy } from "./signup";
 
 const passwords = passwordPolicy();
+
+/** The server-wide role (user.role) of the people who run this server. */
+export const SERVER_ADMIN_ROLE = "admin";
+
+// Every endpoint of Better Auth's admin plugin.
+const ADMIN_PLUGIN_PATHS = [
+	"/admin/set-role",
+	"/admin/get-user",
+	"/admin/create-user",
+	"/admin/update-user",
+	"/admin/list-users",
+	"/admin/list-user-sessions",
+	"/admin/unban-user",
+	"/admin/ban-user",
+	"/admin/impersonate-user",
+	"/admin/stop-impersonating",
+	"/admin/revoke-user-session",
+	"/admin/revoke-user-sessions",
+	"/admin/remove-user",
+	"/admin/set-user-password",
+	"/admin/has-permission",
+];
 // Sign-up errors, in the visitor's language: their choice in the page's
 // selector (cookie), else their browser's.
 const requestLocale = (request?: Request) =>
@@ -52,6 +74,11 @@ export const auth = betterAuth({
 		// leave its projects' screenshots in storage (rows cascade, files do
 		// not). Projects are deleted one by one, files included.
 		"/organization/delete",
+		// The admin plugin only gives accounts a server role and blocks banned
+		// ones from signing in. Its endpoints stay closed: /admin goes through
+		// server functions that delete workspaces with their files, and nobody
+		// can impersonate anyone.
+		...ADMIN_PLUGIN_PATHS,
 	],
 	emailAndPassword: {
 		enabled: true,
@@ -110,12 +137,27 @@ export const auth = betterAuth({
 							message: errorText(requestLocale(ctx?.request), "signupClosed"),
 						});
 					}
+					// The first account, created with the setup code, runs the server.
+					if (policy.firstUser) {
+						return { data: { ...newUser, role: SERVER_ADMIN_ROLE } };
+					}
 				},
 			},
 		},
 	},
 	plugins: [
 		organization(),
+		admin({
+			adminRoles: [SERVER_ADMIN_ROLE],
+			// The login page shows its own text for the BANNED_USER code.
+			bannedUserMessage: (user) =>
+				errorText(
+					preferredLocale(
+						user as { locale?: string | null; detectedLocale?: string | null },
+					),
+					"accountBanned",
+				),
+		}),
 		haveIBeenPwned({
 			enabled: passwords.breachCheck,
 			customPasswordCompromisedMessage:
