@@ -77,7 +77,9 @@ test("an admin chooses the widget's look and the customer's website follows", as
 	});
 
 	await test.step("back to the defaults", async () => {
-		await dashboard.getByRole("button", { name: "Back to the defaults" }).click();
+		await dashboard
+			.getByRole("button", { name: "Back to the defaults" })
+			.click();
 		await dashboard.getByRole("button", { name: "Save" }).click();
 		await expect(dashboard.getByText("Widget settings saved")).toBeVisible();
 		await expect(
