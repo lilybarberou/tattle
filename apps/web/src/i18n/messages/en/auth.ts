@@ -80,8 +80,7 @@ export const auth = {
 		notChanged: "The password was not changed",
 		changed: "Password changed. Sign in with the new one.",
 		newPassword: "New password",
-		help: (count: number) =>
-			`At least ${count} characters. You'll be signed out everywhere else.`,
+		signedOutElsewhere: "You'll be signed out everywhere else.",
 		repeat: "Repeat it",
 		change: "Change password",
 	},
