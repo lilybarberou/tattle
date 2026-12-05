@@ -1,14 +1,24 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "#/db";
-import { activity, comment, issue, project, reportMessage } from "#/db/schema";
+import {
+	activity,
+	comment,
+	issue,
+	project,
+	report,
+	reportMessage,
+} from "#/db/schema";
 import type { Principal } from "#/server/Access";
 import { Conversations } from "#/server/Conversations";
 import { Ingest } from "#/server/Ingest";
-import { handleMcpRequest, resolveProject } from "#/server/mcp";
+import { Issues } from "#/server/Issues";
+import { deleteIssueAs, handleMcpRequest, resolveProject } from "#/server/mcp";
 import { Portal } from "#/server/Portal";
 import {
+	agentActor,
 	createApiToken,
+	createPrincipal,
 	createWorkspace,
 	PNG_DATA_URL,
 	reportPayload,
@@ -21,7 +31,10 @@ type JsonRpcResponse = {
 	jsonrpc: "2.0";
 	id: number | null;
 	result?: {
-		tools?: Array<{ name: string; annotations?: { readOnlyHint?: boolean } }>;
+		tools?: Array<{
+			name: string;
+			annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean };
+		}>;
 		content?: Array<{
 			type: string;
 			text?: string;
@@ -100,6 +113,7 @@ describe("handleMcpRequest", () => {
 		expect(tools.map((t) => t.name).sort()).toEqual([
 			"add_comment",
 			"create_issue",
+			"delete_issue",
 			"get_issue",
 			"get_report",
 			"list_issues",
@@ -113,6 +127,14 @@ describe("handleMcpRequest", () => {
 		expect(
 			tools.find((t) => t.name === "get_report")?.annotations?.readOnlyHint,
 		).toBe(true);
+		expect(tools.find((t) => t.name === "delete_issue")?.annotations).toEqual({
+			readOnlyHint: false,
+			destructiveHint: true,
+		});
+		// Only delete_issue says it destroys data.
+		expect(
+			tools.filter((t) => t.annotations?.destructiveHint).map((t) => t.name),
+		).toEqual(["delete_issue"]);
 	});
 
 	it("lists only the projects of the token's organization", async () => {
@@ -440,6 +462,7 @@ describe("handleMcpRequest", () => {
 			],
 			["mark_duplicate", { project: p.id, number: 2, duplicate_of: 1 }],
 			["move_report", { project: p.id, report_id: first.id, to_number: 2 }],
+			["delete_issue", { project: p.id, number: 1, confirm: "#1" }],
 		];
 		for (const [name, args] of writes) {
 			const message = await call(token, name, args);
@@ -474,6 +497,7 @@ describe("handleMcpRequest", () => {
 			["reply_to_reporter", { report_id: sent.id, body: "Hello" }],
 			["mark_duplicate", { number: 1, duplicate_of: 1 }],
 			["move_report", { report_id: sent.id, to_number: 1 }],
+			["delete_issue", { number: 1, confirm: "#1" }],
 		];
 		for (const ref of [theirs.id, theirs.slug]) {
 			for (const [name, args] of tools) {
@@ -580,6 +604,136 @@ describe("handleMcpRequest", () => {
 		expect(
 			JSON.parse(cleared.result?.content?.[0]?.text ?? "{}").assignee,
 		).toBeNull();
+	});
+});
+
+describe("delete_issue", () => {
+	/** A project with issue #1 (two reports, one with a screenshot) and #2. */
+	const setup = async () => {
+		const workspace = await createWorkspace();
+		const { publicKey } = workspace.project;
+		const submit = (payload: ReturnType<typeof reportPayload>) =>
+			run(Ingest.use((ingest) => ingest.submit(payload, null)));
+		await submit(reportPayload(publicKey, { screenshot: PNG_DATA_URL }));
+		await submit(reportPayload(publicKey, { message: "Other" }));
+		const third = await submit(
+			reportPayload(publicKey, { message: "Same as the first" }),
+		);
+		await run(
+			Issues.use((issues) =>
+				issues.moveReport(workspace.project.id, third.id, 1, agentActor),
+			),
+		);
+		const { token } = await createApiToken(workspace.org.id);
+		return { ...workspace, token };
+	};
+	const issueOf = async (projectId: string, number: number) =>
+		(await db.select().from(issue).where(eq(issue.projectId, projectId))).find(
+			(i) => i.number === number,
+		);
+
+	it("deletes the issue and its reports when confirm is its reference", async () => {
+		const { project: p, token } = await setup();
+		const before = await issueOf(p.id, 1);
+		expect(
+			await db
+				.select()
+				.from(report)
+				.where(eq(report.issueId, before?.id ?? "")),
+		).toHaveLength(2);
+
+		const message = await call(token, "delete_issue", {
+			project: p.slug,
+			number: 1,
+			confirm: "#1",
+		});
+		expect(message.result?.isError).toBeFalsy();
+		expect(message.result?.content?.[0]?.text).toBe(
+			"Deleted issue #1 and its 2 reports",
+		);
+
+		const after = await call(token, "get_issue", {
+			project: p.slug,
+			number: 1,
+		});
+		expect(after.result?.isError).toBe(true);
+		expect(after.result?.content?.[0]?.text).toBe("Issue #1 not found");
+		expect(
+			await db
+				.select()
+				.from(report)
+				.where(eq(report.issueId, before?.id ?? "")),
+		).toEqual([]);
+		// The other issue is untouched.
+		expect(await issueOf(p.id, 2)).toBeDefined();
+	});
+
+	it("deletes nothing when confirm is missing or names another issue", async () => {
+		const { project: p, token } = await setup();
+		const before = await db.select().from(issue);
+		const reports = (await db.select().from(report)).length;
+		for (const confirm of ["12", "1", "#2", "#13", " #1", undefined]) {
+			const message = await call(token, "delete_issue", {
+				project: p.id,
+				number: 1,
+				...(confirm === undefined ? {} : { confirm }),
+			});
+			expect(message.result?.isError, String(confirm)).toBe(true);
+			expect(message.result?.content?.[0]?.text, String(confirm)).toBe(
+				'Nothing was deleted. To delete issue #1 for good, pass confirm: "#1"',
+			);
+		}
+		expect(await db.select().from(issue)).toEqual(before);
+		expect((await db.select().from(report)).length).toBe(reports);
+	});
+
+	it("is refused to a read-only token", async () => {
+		const { org, project: p } = await setup();
+		const readOnly = await createApiToken(org.id, { canWrite: false });
+		const message = await call(readOnly.token, "delete_issue", {
+			project: p.id,
+			number: 1,
+			confirm: "#1",
+		});
+		expect(message.result?.isError).toBe(true);
+		expect(message.result?.content?.[0]?.text).toBe(
+			"This API token is read-only",
+		);
+		expect(await issueOf(p.id, 1)).toBeDefined();
+	});
+
+	it("does not reach another organization's issue", async () => {
+		const { project: theirs } = await setup();
+		const { org: mine } = await createWorkspace();
+		const { token } = await createApiToken(mine.id);
+		const message = await call(token, "delete_issue", {
+			project: theirs.id,
+			number: 1,
+			confirm: "#1",
+		});
+		expect(message.result?.isError).toBe(true);
+		expect(message.result?.content?.[0]?.text).toBe(
+			`Project "${theirs.id}" not found`,
+		);
+		expect(await issueOf(theirs.id, 1)).toBeDefined();
+	});
+
+	it("lets a signed-in owner or admin delete, never a plain member", async () => {
+		const { org, project: p } = await setup();
+		const input = { project: p.id, number: 1, confirm: "#1" };
+
+		const plain = await createPrincipal(org.id, "member");
+		expect(await runFailure(deleteIssueAs(plain, input))).toMatchObject({
+			_tag: "Forbidden",
+			message: "Only owners and admins of the organization can delete an issue",
+		});
+		expect(await issueOf(p.id, 1)).toBeDefined();
+
+		const admin = await createPrincipal(org.id, "admin");
+		expect(await run(deleteIssueAs(admin, input))).toBe(
+			"Deleted issue #1 and its 2 reports",
+		);
+		expect(await issueOf(p.id, 1)).toBeUndefined();
 	});
 });
 
