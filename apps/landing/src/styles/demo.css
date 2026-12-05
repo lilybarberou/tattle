@@ -1,0 +1,231 @@
+/* The demo: the widget on a pretend shop, and the Triage beside it; then
+   the tour of the widget, step by step. */
+
+/* ---------- Demo: the shop and the Triage ---------- */
+.demo {
+	display: grid;
+	grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+	gap: 12px;
+	margin-top: 40px;
+}
+
+.demo-shop {
+	position: relative;
+	height: 660px;
+	border-radius: var(--radius-xl);
+	border: 1px solid var(--border);
+	overflow: hidden;
+	background: #f7f7f8;
+}
+
+.tri {
+	padding-top: 14px;
+	overflow: hidden;
+	align-self: start;
+}
+
+.tri h3 {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	font-size: 17px;
+	font-weight: 600;
+	padding: 0 16px 10px;
+}
+
+.tri h3 .num {
+	font-size: 15px;
+	font-weight: 400;
+}
+
+.tri li {
+	position: relative;
+	display: grid;
+	grid-template-columns: 20px minmax(0, 1fr) auto;
+	gap: 6px 10px;
+	align-items: center;
+	padding: 10px 16px;
+	border-top: 1px solid var(--rule);
+	font-size: 14px;
+}
+
+.tri li .t {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.tri li .at {
+	font-size: 12.5px;
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+.tri li .s {
+	grid-column: 2 / 4;
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+
+.tri li.new {
+	background: var(--active);
+	animation: arrive var(--duration-sheet) var(--ease-out);
+}
+
+.tri li.new::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 8px;
+	bottom: 8px;
+	width: 3px;
+	border-radius: 0 3px 3px 0;
+	background: var(--accent);
+}
+
+@keyframes arrive {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+
+/* ---------- The widget, for the people who report ---------- */
+.tour {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 420px;
+	gap: 56px;
+	align-items: center;
+}
+
+.tour-text {
+	font-size: 15.5px;
+	color: var(--muted);
+	margin-top: 16px;
+	max-width: 520px;
+	min-height: 3.2em;
+}
+
+.tour-steps {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin-top: 28px;
+	max-width: 420px;
+}
+
+.tour-steps button {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	height: 40px;
+	padding: 0 12px;
+	border-radius: var(--radius-card);
+	color: var(--muted);
+	font-weight: 500;
+	text-align: left;
+	transition:
+		background-color var(--duration-quick) var(--ease-std),
+		color var(--duration-quick) var(--ease-std);
+}
+
+.tour-steps button:hover {
+	color: var(--text);
+}
+
+.tour-steps .n {
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	display: grid;
+	place-items: center;
+	font-size: 12px;
+	background: var(--active);
+	color: var(--muted);
+}
+
+.tour-steps [aria-current="step"] {
+	background: var(--surface);
+	color: var(--text);
+	box-shadow: 0 0 0 1px var(--border);
+}
+
+.tour-steps [aria-current="step"] .n {
+	background: var(--accent);
+	color: var(--surface);
+}
+
+.tour-stage {
+	position: relative;
+	height: 620px;
+	border-radius: var(--radius-sheet);
+	background: var(--surface);
+	border: 1px solid var(--border);
+	overflow: hidden;
+	display: grid;
+	place-items: center;
+	padding: 20px;
+}
+
+.tour-arrows {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin-top: 14px;
+	color: var(--muted);
+	font-size: 13.5px;
+}
+
+.ib.bordered {
+	border: 1px solid var(--control);
+	width: 36px;
+	height: 36px;
+}
+
+.ib:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+/* ---------- The phone ---------- */
+@media (max-width: 760px) {
+	.demo,
+	.tour {
+		grid-template-columns: 1fr;
+		gap: 28px;
+	}
+
+	.demo-shop {
+		height: 720px;
+	}
+
+	.tour-stage {
+		height: 600px;
+		padding: 12px;
+	}
+
+	.tour-steps {
+		flex-direction: row;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+
+	.tour-steps li {
+		flex: 0 0 auto;
+	}
+
+	.tour-steps button {
+		width: auto;
+		height: 44px;
+		padding: 0 12px 0 8px;
+		border: 1px solid var(--border);
+		background: var(--surface);
+	}
+
+	.ib.bordered {
+		width: 44px;
+		height: 44px;
+	}
+}
