@@ -13,6 +13,7 @@ import {
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { AI_PROVIDERS } from "../../shared/ai";
+import type { WidgetAppearance } from "../../shared/widget-appearance";
 import { organization, user } from "./auth";
 
 const id = () =>
@@ -72,6 +73,10 @@ export const project = pgTable(
 			.$type<Record<string, string>>()
 			.notNull()
 			.default({}),
+		// The widget's look (Settings → Widget): its button, side, words,
+		// accent, scheme and icon. Null: the widget's defaults, as before.
+		// The app's own code wins over it. See src/shared/widget-appearance.ts.
+		widgetAppearance: jsonb("widget_appearance").$type<WidgetAppearance>(),
 		createdAt: createdAt(),
 	},
 	(t) => [uniqueIndex("project_org_slug_idx").on(t.organizationId, t.slug)],

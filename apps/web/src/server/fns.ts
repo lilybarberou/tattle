@@ -53,6 +53,11 @@ import {
 import { NOTIFICATION_TYPES } from "#/shared/notifications";
 import { isPortalSlug } from "#/shared/portal-slug";
 import {
+	compactAppearance,
+	readAppearance,
+	widgetAppearanceSchema,
+} from "#/shared/widget-appearance";
+import {
 	Access,
 	actorOf,
 	generatePublicKey,
@@ -370,6 +375,8 @@ export const getProjectFn = createServerFn({ method: "GET" })
 					portalEnabled: row.portalEnabled,
 					portalSlug: row.portalSlug,
 					chatLocale: normalizeLocale(row.chatLocale) ?? DEFAULT_LOCALE,
+					// Settings → Widget; {} while the project keeps the defaults.
+					widgetAppearance: readAppearance(row.widgetAppearance),
 					// The secret itself: getIdentitySettingsFn, for admins only.
 					identityVerification: row.identitySecret !== null,
 					// Owners and admins change the project's settings and delete
@@ -444,6 +451,8 @@ export const updateProjectFn = createServerFn({ method: "POST" })
 			portalSlug: z.string().optional(),
 			// The language of the project's Discord and Slack messages.
 			chatLocale: z.enum(LOCALES).optional(),
+			// The widget's look; null puts back the defaults.
+			widgetAppearance: widgetAppearanceSchema.nullable().optional(),
 		}),
 	)
 	.handler(({ data }) =>
@@ -477,6 +486,11 @@ export const updateProjectFn = createServerFn({ method: "POST" })
 								portalEnabled: data.portalEnabled,
 								portalSlug,
 								chatLocale: data.chatLocale,
+								widgetAppearance:
+									data.widgetAppearance === undefined
+										? undefined
+										: data.widgetAppearance &&
+											compactAppearance(data.widgetAppearance),
 							})
 							.where(eq(project.id, data.projectId)),
 					)

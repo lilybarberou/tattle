@@ -384,6 +384,7 @@ After changing `.env`, apply it with `docker compose up -d`.
 | `GITHUB_LIMIT_PER_IP` | `300` | GitHub webhook deliveries per IP and project per 10 minutes. |
 | `REPORTER_READ_LIMIT_PER_IP` | `120` | "My reports" reads per IP per 10 minutes (widgets and reply links). |
 | `REPORTER_MESSAGE_LIMIT_PER_IP` | `20` | Reporters' messages per IP per 10 minutes. |
+| `WIDGET_CONFIG_LIMIT_PER_IP` | `300` | Requests for a project's widget settings per IP per 10 minutes (one per page load). |
 | `ALLOW_PRIVATE_URLS` | `false` | `true` lets an OpenAI-compatible AI base URL and webhook endpoints point at this machine or a private network (Ollama, LM Studio, a receiver on your LAN). Off, such addresses are refused when saved and before each call, and redirects are not followed, so workspace admins cannot reach inside your network through them. `AI_ALLOW_PRIVATE_URLS` is an older name for the same setting. |
 | `REPORT_RETENTION_DAYS` | (keep all) | Deletes screenshots and logs of reports older than this. The message and the reporter stay. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURE`, `SMTP_FROM` | (no email) | Sending email. `SMTP_SECURE=true` for port 465. |

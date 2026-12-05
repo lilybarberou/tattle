@@ -110,6 +110,19 @@ export const limitIngestProject = (projectKey: string) => {
 	);
 };
 
+/**
+ * The widget's settings, asked for once per page load: default 300 per IP per
+ * 10 minutes. Above it the widget keeps the settings it already has.
+ */
+export const limitWidgetConfig = (ip: string) => {
+	sweep();
+	return hit(
+		`widget-config:${ip}`,
+		numberFromEnv("WIDGET_CONFIG_LIMIT_PER_IP", 300),
+		10 * 60_000,
+	);
+};
+
 /** Votes, emails and suggestions on the public portal: 30 per IP per 10 minutes. */
 export const limitPortal = (ip: string) => {
 	sweep();

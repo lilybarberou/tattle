@@ -147,6 +147,30 @@ The endpoints take the same project key, allowed sites and CORS rules as ingest,
 - Limits per IP: 120 reads and 20 messages per 10 minutes (`REPORTER_READ_LIMIT_PER_IP`, `REPORTER_MESSAGE_LIMIT_PER_IP`), then `429` with `Retry-After`.
 - Check for replies when the app starts and when the user opens your feedback screen, not on a timer.
 
+## The widget's settings
+
+The look chosen for the project in the dashboard (Settings → Widget), for a client that draws its own button:
+
+```
+GET https://your-server/api/v1/widget/pk_your_public_key
+```
+
+```json
+{
+  "appearance": {
+    "launcher": "tab",
+    "side": "left",
+    "text": { "en": "Help", "fr": "Aide" },
+    "accent": "#1f7a4d",
+    "colorScheme": "dark",
+    "icon": "bug",
+    "foldOnScroll": false
+  }
+}
+```
+
+Every field is optional: a missing one keeps the default (`"label"`, `"right"`, the default words, ink, `"system"`, `"bubble"`, `true`), and `appearance` is `{}` for a project that never changed them. `launcher` is one of `"label"`, `"round"`, `"small"`, `"tab"`, `"none"`; `accent` is `#rrggbb`. The answer is public (any origin, no credentials), cached 60 seconds, `404` for an unknown key and `429` past 300 requests per IP per 10 minutes (`WIDGET_CONFIG_LIMIT_PER_IP`). What the app's own code sets always wins over these settings.
+
 ## Examples
 
 ### Swift
