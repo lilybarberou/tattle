@@ -14,6 +14,7 @@ import {
 	ArrowLeftIcon,
 	CheckIcon,
 	InboxIcon,
+	ListIcon,
 	MaximizeIcon,
 	MergeIcon,
 	XIcon,
@@ -54,7 +55,7 @@ import {
 } from "#/server/fns";
 import type { IssueListItem } from "#/server/Issues";
 
-const appRoute = getRouteApi("/_app");
+const projectRoute = getRouteApi("/_app/p/$projectId");
 
 export const Route = createFileRoute("/_app/p/$projectId/triage")({
 	validateSearch: z.object({
@@ -189,8 +190,99 @@ function TriageEmptied({ className }: { className?: string }) {
 	}, []);
 	return (
 		<span ref={logo} className={cn("inline-flex", className)}>
-			<AnimatedLogo size={48} gesture="arrive" />
+			<AnimatedLogo size={64} gesture="arrive" decorative />
 		</span>
+	);
+}
+
+/**
+ * The queue is empty: "All sorted", how many were just decided here, and the
+ * open issues, where the eye lands. The logo arrives with its bubbles only
+ * when the last decision emptied the queue.
+ */
+function AllSorted({
+	projectId,
+	emptied,
+	decidedCount,
+	openCount,
+	className,
+}: {
+	projectId: string;
+	emptied: boolean;
+	decidedCount: number;
+	openCount: number;
+	className?: string;
+}) {
+	const { m } = useI18n();
+	return (
+		<div
+			className={cn(
+				"flex max-w-[340px] flex-col items-center gap-3 text-center",
+				className,
+			)}
+		>
+			{emptied ? (
+				<TriageEmptied className="text-brand" />
+			) : (
+				<AnimatedLogo size={64} decorative className="text-brand" />
+			)}
+			<h2 className="mt-1 text-xl leading-7 font-semibold">
+				{m.triage.allSorted}
+			</h2>
+			<p className="text-muted-foreground text-pretty">
+				{decidedCount > 0
+					? m.triage.sortedDecided(decidedCount)
+					: m.triage.sortedNext}
+			</p>
+			{openCount > 0 && (
+				<Button variant="outline" className="mt-1.5 max-lg:h-11" asChild>
+					<Link to="/p/$projectId/issues" params={{ projectId }}>
+						<ListIcon className="size-4" />
+						{m.triage.seeOpenCount(openCount)}
+					</Link>
+				</Button>
+			)}
+		</div>
+	);
+}
+
+/** The last decisions, to catch a mistake without searching. */
+function RecentlyDecided({
+	projectId,
+	items,
+	className,
+}: {
+	projectId: string;
+	items: IssueListItem[];
+	className?: string;
+}) {
+	const { m } = useI18n();
+	return (
+		<section aria-labelledby="recent" className={cn("px-5", className)}>
+			<h2
+				id="recent"
+				className="mb-1 text-xs font-medium text-muted-foreground"
+			>
+				{m.triage.recentlyDecided}
+			</h2>
+			<ul>
+				{items.map((item) => (
+					<li key={item.id}>
+						<Link
+							to="/p/$projectId/issues/$number"
+							params={{ projectId, number: String(item.number) }}
+							className="-mx-2 flex h-8 items-center gap-2 rounded-md px-2 text-muted-foreground hover:bg-raised hover:text-ink max-lg:h-11"
+						>
+							<StatusBadge status={item.status} />
+							<span className="min-w-0 flex-1 truncate">{item.title}</span>
+							<span className="num text-xs">
+								<ShortTime iso={item.updatedAt} />
+							</span>
+						</Link>
+					</li>
+				))}
+			</ul>
+		</section>
 	);
 }
 
@@ -201,7 +293,7 @@ function TriagePage() {
 	const { issues: queue, detail, recent } = Route.useLoaderData();
 	const { projectId } = Route.useParams();
 	const search = Route.useSearch();
-	const { projects } = appRoute.useLoaderData();
+	const { counts } = projectRoute.useLoaderData();
 	const navigate = useNavigate({ from: Route.fullPath });
 	const router = useRouter();
 	const [merging, setMerging] = useState(false);
@@ -210,17 +302,18 @@ function TriagePage() {
 	// The property picker opened by its shortcut (P, I, L).
 	const [picker, setPicker] = useState<PickerKey | null>(null);
 	const listRef = useRef<HTMLUListElement>(null);
-	// A decision was taken on this screen: the queue emptying is then the
-	// big moment, not a queue that was already empty when opened.
-	const decided = useRef(false);
-	const emptied = queue.length === 0 && decided.current;
+	// Decisions taken on this screen: the queue emptying is then the big
+	// moment, not a queue that was already empty when opened.
+	const decided = useRef(0);
+	const emptied = queue.length === 0 && decided.current > 0;
+	const openCount =
+		counts.backlog + counts.todo + counts.in_progress + counts.in_review;
 	// Bugs first, then the ideas in one go: the filter keeps the queue order.
 	const issues = search.type
 		? queue.filter((i) => i.type === search.type)
 		: queue;
 	const bugs = queue.filter((i) => i.type === "bug").length;
 
-	const project = projects.find((p) => p.id === projectId);
 	const selected = detail?.issue ?? null;
 	const index = selected
 		? issues.findIndex((i) => i.number === selected.number)
@@ -250,7 +343,7 @@ function TriagePage() {
 			try {
 				await action();
 				noteTriageDecision();
-				decided.current = true;
+				decided.current += 1;
 				if (!next) setMobileDetail(false);
 				toast.success(label);
 				await select(next?.number);
@@ -427,7 +520,7 @@ function TriagePage() {
 	);
 
 	return (
-		<div className="grid h-full min-h-[calc(100dvh-48px)] md:min-h-0 lg:grid-cols-[minmax(300px,352px)_minmax(0,1fr)]">
+		<div className="grid h-full min-h-[calc(100dvh-48px)] grid-cols-1 md:min-h-0 lg:grid-cols-[minmax(300px,352px)_minmax(0,1fr)]">
 			{/* Queue */}
 			<section
 				aria-label={m.triage.queueLabel}
@@ -481,20 +574,31 @@ function TriagePage() {
 					)}
 				</header>
 				{queue.length === 0 ? (
-					<div className="mx-5 mt-2 flex flex-col items-start gap-3 rounded-lg border border-dashed p-5">
-						{emptied ? (
-							<TriageEmptied className="lg:hidden" />
+					<div className="flex-1 overflow-y-auto pb-3">
+						{/* On a phone the moment takes the screen's middle; on a
+						    computer it sits beside, where the open report goes. */}
+						<AllSorted
+							projectId={projectId}
+							emptied={emptied}
+							decidedCount={decided.current}
+							openCount={openCount}
+							className="mx-auto px-5 pt-10 pb-6 lg:hidden"
+						/>
+						{recent.length === 0 ? (
+							<div className="mx-5 mt-2 flex flex-col items-start gap-3 rounded-lg border border-dashed p-5">
+								<InboxIcon className="size-5 text-muted-foreground" />
+								<p>{m.triage.emptyText}</p>
+								<Link
+									to="/p/$projectId/settings"
+									params={{ projectId }}
+									className="font-medium text-brand hover:underline"
+								>
+									{m.triage.installWidget}
+								</Link>
+							</div>
 						) : (
-							<InboxIcon className="size-5 text-muted-foreground" />
+							<RecentlyDecided projectId={projectId} items={recent} />
 						)}
-						<p>{m.triage.emptyText}</p>
-						<Link
-							to="/p/$projectId/settings"
-							params={{ projectId }}
-							className="font-medium text-brand hover:underline"
-						>
-							{m.triage.installWidget}
-						</Link>
 					</div>
 				) : (
 					<div className="flex-1 overflow-y-auto pb-3">
@@ -515,33 +619,11 @@ function TriagePage() {
 							))}
 						</ul>
 						{recent.length > 0 && (
-							<section aria-labelledby="recent" className="mt-6 px-5">
-								<h2
-									id="recent"
-									className="mb-1 text-xs font-medium text-muted-foreground"
-								>
-									{m.triage.recentlyDecided}
-								</h2>
-								<ul>
-									{recent.map((item) => (
-										<li key={item.id}>
-											<Link
-												to="/p/$projectId/issues/$number"
-												params={{ projectId, number: String(item.number) }}
-												className="-mx-2 flex h-8 items-center gap-2 rounded-md px-2 text-muted-foreground hover:bg-raised hover:text-ink"
-											>
-												<StatusBadge status={item.status} />
-												<span className="min-w-0 flex-1 truncate">
-													{item.title}
-												</span>
-												<span className="num text-xs">
-													<ShortTime iso={item.updatedAt} />
-												</span>
-											</Link>
-										</li>
-									))}
-								</ul>
-							</section>
+							<RecentlyDecided
+								projectId={projectId}
+								items={recent}
+								className="mt-6"
+							/>
 						)}
 					</div>
 				)}
@@ -665,6 +747,8 @@ function TriagePage() {
 								<DuplicateSuggestion
 									projectId={projectId}
 									suggestion={detail.duplicateSuggestion}
+									current={selected}
+									report={latest}
 									busy={busy}
 									onMerge={() => {
 										const original = detail.duplicateSuggestion?.issue.number;
@@ -788,27 +872,17 @@ function TriagePage() {
 						</fieldset>
 					</>
 				) : (
-					<div className="flex h-full flex-col items-center justify-center gap-4 p-10 text-center text-muted-foreground max-lg:hidden">
-						{emptied ? (
-							<TriageEmptied />
+					<div className="flex h-full flex-col items-center justify-center p-10 max-lg:hidden">
+						{queue.length === 0 ? (
+							<AllSorted
+								projectId={projectId}
+								emptied={emptied}
+								decidedCount={decided.current}
+								openCount={openCount}
+							/>
 						) : (
-							queue.length === 0 && <AnimatedLogo size={48} />
+							<p className="text-muted-foreground">{m.triage.noneOfType}</p>
 						)}
-						<p>
-							{m.triage.allCaughtUp}
-							{project && (
-								<>
-									{" "}
-									<Link
-										to="/p/$projectId/issues"
-										params={{ projectId }}
-										className="font-medium text-ink hover:underline"
-									>
-										{m.triage.seeOpenIssues}
-									</Link>
-								</>
-							)}
-						</p>
 					</div>
 				)}
 			</section>

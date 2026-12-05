@@ -96,6 +96,20 @@ export const deviceSummary = (device: ReportDto["device"]) => {
 	};
 };
 
+/**
+ * Where the report was sent from, short: a web page's path and query, or a
+ * mobile app's screen name.
+ */
+export const shortPage = (report: Pick<ReportDto, "pageUrl" | "pageTitle">) => {
+	if (!isWebPage(report.pageUrl)) return report.pageTitle || report.pageUrl;
+	try {
+		const url = new URL(report.pageUrl);
+		return `${url.pathname}${url.search}`;
+	} catch {
+		return report.pageUrl;
+	}
+};
+
 /** The message without its first line when that line already is the issue title. */
 export const messageBody = (message: string, title: string) => {
 	const [first = "", ...rest] = message.trim().split("\n");
@@ -219,44 +233,56 @@ export function ReportLogs({ report }: { report: ReportDto }) {
 	};
 	return (
 		<section aria-label={e.logsLabel}>
-			<div
-				role="tablist"
-				aria-label={e.logsLabel}
-				className="flex gap-5 overflow-x-auto border-b"
-			>
-				{tabs.map((t) => (
-					<button
-						key={t.id}
-						ref={(node) => {
-							if (node) tabRefs.current.set(t.id, node);
-							else tabRefs.current.delete(t.id);
-						}}
-						id={`${ids}-tab-${t.id}`}
-						type="button"
-						role="tab"
-						aria-selected={tab === t.id}
-						aria-controls={`${ids}-panel`}
-						tabIndex={tab === t.id ? 0 : -1}
-						onKeyDown={onTabKeyDown}
-						onClick={() => setTab(t.id)}
-						className={cn(
-							"-mb-px flex h-9 flex-none items-center gap-1.5 border-b-2 border-transparent text-muted-foreground hover:text-ink",
-							tab === t.id && "border-brand font-medium text-ink",
-						)}
+			<div className="flex items-end">
+				<div
+					role="tablist"
+					aria-label={e.logsLabel}
+					className="flex max-w-full flex-none gap-5 overflow-x-auto border-b"
+				>
+					{tabs.map((t) => (
+						<button
+							key={t.id}
+							ref={(node) => {
+								if (node) tabRefs.current.set(t.id, node);
+								else tabRefs.current.delete(t.id);
+							}}
+							id={`${ids}-tab-${t.id}`}
+							type="button"
+							role="tab"
+							aria-selected={tab === t.id}
+							aria-controls={`${ids}-panel`}
+							tabIndex={tab === t.id ? 0 : -1}
+							onKeyDown={onTabKeyDown}
+							onClick={() => setTab(t.id)}
+							className={cn(
+								"-mb-px flex h-9 flex-none items-center gap-1.5 border-b-2 border-transparent text-muted-foreground hover:text-ink",
+								tab === t.id && "border-brand font-medium text-ink",
+							)}
+						>
+							{t.label}
+							{t.count !== undefined && (
+								<span className="num text-xs text-muted-foreground">
+									{t.count}
+								</span>
+							)}
+							{t.alert ? (
+								<span className="num rounded-full bg-pill-negative px-1.5 text-xs font-medium text-pill-negative-ink">
+									{t.id === "console" ? e.errors(t.alert) : e.failed(t.alert)}
+								</span>
+							) : null}
+						</button>
+					))}
+				</div>
+				{/* The errors and failed requests are told in What happened too:
+				    the tabs hold the rest. */}
+				{errors + failed > 0 && (
+					<p
+						className="hidden h-9 min-w-0 flex-1 items-center justify-end truncate border-b pl-4 text-xs text-muted-foreground sm:flex"
+						title={e.alsoInWhatHappened}
 					>
-						{t.label}
-						{t.count !== undefined && (
-							<span className="num text-xs text-muted-foreground">
-								{t.count}
-							</span>
-						)}
-						{t.alert ? (
-							<span className="num rounded-full bg-pill-negative px-1.5 text-xs font-medium text-pill-negative-ink">
-								{t.id === "console" ? e.errors(t.alert) : e.failed(t.alert)}
-							</span>
-						) : null}
-					</button>
-				))}
+						<span className="truncate">{e.alsoInWhatHappened}</span>
+					</p>
+				)}
 			</div>
 			{/* Focusable, so the logs scroll with the keyboard too. */}
 			<div
@@ -531,15 +557,7 @@ export function ReportFactsLine({ report }: { report: ReportDto }) {
 	const device = deviceSummary(report.device);
 	const reporter = report.reporter;
 	const web = isWebPage(report.pageUrl);
-	const page = (() => {
-		if (!web) return report.pageTitle || report.pageUrl;
-		try {
-			const url = new URL(report.pageUrl);
-			return `${url.pathname}${url.search}`;
-		} catch {
-			return report.pageUrl;
-		}
-	})();
+	const page = shortPage(report);
 	const items: Array<{
 		key: string;
 		icon: typeof MonitorIcon;

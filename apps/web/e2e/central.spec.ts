@@ -116,9 +116,19 @@ test("a bug reported from the widget is triaged, discussed and answered back to 
 			.getByRole("button", { name: /^Accept/ })
 			.click();
 		await expect(dashboard.getByText("#1 accepted into Backlog")).toBeVisible();
+		// The queue is empty; the decision stays in sight under Recently decided.
+		const queue = dashboard.getByRole("region", {
+			name: "Reports waiting for a decision",
+		});
+		await expect(queue.getByRole("heading", { name: /^Triage/ })).toHaveText(
+			/0$/,
+		);
 		await expect(
-			dashboard.getByRole("region", { name: "Reports waiting for a decision" }),
-		).not.toContainText(message);
+			queue.getByRole("region", { name: "Recently decided" }),
+		).toContainText(message);
+		await expect(
+			dashboard.getByRole("heading", { name: "All sorted" }),
+		).toBeVisible();
 	});
 
 	await test.step("on the issue, they comment internally and reply to the reporter", async () => {
@@ -145,9 +155,7 @@ test("a bug reported from the widget is triaged, discussed and answered back to 
 		await conversation
 			.getByRole("textbox", { name: "Reply to Rita" })
 			.fill("Thanks Rita, we found it. A fix ships tomorrow.");
-		await conversation
-			.getByRole("button", { name: "Reply to reporter" })
-			.click();
+		await conversation.getByRole("button", { name: /^Send/ }).click();
 		await expect(conversation).toContainText(
 			"Thanks Rita, we found it. A fix ships tomorrow.",
 		);

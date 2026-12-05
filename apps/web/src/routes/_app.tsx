@@ -105,6 +105,37 @@ const isTyping = (target: EventTarget | null) =>
 const OVERLAY =
 	"[role=dialog], [role=alertdialog], [role=menu], [role=listbox]";
 
+/**
+ * A project as the sidebar shows it: a square with its initial, its name, and
+ * the organization it belongs to under it.
+ */
+function ProjectIdentity({
+	name,
+	organization,
+}: {
+	name: string;
+	organization?: string;
+}) {
+	return (
+		<>
+			<span
+				aria-hidden
+				className="flex size-6 flex-none items-center justify-center rounded-md bg-ink text-xs font-semibold text-surface"
+			>
+				{name.slice(0, 1).toUpperCase()}
+			</span>
+			<span className="min-w-0 flex-1 text-left">
+				<span className="block truncate font-medium">{name}</span>
+				{organization && (
+					<span className="block truncate text-xs text-muted-foreground">
+						{organization}
+					</span>
+				)}
+			</span>
+		</>
+	);
+}
+
 function NavLink({
 	to,
 	params,
@@ -173,6 +204,8 @@ function SidebarContent({
 	const activeId = pathname.match(/^\/p\/([^/]+)/)?.[1];
 	const current = projects.find((p) => p.id === activeId) ?? projects[0];
 	if (!current) return null;
+	const organizationName = (id: string) =>
+		organizations.find((o) => o.id === id)?.name;
 	const params = { projectId: current.id };
 
 	return (
@@ -200,24 +233,24 @@ function SidebarContent({
 
 			<DropdownMenu>
 				<DropdownMenuTrigger className="flex h-10 items-center gap-2.5 rounded-md border bg-surface px-2.5 text-left hover:bg-raised">
-					<span className="flex size-6 items-center justify-center rounded-md bg-ink text-xs font-semibold text-surface">
-						{current.name.slice(0, 1).toUpperCase()}
-					</span>
-					<span className="min-w-0 flex-1">
-						<span className="block truncate font-medium">{current.name}</span>
-						<span className="block truncate text-xs text-muted-foreground">
-							{organizations[0]?.name}
-						</span>
-					</span>
+					<ProjectIdentity
+						name={current.name}
+						organization={organizationName(current.organizationId)}
+					/>
 					<ChevronsUpDownIcon className="size-4 text-muted-foreground" />
 				</DropdownMenuTrigger>
-				<DropdownMenuContent align="start" className="w-56">
+				<DropdownMenuContent
+					align="start"
+					className="w-(--radix-dropdown-menu-trigger-width) min-w-64"
+				>
 					<DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
 						{m.app.nav.projects}
 					</DropdownMenuLabel>
 					{projects.map((p) => (
 						<DropdownMenuItem
 							key={p.id}
+							className="gap-2.5 py-1.5"
+							aria-current={p.id === current.id ? "true" : undefined}
 							onSelect={() => {
 								onNavigate?.();
 								void navigate({
@@ -226,8 +259,29 @@ function SidebarContent({
 								});
 							}}
 						>
-							<span className="flex-1 truncate">{p.name}</span>
-							{p.id === current.id && <CheckIcon className="size-4" />}
+							<ProjectIdentity
+								name={p.name}
+								organization={organizationName(p.organizationId)}
+							/>
+							{p.triageCount > 0 && (
+								<span
+									className="num rounded-full bg-raised px-1.5 text-xs font-medium text-ink"
+									title={m.app.nav.inTriage(p.triageCount)}
+								>
+									{p.triageCount}
+									<span className="sr-only">
+										{" "}
+										{m.app.nav.inTriage(p.triageCount)}
+									</span>
+								</span>
+							)}
+							<CheckIcon
+								aria-hidden
+								className={cn(
+									"size-4 flex-none",
+									p.id !== current.id && "invisible",
+								)}
+							/>
 						</DropdownMenuItem>
 					))}
 					<DropdownMenuSeparator />

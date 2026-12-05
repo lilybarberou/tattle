@@ -58,6 +58,10 @@ export type DuplicateSuggestionView = {
 		title: string;
 		status: string;
 		type: "bug" | "feature";
+		/** 0 none, 1 urgent … 4 low. */
+		priority: number;
+		reportCount: number;
+		assigneeName: string | null;
 	};
 	createdAt: string;
 };

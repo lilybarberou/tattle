@@ -76,6 +76,83 @@ export const openRegression = (
 	return found;
 };
 
+/** How an open regression came about, for the banner of the issue page. */
+export type RegressionStory = {
+	/** The release the issue came back in, when the report said it. */
+	release: string | null;
+	/** The report sent after the fix that reopened it. */
+	reportId: string | null;
+	/** When it came back. */
+	regressedAt: string;
+	/** The last time it was done before coming back, and who did it. */
+	fixedAt: string | null;
+	fixedBy: string | null;
+	/** The status it was reopened in. */
+	reopenedTo: IssueStatus | null;
+	/**
+	 * The pull request link was changed after the fix: the issue's link may
+	 * then not be the one that fixed it.
+	 */
+	prChangedSinceFix: boolean;
+};
+
+/**
+ * The story of an open regression (see `openRegression`): when the bug was
+ * last done, by whom, and the report that brought it back. Null when no
+ * regression is open.
+ */
+export const regressionStory = (
+	status: IssueStatus,
+	activity: ReadonlyArray<{
+		action: string;
+		data: Record<string, unknown> | null;
+		createdAt: string;
+		actor?: { name: string } | null;
+	}>,
+): RegressionStory | null => {
+	if (!openRegression(status, activity)) return null;
+	const sorted = [...activity].sort((a, b) =>
+		a.createdAt.localeCompare(b.createdAt),
+	);
+	let fixed: (typeof sorted)[number] | null = null;
+	let story: RegressionStory | null = null;
+	let prChangedAt: string | null = null;
+	for (const entry of sorted) {
+		const changes = entry.data?.changes as
+			| { status?: { to?: unknown }; prUrl?: unknown }
+			| undefined;
+		if (entry.action === "updated" && changes?.prUrl !== undefined)
+			prChangedAt = entry.createdAt;
+		if (entry.action === "updated" && changes?.status?.to === "done") {
+			fixed = entry;
+		} else if (entry.action === "regressed") {
+			const to = changes?.status?.to;
+			story = {
+				release:
+					typeof entry.data?.release === "string" ? entry.data.release : null,
+				reportId:
+					typeof entry.data?.reportId === "string" ? entry.data.reportId : null,
+				regressedAt: entry.createdAt,
+				fixedAt: fixed?.createdAt ?? null,
+				fixedBy: fixed?.actor?.name ?? null,
+				reopenedTo: (ISSUE_STATUSES as readonly unknown[]).includes(to)
+					? (to as IssueStatus)
+					: null,
+				prChangedSinceFix: false,
+			};
+		}
+	}
+	if (story && prChangedAt && (!story.fixedAt || prChangedAt > story.fixedAt))
+		story.prChangedSinceFix = true;
+	return story;
+};
+
+/** The number of a GitHub pull request from its address, if it is one. */
+export const pullRequestNumber = (url: string | null | undefined) => {
+	const match = url?.match(/\/pull\/(\d+)(?:[/?#]|$)/);
+	return match ? Number(match[1]) : null;
+};
+
 export const PRIORITY_LABELS = [
 	"none",
 	"urgent",

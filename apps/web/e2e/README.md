@@ -59,7 +59,8 @@ The app runs in UTC (`TZ=UTC`, as in the Docker image) while the browser is in E
 | `first-run.spec.ts`          | Setup code, admin account, onboarding (organization and project), closed sign-up, sign out and in                                      |
 | `central.spec.ts`            | Widget report with annotated screenshot, console and network → Triage → accept → comment → reply → email and widget → reporter answers |
 | `csp.spec.ts`                | The widget on a page with a strict Content-Security-Policy: screenshot and report, no violation                                        |
-| `triage.spec.ts`             | Decline, accept from the keyboard, merge a duplicate; issue list and overview                                                          |
+| `triage.spec.ts`             | Decline, accept from the keyboard, merge a duplicate; a probable duplicate side by side; the emptied queue; issue list and overview    |
+| `regression.spec.ts`         | A done bug reported again: reopened, red banner, the report after the fix, newest or all reports                                       |
 | `invitations.spec.ts`        | Invitation by email, the signed link only, existing accounts, canceled invitations, members cannot invite                              |
 | `roles.spec.ts`              | What members may do; what only owners and admins may                                                                                   |
 | `api-tokens.spec.ts`         | Read-only and write tokens over MCP, organization boundary, revocation                                                                 |

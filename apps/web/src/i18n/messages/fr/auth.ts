@@ -83,8 +83,7 @@ export const auth: typeof en = {
 		changed:
 			"Mot de passe modifié. Connectez-vous avec le nouveau mot de passe.",
 		newPassword: "Nouveau mot de passe",
-		help: (count) =>
-			`Au moins ${count} caractères. Vous serez déconnecté partout ailleurs.`,
+		signedOutElsewhere: "Vous serez déconnecté partout ailleurs.",
 		repeat: "Confirmez-le",
 		change: "Modifier le mot de passe",
 	},

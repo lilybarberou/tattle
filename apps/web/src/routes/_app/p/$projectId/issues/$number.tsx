@@ -13,10 +13,14 @@ import { DuplicateSuggestion } from "#/components/duplicate-suggestion";
 import {
 	ChevronDownIcon,
 	ChevronRightIcon,
+	EyeIcon,
 	GitPullRequestIcon,
+	HistoryIcon,
+	MonitorIcon,
 	PencilIcon,
 	SearchIcon,
 	SendIcon,
+	ShieldIcon,
 	TrashIcon,
 } from "#/components/icons";
 import {
@@ -35,13 +39,15 @@ import {
 } from "#/components/pickers";
 import {
 	countErrors,
+	deviceSummary,
 	ReportEvidence,
 	ReportFactsLine,
 	SeenIn,
+	shortPage,
 } from "#/components/report-evidence";
 import { Signal } from "#/components/signal";
 import { errorStatus } from "#/components/status-page";
-import { RelativeTime } from "#/components/time";
+import { MonthDay, RelativeTime } from "#/components/time";
 import { Button } from "#/components/ui/button";
 import type { Messages } from "#/i18n";
 import { useI18n } from "#/i18n/react";
@@ -62,11 +68,14 @@ import {
 	updateIssueFn,
 } from "#/server/fns";
 import type { IssueDetail, ReportDto } from "#/server/Issues";
+import type { RegressionStory } from "#/shared/issues";
 import {
 	ISSUE_STATUSES,
 	type IssueStatus,
 	openRegression,
 	PRIORITY_LABELS,
+	pullRequestNumber,
+	regressionStory,
 } from "#/shared/issues";
 
 export const Route = createFileRoute("/_app/p/$projectId/issues/$number")({
@@ -161,10 +170,13 @@ const describeActivity = (
 function ReportBlock({
 	report,
 	defaultOpen,
+	afterFix = false,
 	onDelete,
 }: {
 	report: ReportDto;
 	defaultOpen: boolean;
+	/** Sent after the bug was last done: it brought it back. */
+	afterFix?: boolean;
 	/** Only for owners and admins: deleting cannot be undone. */
 	onDelete?: () => Promise<void>;
 }) {
@@ -208,11 +220,25 @@ function ReportBlock({
 						</span>
 					)}
 				</span>
-				{(report.awaitingReply || errors > 0 || failed > 0) && (
-					<span className="flex flex-none flex-wrap justify-end gap-1.5">
+				{(report.awaitingReply ||
+					afterFix ||
+					errors > 0 ||
+					failed > 0 ||
+					report.release) && (
+					<span className="flex flex-none flex-wrap items-center justify-end gap-1.5">
+						{afterFix && (
+							<span className="inline-flex h-5 items-center rounded-full bg-pill-negative px-2 text-xs font-medium text-pill-negative-ink">
+								{m.issues.page.afterFix}
+							</span>
+						)}
 						{report.awaitingReply && <Signal kind="reply" />}
 						{errors > 0 && <Signal kind="errors" count={errors} />}
 						{failed > 0 && <Signal kind="failed" count={failed} />}
+						{report.release && (
+							<span className="font-mono text-xs text-muted-foreground">
+								{report.release}
+							</span>
+						)}
 					</span>
 				)}
 			</button>
@@ -401,89 +427,225 @@ function ReporterThread({ report, name }: { report: ReportDto; name: string }) {
 		}
 	};
 
+	const device = deviceSummary(report.device);
+	const { errors } = countErrors(report);
+	const origin = [
+		device.mobile ? device.app || device.model : device.browser,
+		device.os,
+		shortPage(report),
+		errors > 0 ? m.issues.evidence.errors(errors) : null,
+	].filter(Boolean);
+
 	return (
 		<section
 			id={`thread-${report.id}`}
 			aria-label={m.issues.page.conversationWith(name)}
-			className="scroll-mt-4 space-y-3"
+			className="scroll-mt-4 space-y-2.5"
 		>
-			<h3 className="flex flex-wrap items-baseline gap-x-2 font-medium">
-				{m.issues.page.conversationWith(name)}
-				<span className="text-xs font-normal text-muted-foreground">
-					{!reachable
-						? m.issues.page.cantReceive
-						: inApp && email
-							? m.issues.page.appAndEmail
-							: inApp
-								? m.issues.page.appOnly
-								: m.issues.page.emailOnly}
-				</span>
-			</h3>
-			{report.messages.length > 0 && (
-				<ol className="space-y-2">
-					{report.messages.map((message) => (
-						<li
-							key={message.id}
-							className={cn(
-								"max-w-[85%] rounded-lg px-3 py-2",
-								message.from === "team"
-									? "ml-auto bg-brand-soft"
-									: "border bg-surface",
-							)}
-						>
-							<p className="text-xs text-muted-foreground">
-								<span className="font-medium text-ink">
-									{message.from === "team" ? message.author.name : name}
-								</span>
-								{message.from === "team" &&
-									(message.readAt ? m.issues.page.seen : m.issues.page.notSeen)}
-								{" · "}
-								<RelativeTime iso={message.createdAt} />
-							</p>
-							<p className="mt-0.5 break-words whitespace-pre-wrap">
-								{message.body}
-							</p>
-						</li>
-					))}
-				</ol>
-			)}
-			{reachable ? (
-				<form
-					className="rounded-lg border border-brand/40 transition-[color,box-shadow] focus-within:border-brand has-focus-visible:border-ring has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
-					onSubmit={(event) => {
-						event.preventDefault();
-						void send();
-					}}
-				>
-					<label htmlFor={`reply-${report.id}`} className="sr-only">
-						{m.issues.page.replyTo(name)}
-					</label>
-					<textarea
-						id={`reply-${report.id}`}
-						value={body}
-						maxLength={5000}
-						onChange={(e) => setBody(e.target.value)}
-						onKeyDown={(e) => {
-							if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-								e.preventDefault();
-								void send();
-							}
-						}}
-						placeholder={m.issues.page.writeTo(name)}
-						className="field-sizing-content block min-h-16 w-full resize-none bg-transparent px-3 py-2.5 outline-none placeholder:text-muted-foreground"
+			<div className="rounded-lg border">
+				<header className="flex flex-wrap items-center gap-x-2.5 gap-y-2 border-b px-4 py-3">
+					<Face
+						name={name}
+						id={report.reporter?.id ?? report.reporter?.email}
+						anonymous={!report.reporter?.name && !report.reporter?.email}
+						size={24}
 					/>
-					<div className="flex items-center justify-between gap-2 px-3 pb-2.5">
-						<span className="text-xs text-muted-foreground">
-							{m.issues.page.visibleToReporter}
+					<span className="min-w-0 flex-1 basis-40">
+						<h3 className="truncate font-medium">
+							{m.issues.page.conversationWith(name)}
+						</h3>
+						<span className="block text-xs text-muted-foreground">
+							{!reachable
+								? m.issues.page.cantReceive
+								: inApp && email
+									? m.issues.page.appAndEmail
+									: inApp
+										? m.issues.page.appOnly
+										: m.issues.page.emailOnly}
 						</span>
-						<Button type="submit" size="sm" disabled={!body.trim() || sending}>
-							<SendIcon />
-							{m.issues.page.replyToReporter}
-						</Button>
-					</div>
-				</form>
-			) : (
-				<p className="text-muted-foreground">{m.issues.page.unreachable}</p>
+					</span>
+					{report.awaitingReply && <Signal kind="reply" />}
+				</header>
+				{report.messages.length > 0 && (
+					<ol className="space-y-2.5 p-4">
+						{/* The thread starts with the report: what they wrote, from where. */}
+						<li className="max-w-[85%] rounded-lg bg-raised px-3 py-2">
+							<p className="text-xs text-muted-foreground">
+								<span className="font-medium text-ink">{name}</span>
+								{" · "}
+								{m.issues.page.theReport}
+								{" · "}
+								<RelativeTime iso={report.createdAt} />
+							</p>
+							<p className="mt-0.5 line-clamp-6 break-words whitespace-pre-wrap">
+								{report.message}
+							</p>
+							{origin.length > 0 && (
+								<p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+									<MonitorIcon className="size-3 flex-none" aria-hidden />
+									<span className="min-w-0 truncate">{origin.join(" · ")}</span>
+								</p>
+							)}
+						</li>
+						{report.messages.map((message) => (
+							<li
+								key={message.id}
+								className={cn(
+									"max-w-[85%] rounded-lg px-3 py-2",
+									message.from === "team"
+										? "ml-auto bg-brand-soft"
+										: "bg-raised",
+								)}
+							>
+								<p className="text-xs text-muted-foreground">
+									<span className="font-medium text-ink">
+										{message.from === "team" ? message.author.name : name}
+									</span>
+									{" · "}
+									<RelativeTime iso={message.createdAt} />
+									{message.from === "team" && (
+										<>
+											{" · "}
+											{message.readAt ? (
+												<span className="font-medium text-brand">
+													{m.issues.page.seen}
+												</span>
+											) : (
+												m.issues.page.notSeen
+											)}
+										</>
+									)}
+								</p>
+								<p className="mt-0.5 break-words whitespace-pre-wrap">
+									{message.body}
+								</p>
+							</li>
+						))}
+					</ol>
+				)}
+				{reachable ? (
+					<form
+						className={cn(
+							"mx-4 mb-4 rounded-lg border border-control transition-[color,box-shadow] focus-within:border-brand has-focus-visible:border-ring has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50",
+							report.messages.length === 0 && "mt-4",
+						)}
+						onSubmit={(event) => {
+							event.preventDefault();
+							void send();
+						}}
+					>
+						<label htmlFor={`reply-${report.id}`} className="sr-only">
+							{m.issues.page.replyTo(name)}
+						</label>
+						<textarea
+							id={`reply-${report.id}`}
+							value={body}
+							maxLength={5000}
+							onChange={(e) => setBody(e.target.value)}
+							onKeyDown={(e) => {
+								if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+									e.preventDefault();
+									void send();
+								}
+							}}
+							placeholder={m.issues.page.writeTo(name)}
+							className="field-sizing-content block min-h-14 w-full resize-none bg-transparent px-3 py-2.5 outline-none placeholder:text-muted-foreground"
+						/>
+						<div className="flex flex-wrap items-center gap-2 px-3 pb-2.5">
+							<span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
+								<EyeIcon className="size-3 flex-none" aria-hidden />
+								<span className="truncate">{m.issues.page.willRead(name)}</span>
+							</span>
+							<Button
+								type="submit"
+								size="sm"
+								className="ml-auto max-lg:h-11"
+								disabled={!body.trim() || sending}
+							>
+								<SendIcon />
+								{m.issues.page.send}
+								<kbd className="max-lg:hidden border-white/20 bg-white/10 text-current dark:border-black/20 dark:bg-black/10">
+									{m.issues.page.sendShortcut}
+								</kbd>
+							</Button>
+						</div>
+					</form>
+				) : (
+					<p className="px-4 py-3 text-muted-foreground">
+						{m.issues.page.unreachable}
+					</p>
+				)}
+			</div>
+			<p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+				<ShieldIcon className="mt-px size-3.5 flex-none" aria-hidden />
+				{m.issues.page.internalStays(name)}
+			</p>
+		</section>
+	);
+}
+
+/**
+ * A done bug came back: in which release, when it was done and by whom, the
+ * report that brought it back and where the issue went. Red, at the top.
+ */
+function RegressionBanner({
+	story,
+	prUrl,
+	reports,
+}: {
+	story: RegressionStory;
+	prUrl: string | null;
+	reports: ReportDto[];
+}) {
+	const { m } = useI18n();
+	const p = m.issues.page;
+	const r = p.regression;
+	const report = reports.find((x) => x.id === story.reportId);
+	// The issue's link is the fixing pull request only if it was not changed since.
+	const fixPr = prUrl && !story.prChangedSinceFix ? prUrl : null;
+	const prNumber = pullRequestNumber(fixPr);
+	const who = report?.reporter?.name || report?.reporter?.email || r.someone;
+	return (
+		<section
+			aria-label={r.label}
+			className="mt-4 flex flex-wrap items-start gap-x-2.5 gap-y-2 rounded-[10px] border border-negative/30 bg-pill-negative px-3.5 py-3 text-pill-negative-ink"
+		>
+			<HistoryIcon
+				weight="fill"
+				aria-hidden
+				className="mt-0.5 size-4 flex-none"
+			/>
+			<div className="min-w-0 flex-1 basis-60">
+				<p className="font-semibold">
+					{story.release ? r.title(story.release) : r.titleNoRelease}
+				</p>
+				<p className="mt-0.5 text-pretty">
+					{story.fixedAt && (
+						<>
+							{r.fixedOn} <MonthDay iso={story.fixedAt} />
+							{story.fixedBy && r.fixedBy(story.fixedBy)}
+							{fixPr && r.withPr(prNumber)}
+							{". "}
+						</>
+					)}
+					{r.reportedAgain(who)} <RelativeTime iso={story.regressedAt} />
+					{story.release && r.fromRelease(story.release)}
+					{". "}
+					{story.reopenedTo && r.reopenedTo(m.common.status[story.reopenedTo])}
+				</p>
+			</div>
+			{fixPr && (
+				<Button
+					size="sm"
+					variant="outline"
+					className="flex-none bg-surface text-ink max-lg:h-11"
+					asChild
+				>
+					<a href={fixPr} target="_blank" rel="noreferrer">
+						<GitPullRequestIcon />
+						{r.seePr(prNumber)}
+					</a>
+				</Button>
 			)}
 		</section>
 	);
@@ -526,6 +688,9 @@ function IssuePage() {
 	const [title, setTitle] = useState(issue.title);
 	const [comment, setComment] = useState("");
 	const [merging, setMerging] = useState(false);
+	// Newest: the latest report open, the others folded to a line. All: every
+	// report open.
+	const [reportsShown, setReportsShown] = useState<"newest" | "all">("newest");
 	const {
 		confirming: deleting,
 		setConfirming: setDeleting,
@@ -661,6 +826,8 @@ function IssuePage() {
 	// The summary under the title: a regression, and the errors and failed
 	// requests of every report.
 	const regression = openRegression(issue.status, detail.activity);
+	const story = regressionStory(issue.status, detail.activity);
+	const fixedAt = story?.fixedAt ?? null;
 	const totals = detail.reports.reduce(
 		(sum, report) => {
 			const counted = countErrors(report);
@@ -715,6 +882,14 @@ function IssuePage() {
 					)}
 				</nav>
 
+				{story && (
+					<RegressionBanner
+						story={story}
+						prUrl={issue.prUrl}
+						reports={detail.reports}
+					/>
+				)}
+
 				{detail.duplicateOf && (
 					<p className="mt-4 rounded-md bg-raised px-3 py-2">
 						{p.mergedInto}{" "}
@@ -737,6 +912,8 @@ function IssuePage() {
 						className="mt-4"
 						projectId={projectId}
 						suggestion={detail.duplicateSuggestion}
+						current={issue}
+						report={detail.reports[0]}
 						busy={checking}
 						onMerge={() => {
 							const original = detail.duplicateSuggestion?.issue.number;
@@ -810,20 +987,50 @@ function IssuePage() {
 
 				{detail.reports.length > 0 && (
 					<section aria-labelledby="reports" className="mt-8 space-y-3">
-						<h2
-							id="reports"
-							className="flex items-baseline gap-2 font-semibold"
-						>
-							{p.reports}
-							<span className="num font-normal text-muted-foreground">
-								{detail.reports.length}
-							</span>
-						</h2>
+						<div className="flex flex-wrap items-center gap-2">
+							<h2
+								id="reports"
+								className="flex items-baseline gap-2 font-semibold"
+							>
+								{p.reports}
+								<span className="num font-normal text-muted-foreground">
+									{detail.reports.length}
+								</span>
+							</h2>
+							{detail.reports.length > 1 && (
+								<fieldset className="ml-auto flex w-fit rounded-md border border-control p-0.5 text-xs">
+									<legend className="sr-only">{p.showReports}</legend>
+									{(
+										[
+											["newest", p.showNewest],
+											["all", p.showAll],
+										] as const
+									).map(([mode, label]) => (
+										<button
+											key={mode}
+											type="button"
+											aria-pressed={reportsShown === mode}
+											onClick={() => setReportsShown(mode)}
+											className={cn(
+												"flex items-center rounded px-2.5 text-muted-foreground hover:text-ink max-lg:min-h-10 lg:h-6",
+												reportsShown === mode &&
+													"bg-active font-medium text-ink",
+											)}
+										>
+											{label}
+										</button>
+									))}
+								</fieldset>
+							)}
+						</div>
 						{detail.reports.map((report, index) => (
 							<ReportBlock
-								key={report.id}
+								// Switching between Newest and All opens or folds them again.
+								key={`${report.id}-${reportsShown}`}
 								report={report}
+								afterFix={fixedAt !== null && report.createdAt > fixedAt}
 								defaultOpen={
+									reportsShown === "all" ||
 									index === 0 ||
 									report.awaitingReply ||
 									report.id === search.report

@@ -7,6 +7,12 @@
  * stands for in Tattle (most kept from the lucide set used before); the
  * Phosphor icon is the one after `as`. A new icon is added here, with a name
  * by meaning.
+ *
+ * To add one: find it on https://phosphoricons.com, export it below as
+ * `<PhosphorName>Icon as <Meaning>Icon` (keep the list sorted), and import
+ * the meaning from `#/components/icons`. components.json names Phosphor as
+ * shadcn's icon library, so `shadcn add` writes Phosphor icons too: move the
+ * imports of a component it adds to this file.
  */
 
 export type { Icon, IconProps, IconWeight } from "@phosphor-icons/react";
@@ -14,6 +20,8 @@ export {
 	/** Try again, rotate a secret. */
 	ArrowClockwiseIcon as RefreshCwIcon,
 	ArrowLeftIcon,
+	/** One thing leads to another: a duplicate to its original. */
+	ArrowRightIcon,
 	/** Open in a new tab. */
 	ArrowSquareOutIcon as ExternalLinkIcon,
 	/** Sort a list. */

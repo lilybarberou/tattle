@@ -116,6 +116,25 @@ export const issues = {
 	},
 	// The issue page
 	page: {
+		afterFix: "After the fix",
+		showReports: "Show reports",
+		showNewest: "Newest",
+		showAll: "All",
+		regression: {
+			label: "Regression",
+			title: (release: string) => `Came back in release ${release}`,
+			titleNoRelease: "Came back after it was done",
+			fixedOn: "Done on",
+			fixedBy: (name: string) => ` by ${name}`,
+			withPr: (number: number | null) =>
+				number ? ` with pull request #${number}` : " with its pull request",
+			reportedAgain: (name: string) => `${name} reported it again`,
+			someone: "Someone",
+			fromRelease: (release: string) => `, from ${release}`,
+			reopenedTo: (status: string) => `The issue went back to ${status}.`,
+			seePr: (number: number | null) =>
+				number ? `See pull request #${number}` : "See the pull request",
+		},
 		anonymous: "Anonymous",
 		waitingForReply: "Waiting for your reply",
 		deleteReportConfirm: "Delete this report, its screenshot and logs?",
@@ -130,12 +149,16 @@ export const issues = {
 		appAndEmail: "They see replies in the app and by email",
 		appOnly: "They see replies in the app",
 		emailOnly: "They get replies by email",
-		seen: " · Seen",
-		notSeen: " · Not seen yet",
+		seen: "Seen",
+		notSeen: "Not seen yet",
 		replyTo: (name: string) => `Reply to ${name}`,
-		writeTo: (name: string) => `Write to ${name}… they will read this.`,
-		visibleToReporter: "Visible to the reporter",
-		replyToReporter: "Reply to reporter",
+		writeTo: (name: string) => `Write to ${name}…`,
+		willRead: (name: string) => `${name} will read this`,
+		send: "Send",
+		sendShortcut: "⌘↵",
+		theReport: "report",
+		internalStays: (name: string) =>
+			`Internal comments stay in Activity, below: ${name} never sees them.`,
 		unreachable:
 			"This report came without an email, from an app whose widget can't show replies.",
 		updateFailed: "Update failed",
@@ -189,6 +212,7 @@ export const issues = {
 		screenshotFailed: "Couldn't load the screenshot.",
 		noResponse: "no response",
 		logsLabel: "Logs and context",
+		alsoInWhatHappened: "Errors and failures also in What happened",
 		whatHappened: {
 			title: "What happened",
 			label: "What happened before the report",
