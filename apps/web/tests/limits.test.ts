@@ -28,10 +28,12 @@ import {
 	secondsUntilNextMonth,
 } from "#/server/Limits";
 import { captureMail, stopCapturingMail } from "#/server/mailer";
+import { handleMcpRequest } from "#/server/mcp";
 import { Portal } from "#/server/Portal";
 import { HttpError, runtime } from "#/server/runtime";
 import {
 	addMember,
+	createApiToken,
 	createOrganization,
 	createProject,
 	createUser,
@@ -282,7 +284,7 @@ describe("reports per month", () => {
 			),
 		)) as LimitReached;
 		expect(byHand._tag).toBe("LimitReached");
-		expect(byHand.message).toMatch(/received its 3 reports and issues/);
+		expect(byHand.message).toMatch(/limit of 3 reports and issues this month/);
 		expect((await submitFailure(reportPayload(shop.publicKey)))._tag).toBe(
 			"LimitReached",
 		);
@@ -291,6 +293,52 @@ describe("reports per month", () => {
 		// Another workspace has its own month.
 		const { project: other } = await createWorkspace();
 		await submit(reportPayload(other.publicKey));
+	});
+
+	it("refuses an agent's create_issue over MCP with the reason", async () => {
+		vi.stubEnv("LIMIT_REPORTS_PER_MONTH", "1");
+		const { org, project: p } = await createWorkspace();
+		const { token } = await createApiToken(org.id);
+		const createIssue = async (title: string) => {
+			const response = await handleMcpRequest(
+				new Request("http://localhost:3000/api/mcp", {
+					method: "POST",
+					headers: {
+						"content-type": "application/json",
+						accept: "application/json, text/event-stream",
+						"mcp-protocol-version": "2025-06-18",
+						authorization: `Bearer ${token}`,
+					},
+					body: JSON.stringify({
+						jsonrpc: "2.0",
+						id: 1,
+						method: "tools/call",
+						params: {
+							name: "create_issue",
+							arguments: { project: p.id, type: "bug", title },
+						},
+					}),
+				}),
+			);
+			const body = await response.text();
+			const json = body.includes("data:")
+				? (body
+						.split("\n")
+						.filter((line) => line.startsWith("data:"))
+						.at(-1)
+						?.slice(5) ?? "null")
+				: body;
+			return JSON.parse(json) as {
+				result?: { isError?: boolean; content?: Array<{ text?: string }> };
+			};
+		};
+		expect((await createIssue("First")).result?.isError).toBeFalsy();
+		const refused = await createIssue("Second");
+		expect(refused.result?.isError).toBe(true);
+		expect(refused.result?.content?.[0]?.text).toMatch(
+			/limit of 1 report or issue this month/,
+		);
+		expect(await db.select().from(issue)).toHaveLength(1);
 	});
 
 	it("starts again with the next month, and deleting does not give the month back", async () => {
