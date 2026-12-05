@@ -295,6 +295,23 @@ describe("reports per month", () => {
 		await submit(reportPayload(other.publicKey));
 	});
 
+	it("tells a portal visitor the page cannot take more ideas, in their words", async () => {
+		vi.stubEnv("LIMIT_REPORTS_PER_MONTH", "0");
+		const org = await createOrganization();
+		await createProject(org.id, {
+			portalEnabled: true,
+			portalSlug: "acme-ideas",
+		});
+		const refused = fns.portalSuggestFn({
+			data: { slug: "acme-ideas", title: "Export to CSV", locale: "fr" },
+		});
+		await expect(refused).rejects.toThrow(
+			"Cette page ne peut pas recevoir d'autres idées pour le moment. Veuillez réessayer plus tard.",
+		);
+		expect(await statusOf(refused)).toBe(429);
+		expect(await db.select().from(issue)).toEqual([]);
+	});
+
 	it("refuses an agent's create_issue over MCP with the reason", async () => {
 		vi.stubEnv("LIMIT_REPORTS_PER_MONTH", "1");
 		const { org, project: p } = await createWorkspace();
