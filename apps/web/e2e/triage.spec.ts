@@ -55,8 +55,18 @@ test("triage accepts, declines and merges duplicates", async ({
 		await expect(recent).toContainText("asdf test test");
 	});
 
-	await test.step("accept one from the keyboard (A)", async () => {
+	await test.step("set its priority from the keyboard (P), next to the decisions", async () => {
 		await pick("Search ignores accented letters");
+		await dashboard.keyboard.press("p");
+		await dashboard.getByRole("option", { name: "High" }).click();
+		await expect(
+			selected
+				.getByRole("group", { name: "Decision" })
+				.getByRole("button", { name: /High/ }),
+		).toBeVisible();
+	});
+
+	await test.step("accept one from the keyboard (A)", async () => {
 		await dashboard.keyboard.press("a");
 		await expect(
 			dashboard.getByText(`#${accepted.issueNumber} accepted into Backlog`),
@@ -120,12 +130,26 @@ test("triage accepts, declines and merges duplicates", async ({
 		).toBeVisible();
 	});
 
-	await test.step("the issue list shows each decision", async () => {
+	await test.step("the issue list shows each decision, and filters in the address", async () => {
 		await dashboard.goto(`/p/${project.id}/issues`);
 		await expect(dashboard.getByRole("main")).toContainText(
 			"Search ignores accented letters",
 		);
 		await a11y(dashboard, "issue list");
+		await dashboard.getByRole("button", { name: "Filter the issues" }).click();
+		await dashboard.getByRole("menuitem", { name: "Priority" }).click();
+		await dashboard.getByRole("menuitem", { name: "High" }).click();
+		await expect(dashboard).toHaveURL(/priority=2/);
+		const chips = dashboard.getByRole("list", { name: "Active filters" });
+		await expect(chips).toContainText("High");
+		await expect(dashboard.getByRole("main")).toContainText(
+			"Search ignores accented letters",
+		);
+		await expect(dashboard.getByRole("main")).not.toContainText(
+			"Export to CSV crashes with large files",
+		);
+		await chips.getByRole("button").click();
+		await expect(dashboard).not.toHaveURL(/priority=/);
 		await dashboard.goto(`/p/${project.id}/overview`);
 		await expect(dashboard.getByRole("main")).toBeVisible();
 		await a11y(dashboard, "overview");
