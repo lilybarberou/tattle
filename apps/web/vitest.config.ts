@@ -30,6 +30,11 @@ export default defineConfig({
 			STORAGE_DRIVER: "local",
 			REPORT_RETENTION_DAYS: "",
 			ALLOW_SIGNUP: "",
+			// Off, as on a fresh server: tests/email-verification.test.ts turns
+			// it on for its own module graph.
+			EMAIL_VERIFICATION: "",
+			TERMS_URL: "",
+			PRIVACY_URL: "",
 			// Never a real mail server: tests read the mailer's outbox instead.
 			SMTP_HOST: "",
 			TRUST_PROXY: "",

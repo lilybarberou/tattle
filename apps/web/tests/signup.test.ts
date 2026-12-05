@@ -2,14 +2,16 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { db } from "#/db";
-import { invitation, member } from "#/db/schema";
+import { invitation, member, user } from "#/db/schema";
 import { auth } from "#/lib/auth";
+import { setupCode } from "#/lib/setup-code";
 import {
 	acceptInvitation,
 	readInvitationToken,
 	signInvitation,
 	signupPolicy,
 } from "#/lib/signup";
+import { captureMail, stopCapturingMail } from "#/server/mailer";
 import { createOrganization, createUser } from "./helpers/factories";
 import { setupTestDatabase } from "./helpers/runtime";
 
@@ -208,5 +210,107 @@ describe("signing up from an invitation link, through Better Auth", () => {
 			.from(member)
 			.where(eq(member.organizationId, sent.organizationId));
 		expect(joined).toBeUndefined();
+	});
+});
+
+describe("with EMAIL_VERIFICATION off (the default)", () => {
+	const ORIGIN = "http://localhost:3000";
+	const post = (path: string, body: unknown) =>
+		auth.handler(
+			new Request(`${ORIGIN}/api/auth${path}`, {
+				method: "POST",
+				headers: { "content-type": "application/json", origin: ORIGIN },
+				body: JSON.stringify(body),
+			}),
+		);
+
+	it("signs a new account in at once, and emails no code", async () => {
+		const outbox = captureMail();
+		try {
+			await createUser();
+			vi.stubEnv("ALLOW_SIGNUP", "true");
+			const created = await post("/sign-up/email", {
+				name: "Grace",
+				email: "grace@example.com",
+				password: "a-long-enough-password",
+			});
+			expect(created.status).toBe(200);
+			expect(created.headers.getSetCookie().join(";")).toContain(
+				"session_token",
+			);
+			const signedIn = await post("/sign-in/email", {
+				email: "grace@example.com",
+				password: "a-long-enough-password",
+			});
+			expect(signedIn.status).toBe(200);
+			expect(outbox).toEqual([]);
+			// The code endpoints are not there.
+			expect(
+				(
+					await post("/email-otp/send-verification-otp", {
+						email: "grace@example.com",
+						type: "email-verification",
+					})
+				).status,
+			).toBe(404);
+			expect(
+				(
+					await post("/email-otp/verify-email", {
+						email: "grace@example.com",
+						otp: "123456",
+					})
+				).status,
+			).toBe(404);
+		} finally {
+			stopCapturingMail();
+		}
+	});
+
+	it("still counts the admin and invited people as verified", async () => {
+		const admin = await auth.api.signUpEmail({
+			body: {
+				name: "Admin",
+				email: "admin@example.com",
+				password: "a-long-enough-password",
+				setupCode: setupCode(),
+			} as { name: string; email: string; password: string },
+		});
+		expect(admin.user.emailVerified).toBe(true);
+		const sent = await invite("guest@example.com");
+		const guest = await post("/sign-up/email", {
+			name: "Guest",
+			email: "guest@example.com",
+			password: "a-long-enough-password",
+			invite: sent.token,
+		});
+		expect(
+			((await guest.json()) as { user: { emailVerified: boolean } }).user
+				.emailVerified,
+		).toBe(true);
+		vi.stubEnv("ALLOW_SIGNUP", "true");
+		const stranger = await post("/sign-up/email", {
+			name: "Stranger",
+			email: "stranger@example.com",
+			password: "a-long-enough-password",
+		});
+		expect(
+			((await stranger.json()) as { user: { emailVerified: boolean } }).user
+				.emailVerified,
+		).toBe(false);
+	});
+
+	it("records no terms acceptance when the server has none", async () => {
+		await createUser();
+		vi.stubEnv("ALLOW_SIGNUP", "true");
+		await post("/sign-up/email", {
+			name: "Grace",
+			email: "grace@example.com",
+			password: "a-long-enough-password",
+		});
+		const [row] = await db
+			.select({ at: user.termsAcceptedAt })
+			.from(user)
+			.where(eq(user.email, "grace@example.com"));
+		expect(row?.at).toBeNull();
 	});
 });

@@ -2,6 +2,8 @@
 // waits for Postgres, then applies the SQL migrations in ./drizzle.
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { emailVerificationProblem } from "../src/lib/email-verification";
+import { legalLinksProblems } from "../src/lib/legal";
 import { setupCodeLogLine } from "../src/lib/setup-code";
 
 const problems: string[] = [];
@@ -86,6 +88,9 @@ if (process.env.SMTP_HOST) {
 		"SMTP is not configured: invitations are links to send yourself, password reset is off and no notification is emailed.",
 	);
 }
+const emailVerification = emailVerificationProblem();
+if (emailVerification) problems.push(emailVerification);
+problems.push(...legalLinksProblems());
 if (problems.length > 0) {
 	console.error(`Cannot start:\n- ${problems.join("\n- ")}`);
 	process.exit(1);
