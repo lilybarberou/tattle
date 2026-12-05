@@ -48,6 +48,18 @@ export const emails: typeof en = {
 			`${p.provider} refuse sans cesse la clé d'IA de ${p.workspace} : HTTP ${p.status}${p.meaning ? `, ${p.meaning}` : ""}.\n\nTant qu'elle ne fonctionne pas, les doublons ne sont suggérés que pour des textes presque identiques. Vérifiez la clé, son crédit ou son quota, puis cliquez sur Tester.`,
 		action: "Ouvrir les réglages d'IA",
 	},
+	reportLimit: {
+		workspaceFallback: "votre espace de travail",
+		nearSubject: (p) =>
+			`${p.workspace} a utilisé 80 % de ses signalements du mois`,
+		nearText: (p) =>
+			`${p.workspace} a reçu ${p.count.toLocaleString("fr")} des ${p.max.toLocaleString("fr")} signalements et tickets que ce serveur autorise chaque mois.\n\nUne fois ${p.max.toLocaleString("fr")} atteints, les nouveaux signalements sont refusés jusqu'au 1er (UTC) : le widget invite les personnes qui les envoient à réessayer plus tard.`,
+		reachedSubject: (p) =>
+			`${p.workspace} a atteint sa limite de signalements du mois`,
+		reachedText: (p) =>
+			`${p.workspace} a reçu les ${p.max.toLocaleString("fr")} signalements et tickets que ce serveur autorise chaque mois.\n\nLes nouveaux signalements sont refusés jusqu'au 1er (UTC) : le widget invite les personnes qui les envoient à réessayer plus tard. Pour relever la limite, contactez l'administrateur de ce serveur.`,
+		action: "Voir l'utilisation",
+	},
 	webhook: {
 		what: WHAT,
 		subject: (p) => `${A_WHAT[p.what]} de ${p.project} échoue sans cesse`,

@@ -100,4 +100,19 @@ export const errors: typeof en = {
 		"Code de configuration incorrect. Il se trouve dans les journaux du serveur, sur la ligne qui commence par [setup].",
 	signupClosed:
 		"Les inscriptions sont fermées sur ce serveur. Ouvrez le lien d'invitation que vous avez reçu, ou demandez à un membre d'inviter votre adresse e-mail.",
+
+	limitOrganizations: (p) =>
+		`Vous pouvez posséder au plus ${n(p.max)} ${p.max > 1 ? "espaces de travail" : "espace de travail"} sur ce serveur.`,
+	limitProjects: (p) =>
+		`Cet espace de travail a atteint sa limite de ${n(p.max)} ${p.max > 1 ? "projets" : "projet"} sur ce serveur.`,
+	limitMembers: (p) =>
+		`Cet espace de travail a atteint sa limite de ${n(p.max)} ${p.max > 1 ? "membres" : "membre"} sur ce serveur, invitations en attente comprises.`,
+	limitReports: (p) =>
+		`Cet espace de travail a reçu ses ${n(p.max)} signalements et tickets de ce mois-ci. Les nouveaux seront de nouveau acceptés le 1er (UTC).`,
+	limitStorage: (p) =>
+		`Cet espace de travail a utilisé ses ${n(p.max)} Mo de stockage de captures d'écran. Supprimez d'anciens signalements pour faire de la place.`,
+	reporterLimitReports:
+		"Cette application ne peut pas recevoir d'autres signalements pour le moment. Veuillez réessayer plus tard.",
+	reporterLimitStorage:
+		"Cette application ne peut pas recevoir d'autres captures d'écran pour le moment. Retirez la capture et envoyez de nouveau votre signalement.",
 };
