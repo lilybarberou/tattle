@@ -82,6 +82,7 @@
 }
 
 .iss-act {
+	position: relative;
 	margin-top: 14px;
 	padding-top: 12px;
 	border-top: 1px solid var(--rule);
@@ -117,31 +118,72 @@
 	quotes: none;
 }
 
-.rail {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 8px;
+.rail-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 16px;
 	margin-top: 40px;
 }
 
+.rail {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	display: grid;
+	grid-template-columns: repeat(var(--steps, 4), minmax(0, 1fr));
+}
+
+/* One line under the four names, from the first dot to the end, filled up
+   to the current step. */
+.rail::before,
+.rail::after {
+	content: "";
+	position: absolute;
+	left: 6px;
+	top: 6px;
+	height: 2px;
+	border-radius: 1px;
+}
+
+.rail::before {
+	right: 0;
+	background: var(--active);
+}
+
+.rail::after {
+	width: calc(100% * var(--at, 0) / var(--steps, 4));
+	background: var(--accent);
+	transition: width var(--duration-sheet) var(--ease-std);
+}
+
 .rail button {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
+	position: relative;
+	z-index: 1;
+	display: block;
 	width: 100%;
-	padding: 6px 0 10px;
+	padding: 24px 8px 10px 0;
 	font-size: 14px;
 	font-weight: 500;
 	color: var(--muted);
 	text-align: left;
+	transition: color var(--duration-quick) var(--ease-std);
 }
 
+/* Each step is a dot on the line; it lights once the line reaches it. */
 .rail button::before {
 	content: "";
-	height: 4px;
-	border-radius: 2px;
-	background: var(--active);
-	transition: background-color var(--duration-quick) var(--ease-std);
+	position: absolute;
+	left: 0;
+	top: 1px;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: var(--surface);
+	border: 2px solid var(--control);
+	transition:
+		background-color var(--duration-quick) var(--ease-std) 90ms,
+		border-color var(--duration-quick) var(--ease-std) 90ms,
+		box-shadow var(--duration-quick) var(--ease-std) 90ms;
 }
 
 .rail button:hover {
@@ -151,10 +193,109 @@
 .rail button.done::before,
 .rail button[aria-current="step"]::before {
 	background: var(--accent);
+	border-color: var(--accent);
+}
+
+.rail button[aria-current="step"]::before {
+	box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
 .rail button[aria-current="step"] {
 	color: var(--text);
+}
+
+/* The time left: the line to the next step fills while this one lasts. */
+.rail .auto-time {
+	top: 6px;
+	left: 6px;
+	right: 0;
+	bottom: auto;
+	width: auto;
+	z-index: -1;
+	opacity: 0.45;
+}
+
+/* ---------- One issue that changes (stages.tsx) ---------- */
+/* The words on the left come in; the note follows. */
+.st-text {
+	display: block;
+	animation: st-in var(--duration-panel) var(--ease-out) both;
+}
+
+.st-text.st-late {
+	animation-delay: 40ms;
+}
+
+/* The state changes in place: the new one comes in, tinted in its colour. */
+.iss-state > span {
+	display: inline-flex;
+	padding: 2px 8px;
+	margin: -2px -8px;
+	border-radius: 999px;
+}
+
+.st-pop {
+	animation:
+		st-pop var(--duration-panel) var(--ease-out) both,
+		st-tint 400ms var(--ease-in) both;
+}
+
+/* A field that changes lights up, its new value comes in; a new face too. */
+.iss-props dd {
+	padding: 2px 6px;
+	margin: -2px -6px;
+	border-radius: var(--radius);
+}
+
+.st-lit {
+	animation:
+		st-in var(--duration-panel) var(--ease-out) var(--st-delay, 0ms) both,
+		st-lit 360ms var(--ease-in) var(--st-delay, 0ms) both;
+}
+
+.st-lit .face {
+	animation: st-pop var(--duration-sheet) var(--ease-out) var(--st-delay, 0ms)
+		both;
+}
+
+/* The activity: lines that go fade where they were (stages.tsx animates). */
+.iss-act .st-out {
+	position: absolute;
+	left: 0;
+	right: 0;
+	pointer-events: none;
+}
+
+@keyframes st-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+
+@keyframes st-pop {
+	from {
+		opacity: 0;
+		transform: scale(0.8);
+	}
+}
+
+@keyframes st-tint {
+	from {
+		background-color: color-mix(in srgb, var(--st-color) 18%, transparent);
+	}
+	to {
+		background-color: transparent;
+	}
+}
+
+@keyframes st-lit {
+	from {
+		background-color: var(--accent-soft);
+	}
+	to {
+		background-color: transparent;
+	}
 }
 
 /* ---------- Features ---------- */

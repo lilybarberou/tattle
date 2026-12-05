@@ -11,11 +11,12 @@ import {
 	ShieldIcon,
 	TerminalIcon,
 } from "./icons";
-import { Video } from "./video";
+import { LiveReport } from "./live-report";
 
 /**
  * For your agents: what an agent does through Tattle's MCP server, the
- * command to connect one, how what users write is handled, and the film.
+ * command to connect one, how what users write is handled, and the report of
+ * this very visit, as the dashboard and an agent would read it.
  */
 const MCP_CMD =
 	"claude mcp add --transport http tattle https://bugs.lune.example/api/mcp";
@@ -31,8 +32,7 @@ const T: Copy<{
 	connected: string;
 	moved: string;
 	docs: string;
-	film: string;
-	filmLead: string;
+	report: string;
 }> = {
 	en: {
 		section: "Agents",
@@ -50,9 +50,8 @@ const T: Copy<{
 		connected: "Connected to tattle (OAuth)",
 		moved: "2 reports moved to #42",
 		docs: "Connect an agent",
-		film: "Reported. Understood. Fixed.",
-		filmLead:
-			"Marie can’t pay for her cart on the Lune shop. She reports it in two clicks; the team gets it with its context, triages it from the keyboard, and the pull request that fixes it tells her.",
+		report:
+			"This report is your visit, live. Click, scroll, cause an error: nothing leaves your browser.",
 	},
 	fr: {
 		section: "Agents",
@@ -70,9 +69,8 @@ const T: Copy<{
 		connected: "Connecté à tattle (OAuth)",
 		moved: "2 signalements déplacés vers #42",
 		docs: "Brancher un agent",
-		film: "Signalé. Compris. Corrigé.",
-		filmLead:
-			"Marie ne peut pas payer son panier sur la boutique Lune. Elle le signale en deux clics ; l’équipe le reçoit avec son contexte, le trie au clavier, et la pull request qui corrige le bug la prévient.",
+		report:
+			"Ce rapport est celui de votre visite, en direct. Cliquez, défilez, provoquez une erreur : rien ne quitte votre navigateur.",
 	},
 };
 
@@ -154,10 +152,9 @@ export function Agents({ lang, id }: { lang: Lang; id: string }) {
 					</pre>
 				</div>
 			</div>
-			<div className="in film-wrap" data-reveal-item>
-				<h3 className="film-h">{t.film}</h3>
-				<p className="lead">{t.filmLead}</p>
-				<Video lang={lang} />
+			<div className="in lr-wrap" data-reveal-item>
+				<LiveReport lang={lang} />
+				<p className="caption">{t.report}</p>
 			</div>
 		</section>
 	);

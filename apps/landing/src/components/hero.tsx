@@ -9,12 +9,12 @@ import {
 	NoTrackerIcon,
 	PackageIcon,
 } from "./icons";
-import { LiveReport } from "./live-report";
+import { Video } from "./video";
 
 /**
  * The top of the page: where Tattle is at, the promise, the two ways in
  * (the code, the self-hosting guide), four facts anyone can check, then the
- * report of this very visit, large, under the title.
+ * film, large, under the title: it plays by itself, muted, while it is seen.
  */
 const T: Copy<{
 	section: string;
@@ -46,7 +46,7 @@ const T: Copy<{
 			"AGPL-3.0 · MIT",
 		],
 		caption:
-			"This report is your visit, live. Click, scroll, cause an error: nothing leaves your browser.",
+			"44 seconds, no sound, in French: Marie reports a blocked payment, the report arrives with its proof, the team triages it and a pull request fixes it.",
 	},
 	fr: {
 		section: "Accueil",
@@ -67,7 +67,7 @@ const T: Copy<{
 			"AGPL-3.0 · MIT",
 		],
 		caption:
-			"Ce rapport est celui de votre visite, en direct. Cliquez, défilez, provoquez une erreur : rien ne quitte votre navigateur.",
+			"44 secondes, sans son : Marie signale un paiement bloqué, le signalement arrive avec sa preuve, l’équipe le trie et une pull request le corrige.",
 	},
 };
 
@@ -108,7 +108,7 @@ export function Hero({ lang }: { lang: Lang }) {
 				</ul>
 			</div>
 			<div className="hero-media">
-				<LiveReport lang={lang} />
+				<Video lang={lang} />
 				<p className="caption">{t.caption}</p>
 			</div>
 		</section>

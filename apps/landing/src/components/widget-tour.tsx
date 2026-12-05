@@ -1,14 +1,21 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import type { Copy, Lang } from "@/i18n";
+import { readingTime } from "@/lib/auto-advance";
+import { useAutoAdvance } from "@/lib/use-auto-advance";
+import { AutoTime, AutoToggle } from "./auto-controls";
 import { ArrowRightIcon, BackIcon, BubbleIcon, VoteIcon } from "./icons";
 import { type MineItem, WIcon, WMine, WPanel, widgetWords } from "./widget-ui";
 
 /**
  * The widget, as the people who report see it: six steps in a list, the
- * panel of the chosen one beside it, true size. The arrows and the list do
- * the same; nothing moves on its own.
+ * panel of the current one beside it, true size. Once on screen, the steps
+ * advance on their own, each long enough to read it (6 s at least), and
+ * start again after the last; a mouse moving over them or the keyboard
+ * focus inside holds them. A step or an arrow chosen by hand stops them; the
+ * play button starts them again. Under reduced motion they wait for that
+ * button.
  */
 const T = {
 	en: {
@@ -52,6 +59,8 @@ const T = {
 		prev: "Previous step",
 		next: "Next step",
 		of: (i: number, n: number) => `${i} of ${n}`,
+		pause: "Pause the tour",
+		play: "Play the tour",
 		message: "Payment fails when I click “Pay”. The button spins forever.",
 		email: "marie@lune.example",
 		mine: [
@@ -141,6 +150,8 @@ const T = {
 		prev: "Étape précédente",
 		next: "Étape suivante",
 		of: (i: number, n: number) => `${i} sur ${n}`,
+		pause: "Mettre la visite en pause",
+		play: "Faire défiler la visite",
 		message:
 			"Le paiement échoue quand je clique sur « Payer ». Le bouton tourne sans fin.",
 		email: "marie@lune.example",
@@ -371,17 +382,22 @@ function panel(i: number, lang: Lang): ReactNode {
 
 export function WidgetTour({ lang }: { lang: Lang }) {
 	const t = T[lang];
-	const [i, setI] = useState(0);
 	const count = t.steps.length;
+	const steps = useAutoAdvance<HTMLDivElement>({
+		count,
+		duration: (n) => readingTime(t.text[n].join(" "), 6000),
+	});
+	const i = steps.index;
 	const [title, text] = t.text[i];
 	return (
-		<div className="tour">
+		<div className="tour" ref={steps.ref}>
 			<div>
 				<span className="kick">
 					<BubbleIcon size={18} aria-hidden />
 					{t.kick}
 				</span>
-				<h2 className="h2" aria-live="polite">
+				{/* Announced when the visitor moves, not every few seconds. */}
+				<h2 className="h2" aria-live={steps.auto ? "off" : "polite"}>
 					{title}
 				</h2>
 				<p className="tour-text">{text}</p>
@@ -391,12 +407,19 @@ export function WidgetTour({ lang }: { lang: Lang }) {
 							<button
 								type="button"
 								aria-current={n === i ? "step" : undefined}
-								onClick={() => setI(n)}
+								onClick={() => steps.go(n)}
 							>
 								<span className="n num" aria-hidden="true">
 									{n + 1}
 								</span>
 								{s}
+								{n === i && steps.auto && (
+									<AutoTime
+										key={steps.epoch}
+										duration={steps.duration}
+										running={steps.running}
+									/>
+								)}
 							</button>
 						</li>
 					))}
@@ -412,7 +435,7 @@ export function WidgetTour({ lang }: { lang: Lang }) {
 						className="ib bordered"
 						aria-label={t.prev}
 						disabled={i === 0}
-						onClick={() => setI(i - 1)}
+						onClick={() => steps.go(i - 1)}
 					>
 						<BackIcon size={16} aria-hidden />
 					</button>
@@ -421,11 +444,17 @@ export function WidgetTour({ lang }: { lang: Lang }) {
 						className="ib bordered"
 						aria-label={t.next}
 						disabled={i === count - 1}
-						onClick={() => setI(i + 1)}
+						onClick={() => steps.go(i + 1)}
 					>
 						<ArrowRightIcon size={16} aria-hidden />
 					</button>
 					<span className="num">{t.of(i + 1, count)}</span>
+					<AutoToggle
+						auto={steps.auto}
+						onToggle={steps.toggle}
+						pause={t.pause}
+						play={t.play}
+					/>
 				</div>
 			</div>
 		</div>
