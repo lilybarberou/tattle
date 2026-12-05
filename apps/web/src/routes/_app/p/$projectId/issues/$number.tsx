@@ -65,6 +65,7 @@ import type { IssueDetail, ReportDto } from "#/server/Issues";
 import {
 	ISSUE_STATUSES,
 	type IssueStatus,
+	openRegression,
 	PRIORITY_LABELS,
 } from "#/shared/issues";
 
@@ -657,6 +658,20 @@ function IssuePage() {
 		})),
 	].sort((a, b) => a.at.localeCompare(b.at));
 
+	// The summary under the title: a regression, and the errors and failed
+	// requests of every report.
+	const regression = openRegression(issue.status, detail.activity);
+	const totals = detail.reports.reduce(
+		(sum, report) => {
+			const counted = countErrors(report);
+			return {
+				errors: sum.errors + counted.errors,
+				failed: sum.failed + counted.failed,
+			};
+		},
+		{ errors: 0, failed: 0 },
+	);
+
 	// The description of a widget issue is its first report's message: show it once.
 	const showDescription =
 		detail.reports.length === 0 ||
@@ -770,6 +785,20 @@ function IssuePage() {
 						/>
 					</h1>
 				</div>
+
+				{(regression || totals.errors > 0 || totals.failed > 0) && (
+					<p className="mt-2 flex flex-wrap items-center gap-1.5">
+						{regression && (
+							<Signal kind="regression" release={regression.release} />
+						)}
+						{totals.errors > 0 && (
+							<Signal kind="errors" count={totals.errors} />
+						)}
+						{totals.failed > 0 && (
+							<Signal kind="failed" count={totals.failed} />
+						)}
+					</p>
+				)}
 
 				{showDescription && (
 					<Description
