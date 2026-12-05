@@ -3,7 +3,13 @@ import { Context, Effect, Layer } from "effect";
 import { issue, issueVote, project } from "#/db/schema";
 import type { Locale } from "#/i18n";
 import { Database } from "./Database";
-import { type DbError, InvalidInput, localized, NotFound } from "./errors";
+import {
+	type DbError,
+	InvalidInput,
+	type LimitReached,
+	localized,
+	NotFound,
+} from "./errors";
 import { Issues } from "./Issues";
 
 /** What the public sees: accepted feature requests, never Triage or declined ones. */
@@ -61,7 +67,10 @@ export class Portal extends Context.Service<
 				locale?: Locale;
 			},
 			voterKey: string,
-		) => Effect.Effect<{ number: number }, NotFound | InvalidInput | DbError>;
+		) => Effect.Effect<
+			{ number: number },
+			NotFound | InvalidInput | LimitReached | DbError
+		>;
 	}
 >()("tattle/server/Portal") {
 	static readonly layer = Layer.effect(

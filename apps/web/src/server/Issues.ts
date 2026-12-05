@@ -42,7 +42,14 @@ import { errorKind, inBackground } from "./background";
 import { Database } from "./Database";
 import { openSuggestion } from "./Duplicates";
 import { env } from "./env";
-import { type DbError, InvalidInput, localized, NotFound } from "./errors";
+import {
+	type DbError,
+	InvalidInput,
+	type LimitReached,
+	localized,
+	NotFound,
+} from "./errors";
+import { Limits } from "./Limits";
 import { sendMail } from "./mailer";
 import { Notifications } from "./Notifications";
 import { Storage } from "./Storage";
@@ -255,7 +262,7 @@ export class Issues extends Context.Service<
 				labels?: string[];
 			},
 			actor: Actor,
-		) => Effect.Effect<IssueDto, InvalidInput | DbError>;
+		) => Effect.Effect<IssueDto, InvalidInput | LimitReached | DbError>;
 		readonly createFromReport: (
 			projectId: string,
 			reportRow: ReportRow,
@@ -293,6 +300,7 @@ export class Issues extends Context.Service<
 			const storage = yield* Storage;
 			const webhooks = yield* Webhooks;
 			const notifications = yield* Notifications;
+			const limits = yield* Limits;
 
 			const reportDto = (
 				row: ReportRow,
@@ -912,6 +920,8 @@ export class Issues extends Context.Service<
 					description: input.description,
 				});
 				if (tooLong) return yield* new InvalidInput(tooLong);
+				// Counts against the workspace's month, like a report.
+				yield* limits.reserveReport(yield* limits.organizationOf(projectId));
 				const row = yield* insertIssue(projectId, {
 					type: input.type,
 					title,
