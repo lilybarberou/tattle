@@ -116,6 +116,8 @@
 }
 
 .tour-steps button {
+	position: relative;
+	overflow: hidden;
 	display: flex;
 	align-items: center;
 	gap: 10px;
@@ -176,6 +178,10 @@
 	margin-top: 14px;
 	color: var(--muted);
 	font-size: 13.5px;
+}
+
+.tour-arrows .auto-toggle {
+	margin-left: auto;
 }
 
 .ib.bordered {
