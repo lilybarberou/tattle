@@ -2,12 +2,17 @@ import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CodeBlock } from "#/components/code-block";
+import { ConfirmDialog } from "#/components/confirm-dialog";
 import { SendIcon, TrashIcon } from "#/components/icons";
 import { Pill, StateDot } from "#/components/project-settings";
 import { ShortTime } from "#/components/time";
 import { Button } from "#/components/ui/button";
 import { useI18n } from "#/i18n/react";
-import { type Delivery, endpointHealth } from "#/lib/webhook-health";
+import {
+	type Delivery,
+	endpointHealth,
+	shownEndpointUrl,
+} from "#/lib/webhook-health";
 import { deleteWebhookFn, pingWebhookFn } from "#/server/fns";
 import type { WebhookEvent } from "#/shared/issues";
 
@@ -46,10 +51,7 @@ export function EndpointCard({
 		.filter((d) => d.endpointId === endpoint.id)
 		.slice(0, 3);
 	const isChat = endpoint.format !== "json";
-	// A chat URL is a secret too: only its start is shown.
-	const shownUrl = isChat
-		? endpoint.url.replace(/(\/[^/]{6})[^/]*$/, "$1…")
-		: endpoint.url;
+	const shownUrl = shownEndpointUrl(endpoint);
 
 	return (
 		<div className="rounded-lg border bg-surface">
@@ -117,21 +119,39 @@ export function EndpointCard({
 						{t.test}
 					</Button>
 					{canManage && (
-						<Button
-							size="icon-sm"
-							variant="ghost"
-							className="max-md:size-11"
-							aria-label={isChat ? m.settings.chat.remove : t.delete}
-							onClick={async () => {
+						<ConfirmDialog
+							trigger={
+								<Button
+									size="icon-sm"
+									variant="ghost"
+									className="max-md:size-11"
+									aria-label={isChat ? m.settings.chat.remove : t.delete}
+								>
+									<TrashIcon className="size-4" />
+								</Button>
+							}
+							title={
+								isChat
+									? m.settings.chat.removeTitle(badge ?? "")
+									: t.deleteTitle
+							}
+							description={
+								isChat ? m.settings.chat.removeDescription : t.deleteDescription
+							}
+							detail={shownUrl}
+							confirmLabel={
+								isChat ? m.settings.chat.removeConfirm : t.deleteConfirm
+							}
+							busyLabel={isChat ? m.settings.chat.removing : t.deleting}
+							errorFallback={m.common.errors.couldNotDelete}
+							onConfirm={async () => {
 								await deleteWebhookFn({
 									data: { projectId, endpointId: endpoint.id },
 								});
 								toast.success(isChat ? m.settings.chat.removed : t.deleted);
 								await router.invalidate();
 							}}
-						>
-							<TrashIcon className="size-4" />
-						</Button>
+						/>
 					)}
 				</div>
 			</div>

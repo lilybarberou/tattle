@@ -240,6 +240,11 @@ test("a canceled invitation's link no longer lets anyone in", async ({
 		.getByRole("listitem")
 		.filter({ hasText: email });
 	await waiting.getByRole("button", { name: "Cancel" }).click();
+	const dialog = dashboard.getByRole("dialog", {
+		name: `Revoke the invitation for ${email}?`,
+	});
+	await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+	await dialog.getByRole("button", { name: "Revoke the invitation" }).click();
 	await expect(dashboard.getByText("Invitation canceled")).toBeVisible();
 	await expect(waiting).toHaveCount(0);
 

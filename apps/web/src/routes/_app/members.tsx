@@ -2,6 +2,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CodeBlock } from "#/components/code-block";
+import { ConfirmDialog } from "#/components/confirm-dialog";
 import { Face } from "#/components/issue-meta";
 import { PageHeader } from "#/components/page-header";
 import { SettingsSection } from "#/components/settings-section";
@@ -202,10 +203,17 @@ function MembersPage() {
 											</Button>
 										)}
 										{canManage && (
-											<Button
-												variant="outline"
-												size="sm"
-												onClick={async () => {
+											<ConfirmDialog
+												trigger={
+													<Button variant="outline" size="sm">
+														{t.workspace.members.cancel}
+													</Button>
+												}
+												title={t.workspace.members.revokeTitle(invite.email)}
+												description={t.workspace.members.revokeDescription}
+												confirmLabel={t.workspace.members.revokeConfirm}
+												errorFallback={t.workspace.members.notRevoked}
+												onConfirm={async () => {
 													await revokeInvitationFn({
 														data: {
 															organizationId: organization.id,
@@ -215,9 +223,7 @@ function MembersPage() {
 													toast.success(t.workspace.members.invitationCanceled);
 													await router.invalidate();
 												}}
-											>
-												{t.workspace.members.cancel}
-											</Button>
+											/>
 										)}
 									</li>
 								))}

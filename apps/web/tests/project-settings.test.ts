@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { en } from "#/i18n/messages/en";
+import { fr } from "#/i18n/messages/fr";
 import { normalizeOrigin, originLabel } from "#/lib/allowed-origins";
 import { confirmsName } from "#/lib/confirm-name";
 import {
@@ -6,7 +8,11 @@ import {
 	installed,
 	installSteps,
 } from "#/lib/install-steps";
-import { type Delivery, endpointHealth } from "#/lib/webhook-health";
+import {
+	type Delivery,
+	endpointHealth,
+	shownEndpointUrl,
+} from "#/lib/webhook-health";
 
 describe("allowed sites", () => {
 	it("adds the https people forget and keeps only the origin", () => {
@@ -43,6 +49,74 @@ describe("confirming a project's deletion", () => {
 	it("refuses anything else", () => {
 		for (const typed of ["", "web app", "Web", "Web  app", "Web app!"])
 			expect(confirmsName(typed, "Web app")).toBe(false);
+	});
+});
+
+describe("confirming a destructive setting", () => {
+	// The red button of each dialog says what it does, in both languages:
+	// never a bare "Confirm" or "Delete".
+	const labels = (m: typeof en) => ({
+		identityReplace: m.settings.identity.replaceConfirm,
+		identityTurnOff: m.settings.identity.turnOffConfirm,
+		webhook: m.settings.webhooks.deleteConfirm,
+		channel: m.settings.chat.removeConfirm,
+		site: m.settings.origins.removeConfirm,
+		githubSecret: m.settings.github.newSecretConfirm,
+		token: m.workspace.agents.revokeConfirm,
+		app: m.workspace.agents.disconnectConfirm,
+		invitation: m.workspace.members.revokeConfirm,
+		aiKey: m.workspace.ai.removeConfirm,
+	});
+
+	it("names the action on the red button, never a bare verb", () => {
+		for (const m of [en, fr]) {
+			const generic = Object.values(m.common.actions);
+			for (const label of Object.values(labels(m))) {
+				expect(label.split(" ").length).toBeGreaterThan(1);
+				expect(generic).not.toContain(label);
+			}
+		}
+		expect(fr.settings.webhooks.deleteConfirm).toBe("Supprimer le webhook");
+		expect(fr.workspace.agents.revokeConfirm).toBe("Révoquer le jeton");
+	});
+
+	it("warns that apps signing with the old identity secret stop being recognized", () => {
+		expect(en.settings.identity.replaceDescription).toMatch(
+			/no longer be recognized until their server signs with the new one/,
+		);
+		expect(fr.settings.identity.replaceDescription).toMatch(
+			/ne seront plus reconnues tant que leur serveur ne signera pas avec le nouveau/,
+		);
+	});
+
+	it("reminds that the last allowed site opens the key to any site", () => {
+		expect(en.settings.origins.removeLastDescription("shop.example.com")).toBe(
+			"It is the last site listed: once it is removed, any site, shop.example.com included, can send reports with this key.",
+		);
+		expect(en.settings.origins.removeDescription("shop.example.com")).toMatch(
+			/widget on shop.example.com will no longer send reports/,
+		);
+	});
+
+	it("recalls a webhook's address, but only the start of a chat URL", () => {
+		expect(
+			shownEndpointUrl({
+				url: "https://hooks.example.com/tattle",
+				format: "json",
+			}),
+		).toBe("https://hooks.example.com/tattle");
+		expect(
+			shownEndpointUrl({
+				url: "https://discord.com/api/webhooks/123/AbCdEfGhIjKlMnOp",
+				format: "discord",
+			}),
+		).toBe("https://discord.com/api/webhooks/123/AbCdEf…");
+		expect(
+			shownEndpointUrl({
+				url: "https://hooks.slack.com/services/T0/B0/XyZ123secret",
+				format: "slack",
+			}),
+		).toBe("https://hooks.slack.com/services/T0/B0/XyZ123…");
 	});
 });
 

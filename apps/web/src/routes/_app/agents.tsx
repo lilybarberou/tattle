@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { AiSettingsForm } from "#/components/ai-settings";
 import { CodeBlock } from "#/components/code-block";
+import { ConfirmDialog } from "#/components/confirm-dialog";
 import { Face } from "#/components/issue-meta";
 import { PageHeader } from "#/components/page-header";
 import { SettingsSection } from "#/components/settings-section";
@@ -96,30 +97,27 @@ function AgentsPage() {
 										</p>
 									</div>
 									{t.canRevoke && (
-										<Button
-											variant="outline"
-											size="sm"
-											onClick={async () => {
-												try {
-													await revokeTokenFn({
-														data: {
-															organizationId: organization.id,
-															tokenId: t.id,
-														},
-													});
-													toast.success(a.revoked(t.name));
-													await router.invalidate();
-												} catch (error) {
-													toast.error(
-														error instanceof Error
-															? error.message
-															: a.notRevoked,
-													);
-												}
+										<ConfirmDialog
+											trigger={
+												<Button variant="outline" size="sm">
+													{a.revoke}
+												</Button>
+											}
+											title={a.revokeTitle(t.name)}
+											description={a.revokeDescription(t.name)}
+											confirmLabel={a.revokeConfirm}
+											errorFallback={a.notRevoked}
+											onConfirm={async () => {
+												await revokeTokenFn({
+													data: {
+														organizationId: organization.id,
+														tokenId: t.id,
+													},
+												});
+												toast.success(a.revoked(t.name));
+												await router.invalidate();
 											}}
-										>
-											{a.revoke}
-										</Button>
+										/>
 									)}
 								</li>
 							))}
@@ -207,19 +205,24 @@ function AgentsPage() {
 											{app.uri ? ` · ${app.uri}` : ""}
 										</p>
 									</div>
-									<Button
-										variant="outline"
-										size="sm"
-										onClick={async () => {
+									<ConfirmDialog
+										trigger={
+											<Button variant="outline" size="sm">
+												{a.disconnect}
+											</Button>
+										}
+										title={a.disconnectTitle(app.name ?? null)}
+										description={a.disconnectDescription}
+										confirmLabel={a.disconnectConfirm}
+										errorFallback={a.notDisconnected}
+										onConfirm={async () => {
 											await revokeOAuthAppFn({
 												data: { clientId: app.clientId },
 											});
 											toast.success(a.disconnected(app.name ?? null));
 											await router.invalidate();
 										}}
-									>
-										{a.disconnect}
-									</Button>
+									/>
 								</li>
 							))}
 						</ul>

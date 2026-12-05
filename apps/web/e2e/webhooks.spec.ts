@@ -160,9 +160,25 @@ test("webhooks receive signed events for the triage of a report, filtered by eve
 		await dashboard.goto(`/p/${project.id}/settings/webhooks`);
 		// Each endpoint lists its last deliveries.
 		await expect(card(commentsOnly)).toContainText("comment.created");
-		await card(commentsOnly)
-			.getByRole("button", { name: "Delete this webhook" })
-			.click();
+		const trash = card(commentsOnly).getByRole("button", {
+			name: "Delete this webhook",
+		});
+		await trash.click();
+		// A dialog first: it recalls the address, Cancel has the focus and
+		// Escape closes it without deleting anything.
+		const dialog = dashboard.getByRole("dialog", {
+			name: "Delete this webhook?",
+		});
+		await expect(dialog).toContainText(`${RECEIVER_URL}/${commentsOnly}`);
+		await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+		await a11y(dashboard, "delete webhook dialog");
+		await dashboard.keyboard.press("Escape");
+		await expect(dialog).toHaveCount(0);
+		await expect(trash).toBeFocused();
+		await expect(card(commentsOnly)).toBeVisible();
+
+		await trash.click();
+		await dialog.getByRole("button", { name: "Delete the webhook" }).click();
 		await expect(dashboard.getByText("Webhook deleted")).toBeVisible();
 		await expect(
 			settings.getByText(`${RECEIVER_URL}/${commentsOnly}`),

@@ -105,6 +105,12 @@ export const settings: typeof en = {
 		already: (site) => `${site} est déjà dans la liste.`,
 		added: (site) => `${site} ajouté`,
 		removed: (site) => `${site} retiré`,
+		removeTitle: (site) => `Retirer ${site} ?`,
+		removeDescription: (site) =>
+			`Le widget de ${site} n'enverra plus de signalements : ils seront refusés.`,
+		removeLastDescription: (site) =>
+			`C'est le dernier site de la liste : une fois retiré, n'importe quel site, ${site} compris, pourra envoyer des signalements avec cette clé.`,
+		removeConfirm: "Retirer le site",
 	},
 	identity: {
 		title: "Identité vérifiée",
@@ -127,6 +133,14 @@ export const settings: typeof en = {
 		turnedOff:
 			"L'identité vérifiée est désactivée. Chaque appareil voit tous les signalements envoyés depuis celui-ci, vérifiés ou non.",
 		turnOff: "Désactiver",
+		replaceTitle: "Remplacer le secret d'identité ?",
+		replaceDescription:
+			"Les apps qui signent l'identité de leurs utilisateurs avec le secret actuel ne seront plus reconnues tant que leur serveur ne signera pas avec le nouveau. D'ici là, les utilisateurs connectés ne verront que ce que leur appareil a envoyé sans connexion.",
+		replaceConfirm: "Remplacer le secret",
+		turnOffTitle: "Désactiver l'identité vérifiée ?",
+		turnOffDescription:
+			"Le secret est supprimé : les apps qui signent l'identité de leurs utilisateurs avec lui ne seront plus reconnues, et la réactivation crée un nouveau secret dont leur serveur aura besoin. Chaque appareil revoit tous les signalements envoyés depuis celui-ci, vérifiés ou non.",
+		turnOffConfirm: "Désactiver l'identité vérifiée",
 		turnedOn:
 			"L'identité vérifiée est activée. Ajoutez la signature sur votre serveur.",
 		turnOn: "Activer l'identité vérifiée",
@@ -144,6 +158,11 @@ export const settings: typeof en = {
 		sendTest: "Envoyer un test",
 		remove: "Retirer ce salon",
 		removed: "Salon retiré",
+		removeTitle: (service) => `Retirer ce salon ${service} ?`,
+		removeDescription:
+			"Les nouveaux signalements, changements et commentaires ne seront plus publiés dans ce salon. Cette action est irréversible.",
+		removeConfirm: "Retirer le salon",
+		removing: "Suppression…",
 		ownersOnly:
 			"Seuls les propriétaires et les admins peuvent ajouter ou retirer des salons.",
 		added: (service) => `Salon ${service} ajouté`,
@@ -176,6 +195,11 @@ export const settings: typeof en = {
 		pingFailed: (error) => `Échec du ping : ${error}`,
 		delete: "Supprimer ce webhook",
 		deleted: "Webhook supprimé",
+		deleteTitle: "Supprimer ce webhook ?",
+		deleteDescription:
+			"Les événements ne seront plus envoyés à cette adresse, et son secret de signature cesse de fonctionner. Cette action est irréversible.",
+		deleteConfirm: "Supprimer le webhook",
+		deleting: "Suppression…",
 		everyEvent: "Tous les événements",
 		signingSecret: "Secret de signature",
 		ownersOnly:
@@ -243,6 +267,10 @@ export const settings: typeof en = {
 		newSecretCreated: "Nouveau secret créé : collez-le dans GitHub",
 		newSecret: "Nouveau secret",
 		oldStops: "L'ancien cesse aussitôt de fonctionner.",
+		newSecretTitle: "Créer un nouveau secret GitHub ?",
+		newSecretDescription:
+			"Le secret actuel cesse aussitôt de fonctionner : les envois de GitHub sont refusés tant que vous n'avez pas collé le nouveau dans le webhook du dépôt.",
+		newSecretConfirm: "Remplacer le secret",
 		lastDelivery: "Dernier envoi",
 		toggleShort: "Synchroniser les pull requests",
 		connected: "Connecté",
@@ -355,8 +383,6 @@ export const settings: typeof en = {
 		description:
 			"Supprime tous les tickets, signalements, captures d'écran, webhooks et votes de ce projet. Le widget n'accepte plus de signalements. Cette action est irréversible.",
 		deleted: (name) => `${name} a été supprimé`,
-		typeBefore: "Saisissez",
-		typeAfter: "pour confirmer",
 		delete: (name) => `Supprimer ${name}`,
 		open: "Supprimer ce projet…",
 		dialogTitle: (name) => `Supprimer ${name} ?`,

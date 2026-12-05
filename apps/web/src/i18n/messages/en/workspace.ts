@@ -28,6 +28,11 @@ export const workspace = {
 		linkUnavailable: "Link unavailable",
 		showLink: "Show link",
 		invitationCanceled: "Invitation canceled",
+		revokeTitle: (email: string) => `Revoke the invitation for ${email}?`,
+		revokeDescription:
+			"Its link will no longer let anyone join. You can invite them again later.",
+		revokeConfirm: "Revoke the invitation",
+		notRevoked: "Not revoked",
 		cancel: "Cancel",
 	},
 	agents: {
@@ -45,6 +50,10 @@ export const workspace = {
 		revoked: (name: string) => `${name} can no longer connect`,
 		notRevoked: "Not revoked",
 		revoke: "Revoke",
+		revokeTitle: (name: string) => `Revoke ${name}'s token?`,
+		revokeDescription: (name: string) =>
+			`${name} will no longer be able to connect: its token stops working at once, for every project. This cannot be undone.`,
+		revokeConfirm: "Revoke the token",
 		createFailed: "Could not create the token",
 		newAgent: "New agent",
 		namePlaceholder: "Triage bot",
@@ -61,6 +70,12 @@ export const workspace = {
 		disconnected: (name: string | null) =>
 			`${name ?? "The app"} was disconnected`,
 		disconnect: "Disconnect",
+		disconnectTitle: (name: string | null) =>
+			`Disconnect ${name ?? "this app"}?`,
+		disconnectDescription:
+			"It will no longer act as you. To connect it again, sign in again from the app.",
+		disconnectConfirm: "Disconnect the app",
+		notDisconnected: "Not disconnected",
 		tokenTitle: "Connect an agent with a token",
 		tokenDescription:
 			"For bots and scripts that run without a browser. Paste one of these where the agent reads its MCP servers.",
@@ -135,6 +150,10 @@ export const workspace = {
 		removed: "AI settings and key removed",
 		notRemoved: "Not removed",
 		removeKey: "Remove key",
+		removeTitle: "Remove the AI key?",
+		removeDescription:
+			"The provider, model and key are deleted for the whole workspace. Until a key is saved again, only a near-identical wording is suggested as a duplicate.",
+		removeConfirm: "Remove the key",
 		answered: (model: string) => `${model} answered.`,
 	},
 	privacy: {

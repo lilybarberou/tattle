@@ -29,6 +29,11 @@ export const workspace: typeof en = {
 		linkUnavailable: "Lien indisponible",
 		showLink: "Afficher le lien",
 		invitationCanceled: "Invitation annulée",
+		revokeTitle: (email) => `Révoquer l'invitation de ${email} ?`,
+		revokeDescription:
+			"Son lien ne permettra plus à personne de rejoindre l'espace. Vous pourrez inviter cette personne de nouveau plus tard.",
+		revokeConfirm: "Révoquer l'invitation",
+		notRevoked: "Non révoquée",
 		cancel: "Annuler",
 	},
 	agents: {
@@ -47,6 +52,10 @@ export const workspace: typeof en = {
 		revoked: (name) => `${name} ne peut plus se connecter`,
 		notRevoked: "Non révoqué",
 		revoke: "Révoquer",
+		revokeTitle: (name) => `Révoquer le jeton de ${name} ?`,
+		revokeDescription: (name) =>
+			`${name} ne pourra plus se connecter : son jeton cesse aussitôt de fonctionner, pour tous les projets. Cette action est irréversible.`,
+		revokeConfirm: "Révoquer le jeton",
 		createFailed: "Impossible de créer le jeton",
 		newAgent: "Nouvel agent",
 		namePlaceholder: "Robot de triage",
@@ -62,6 +71,11 @@ export const workspace: typeof en = {
 		connected: "Connectée",
 		disconnected: (name) => `${name ?? "L'application"} a été déconnectée`,
 		disconnect: "Déconnecter",
+		disconnectTitle: (name) => `Déconnecter ${name ?? "cette application"} ?`,
+		disconnectDescription:
+			"Elle n'agira plus en votre nom. Pour la reconnecter, il faudra vous connecter à nouveau depuis l'application.",
+		disconnectConfirm: "Déconnecter l'application",
+		notDisconnected: "Non déconnectée",
 		tokenTitle: "Connecter un agent avec un jeton",
 		tokenDescription:
 			"Pour les robots et les scripts qui tournent sans navigateur. Collez l'un de ces blocs là où l'agent lit ses serveurs MCP.",
@@ -138,6 +152,10 @@ export const workspace: typeof en = {
 		removed: "Paramètres d'IA et clé supprimés",
 		notRemoved: "Non supprimé",
 		removeKey: "Supprimer la clé",
+		removeTitle: "Supprimer la clé d'IA ?",
+		removeDescription:
+			"Le fournisseur, le modèle et la clé sont supprimés pour tout l'espace. Tant qu'aucune clé n'est enregistrée, seule une formulation presque identique est proposée comme doublon.",
+		removeConfirm: "Supprimer la clé",
 		answered: (model) => `${model} a répondu.`,
 	},
 	privacy: {
