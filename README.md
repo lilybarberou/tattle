@@ -26,7 +26,7 @@ On a hosting panel (EasyPanel, Coolify, Dokploy…), run the image `ghcr.io/lily
 
 **[The self-hosting guide](docs/SELF-HOSTING.md)** walks through all of it step by step: HTTPS, hosting panels, backups, upgrades, troubleshooting and every setting.
 
-The first account is the admin: creating it takes the **setup code** printed in the logs (`docker compose logs app | grep setup`), so nobody else can claim a fresh server. Sign-up then closes; invite the rest of your team from **Members** (they open the invitation link, sign up with the invited email and join right away; the link is the proof, so share it only with them). Set `ALLOW_SIGNUP=true` to let anyone create an account.
+The first account is the admin: creating it takes the **setup code** printed in the logs (`docker compose logs app | grep setup`), so nobody else can claim a fresh server. Sign-up then closes; invite the rest of your team from **Members** (they open the invitation link, sign up with the invited email and join right away; the link is the proof, so share it only with them). Set `ALLOW_SIGNUP=true` to let anyone create an account. That first account also gets the **Server admin** page (under its name): every account and workspace, with ban and delete ([details](docs/SELF-HOSTING.md#the-server-admin-page)).
 
 **Roles**: owners and admins manage the workspace: members and invitations, project settings (name, allowed sites, public page), verified identity, webhooks, the GitHub sync and duplicate suggestions, deleting issues, reports and projects, and exporting or erasing a person's data. Members triage, comment, reply to reporters, merge duplicates, and create API tokens of their own, which they can revoke; owners and admins can revoke anyone's.
 
