@@ -299,17 +299,19 @@ export const limitError = (refusal: Refusal, now = new Date()) =>
 				: undefined,
 	});
 
-/** The same refusal, in words for someone sending a report from an app. */
+/** Fails with the same refusal, in words for someone sending a report from an app. */
 export const reporterLimitError = (error: LimitReached) =>
-	new LimitReached({
-		...localized(
-			error.limit === "storage"
-				? "reporterLimitStorage"
-				: "reporterLimitReports",
-		),
-		limit: error.limit,
-		retryAfter: error.retryAfter,
-	});
+	Effect.fail(
+		new LimitReached({
+			...localized(
+				error.limit === "storage"
+					? "reporterLimitStorage"
+					: "reporterLimitReports",
+			),
+			limit: error.limit,
+			retryAfter: error.retryAfter,
+		}),
+	);
 
 /**
  * The limits for the app's services. Refusals fail with LimitReached, in
