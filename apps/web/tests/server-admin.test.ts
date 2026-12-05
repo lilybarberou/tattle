@@ -211,6 +211,8 @@ describe("every admin server function", () => {
 			serverAdmin: false,
 			banned: false,
 			workspaces: [{ id: org.id, name: "Atelier Nord", role: "owner" }],
+			// Nobody else is in it: it would go with the account.
+			deletion: { deletes: [{ id: org.id, name: "Atelier Nord" }], blocks: [] },
 		});
 		expect(listed?.lastSeenAt).not.toBeNull();
 

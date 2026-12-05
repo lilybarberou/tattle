@@ -37,6 +37,8 @@ export type AdminAccount = {
 	banned: boolean;
 	banReason: string | null;
 	workspaces: { id: string; name: string; role: string }[];
+	/** What deleting this account would delete with it, or what stops it. */
+	deletion: AccountDeletionPlan;
 };
 
 export type AdminWorkspace = {
@@ -67,15 +69,38 @@ export type AccountDeletionPlan = {
 	blocks: { id: string; name: string }[];
 };
 
+/** One workspace of an account, with what deleting the account means for it. */
+type Membership = {
+	id: string;
+	name: string;
+	role: string;
+	members: number;
+	otherOwners: number;
+};
+
+/**
+ * The workspaces where the account is the only member go with it. Those
+ * other people use, but only this account owns, stop the deletion: the
+ * admin deletes them first, or an owner is added. Anywhere else, only the
+ * membership goes.
+ */
+const deletionPlan = (memberships: Membership[]): AccountDeletionPlan => ({
+	deletes: memberships
+		.filter((w) => w.members <= 1)
+		.map(({ id, name }) => ({ id, name })),
+	blocks: memberships
+		.filter((w) => w.members > 1 && w.role === "owner" && w.otherOwners === 0)
+		.map(({ id, name }) => ({ id, name })),
+});
+
 /** `%` and `_` typed in a search are literal. */
 const likePattern = (query: string) =>
 	`%${query.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 /**
  * Running the server: every account and workspace, banning accounts, and
- * deleting accounts and workspaces with their files. Every method that
- * changes something takes the acting principal and checks that they are a
- * server admin; the server functions check it again before anything else.
+ * deleting accounts and workspaces with their files. The server functions
+ * (admin-fns.ts) call requireAdmin before anything else.
  */
 export class ServerAdmin extends Context.Service<
 	ServerAdmin,
@@ -175,8 +200,8 @@ export class ServerAdmin extends Context.Service<
 										session.updatedAt,
 									),
 								workspaces: sql<
-									{ id: string; name: string; role: string }[]
-								>`coalesce((select json_agg(json_build_object('id', o.id, 'name', o.name, 'role', m.role) order by o.name) from ${member} as m inner join ${organization} as o on o.id = m.organization_id where m.user_id = ${user}.id), '[]'::json)`,
+									Membership[]
+								>`coalesce((select json_agg(json_build_object('id', o.id, 'name', o.name, 'role', m.role, 'members', (select count(*) from ${member} as x where x.organization_id = o.id), 'otherOwners', (select count(*) from ${member} as x where x.organization_id = o.id and x.role = 'owner' and x.user_id <> m.user_id)) order by o.name) from ${member} as m inner join ${organization} as o on o.id = m.organization_id where m.user_id = ${user}.id), '[]'::json)`,
 							})
 							.from(user)
 							.where(where)
@@ -200,7 +225,12 @@ export class ServerAdmin extends Context.Service<
 							serverAdmin: row.role === SERVER_ADMIN_ROLE,
 							banned: row.banned === true,
 							banReason: row.banReason,
-							workspaces: row.workspaces,
+							workspaces: row.workspaces.map(({ id, name, role }) => ({
+								id,
+								name,
+								role,
+							})),
+							deletion: deletionPlan(row.workspaces),
 						}),
 					),
 					total: total?.value ?? 0,
@@ -311,17 +341,7 @@ export class ServerAdmin extends Context.Service<
 							.where(eq(member.userId, userId))
 							.orderBy(organization.name),
 					);
-					return {
-						deletes: rows
-							.filter((r) => r.members <= 1)
-							.map(({ id, name }) => ({ id, name })),
-						blocks: rows
-							.filter(
-								(r) =>
-									r.members > 1 && r.role === "owner" && r.otherOwners === 0,
-							)
-							.map(({ id, name }) => ({ id, name })),
-					};
+					return deletionPlan(rows);
 				},
 			);
 
@@ -415,7 +435,7 @@ export class ServerAdmin extends Context.Service<
 				if (plan.blocks.length > 0)
 					return yield* new InvalidInput(
 						localized("accountOwnsSharedWorkspaces", {
-							names: plan.blocks.map((w) => `“${w.name}”`).join(", "),
+							names: plan.blocks.map((w) => w.name).join(", "),
 						}),
 					);
 				for (const workspace of plan.deletes)
