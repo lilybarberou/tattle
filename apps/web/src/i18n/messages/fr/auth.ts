@@ -23,6 +23,9 @@ export const auth: typeof en = {
 		firstAccountIntro:
 			"C'est le premier compte de ce serveur. Il possède l'espace de travail ; les inscriptions se ferment ensuite, et vous invitez les autres.",
 		invitedAs: (email) => `Vous avez été invité avec l'adresse ${email}.`,
+		workspaceFullTitle: "Cet espace de travail est complet",
+		workspaceFullHelp:
+			"Il a atteint le nombre de membres que ce serveur autorise. Votre invitation est conservée : demandez à ses admins de libérer une place, puis rouvrez le lien.",
 		wrongAccountTitle: "Cette invitation n'est pas destinée à ce compte",
 		signedInAs: "Vous êtes connecté en tant que",
 		sentToOther: (email) =>
