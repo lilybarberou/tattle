@@ -71,6 +71,12 @@ test("a member triages but cannot touch secrets, integrations or deletions", asy
 				.getByRole("navigation", { name: "Settings sections" })
 				.getByRole("link", { name: "Danger zone" }),
 		).toHaveCount(0);
+		// Nor offered to a member who types its address.
+		await open("danger");
+		await expect(main).toContainText("Only owners and admins can change this.");
+		await expect(
+			main.getByRole("button", { name: "Delete this project…" }),
+		).toHaveCount(0);
 		await a11y(page, "project settings (member)");
 	});
 

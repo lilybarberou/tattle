@@ -173,6 +173,7 @@ test("deleting a report, an issue, then the whole project", async ({
 	workspace,
 	dashboard,
 	request,
+	a11y,
 }) => {
 	const { project } = workspace;
 	const first = await sendReport(request, project.publicKey, {
@@ -229,18 +230,61 @@ test("deleting a report, an issue, then the whole project", async ({
 		await expect(dashboard).toHaveURL(new RegExp(`/p/${project.id}/issues$`));
 	});
 
-	await test.step("delete the project: its widget key stops working", async () => {
+	await test.step("the project's deletion waits behind a button", async () => {
 		await dashboard.goto(`/p/${project.id}/settings/danger`);
-		const danger = dashboard.getByRole("main");
-		const button = danger.getByRole("button", {
+		const main = dashboard.getByRole("main");
+		// At rest: no name to type, no red button.
+		await expect(main.getByRole("textbox")).toHaveCount(0);
+		await expect(
+			main.getByRole("button", { name: `Delete ${project.name}` }),
+		).toHaveCount(0);
+
+		const open = main.getByRole("button", { name: "Delete this project…" });
+		await open.click();
+		const dialog = dashboard.getByRole("dialog", {
+			name: `Delete ${project.name}?`,
+		});
+		await expect(dialog).toContainText("This cannot be undone.");
+		const name = dialog.getByRole("textbox", {
+			name: `Type ${project.name} to confirm`,
+		});
+		await expect(name).toBeFocused();
+		const button = dialog.getByRole("button", {
 			name: `Delete ${project.name}`,
 		});
 		await expect(button).toBeDisabled();
-		await danger.getByRole("textbox").fill(project.name);
-		await button.click();
+		await a11y(dashboard, "delete project dialog");
+
+		// Enter does nothing until the name is right.
+		await name.fill(project.name.toLowerCase());
+		await name.press("Enter");
+		await expect(button).toBeDisabled();
+		await expect(dialog).toBeVisible();
+
+		// Escape closes it and forgets what was typed.
+		await dashboard.keyboard.press("Escape");
+		await expect(dialog).toHaveCount(0);
+		await expect(open).toBeFocused();
+		await open.click();
+		await expect(name).toHaveValue("");
+		await dialog.getByRole("button", { name: "Cancel" }).click();
+		await expect(dialog).toHaveCount(0);
+	});
+
+	await test.step("delete the project: its widget key stops working", async () => {
+		const main = dashboard.getByRole("main");
+		await main.getByRole("button", { name: "Delete this project…" }).click();
+		const dialog = dashboard.getByRole("dialog");
+		const name = dialog.getByRole("textbox");
+		await name.fill(project.name);
+		await expect(
+			dialog.getByRole("button", { name: `Delete ${project.name}` }),
+		).toBeEnabled();
+		await name.press("Enter");
 		await expect(
 			dashboard.getByText(`${project.name} was deleted`),
 		).toBeVisible();
+		await expect(dashboard).not.toHaveURL(/\/settings\/danger/);
 
 		const refused = await request.post("/api/v1/ingest", {
 			data: {
