@@ -3,7 +3,13 @@
 	"redirects": [
 		{
 			"source": "/",
-			"has": [{ "type": "cookie", "key": "tattle-lang", "value": "fr" }],
+			"has": [
+				{
+					"type": "cookie",
+					"key": "tattle-lang",
+					"value": "fr"
+				}
+			],
 			"missing": [
 				{
 					"type": "header",
@@ -16,9 +22,18 @@
 		},
 		{
 			"source": "/",
-			"has": [{ "type": "header", "key": "accept-language", "value": "[Ff][Rr].*" }],
+			"has": [
+				{
+					"type": "header",
+					"key": "accept-language",
+					"value": "[Ff][Rr].*"
+				}
+			],
 			"missing": [
-				{ "type": "cookie", "key": "tattle-lang" },
+				{
+					"type": "cookie",
+					"key": "tattle-lang"
+				},
 				{
 					"type": "header",
 					"key": "user-agent",
@@ -27,6 +42,26 @@
 			],
 			"destination": "/fr/",
 			"permanent": false
+		}
+	],
+	"headers": [
+		{
+			"source": "/opengraph-image-:hash",
+			"headers": [
+				{
+					"key": "Content-Type",
+					"value": "image/png"
+				}
+			]
+		},
+		{
+			"source": "/fr/opengraph-image-:hash",
+			"headers": [
+				{
+					"key": "Content-Type",
+					"value": "image/png"
+				}
+			]
 		}
 	]
 }
