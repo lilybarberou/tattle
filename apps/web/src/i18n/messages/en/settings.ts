@@ -100,6 +100,12 @@ export const settings = {
 		already: (site: string) => `${site} is already listed.`,
 		added: (site: string) => `${site} added`,
 		removed: (site: string) => `${site} removed`,
+		removeTitle: (site: string) => `Remove ${site}?`,
+		removeDescription: (site: string) =>
+			`The widget on ${site} will no longer send reports: they will be refused.`,
+		removeLastDescription: (site: string) =>
+			`It is the last site listed: once it is removed, any site, ${site} included, can send reports with this key.`,
+		removeConfirm: "Remove the site",
 	},
 	identity: {
 		title: "Verified identity",
@@ -122,6 +128,14 @@ export const settings = {
 		turnedOff:
 			"Verified identity is off. Each device sees every report sent from it, verified or not.",
 		turnOff: "Turn off",
+		replaceTitle: "Replace the identity secret?",
+		replaceDescription:
+			"Apps that sign their users' identity with the current secret will no longer be recognized until their server signs with the new one. Until then, signed-in users only see what their device sent without signing in.",
+		replaceConfirm: "Replace the secret",
+		turnOffTitle: "Turn off verified identity?",
+		turnOffDescription:
+			"The secret is deleted: apps that sign their users' identity with it will no longer be recognized, and turning this back on creates a new secret their server will need. Each device sees every report sent from it again, verified or not.",
+		turnOffConfirm: "Turn off verified identity",
 		turnedOn: "Verified identity is on. Add the signature on your server.",
 		turnOn: "Turn on verified identity",
 		state: (on: boolean) =>
@@ -138,6 +152,11 @@ export const settings = {
 		sendTest: "Send a test",
 		remove: "Remove this channel",
 		removed: "Channel removed",
+		removeTitle: (service: string) => `Remove this ${service} channel?`,
+		removeDescription:
+			"New reports, changes and comments will no longer be posted to this channel. This cannot be undone.",
+		removeConfirm: "Remove the channel",
+		removing: "Removing…",
 		ownersOnly: "Only owners and admins can add or remove channels.",
 		added: (service: string) => `${service} channel added`,
 		addFailed: "Could not add the channel",
@@ -166,6 +185,11 @@ export const settings = {
 		pingFailed: (error: string) => `Ping failed: ${error}`,
 		delete: "Delete this webhook",
 		deleted: "Webhook deleted",
+		deleteTitle: "Delete this webhook?",
+		deleteDescription:
+			"Events will no longer be sent to this address, and its signing secret stops working. This cannot be undone.",
+		deleteConfirm: "Delete the webhook",
+		deleting: "Deleting…",
 		everyEvent: "Every event",
 		signingSecret: "Signing secret",
 		ownersOnly:
@@ -233,6 +257,10 @@ export const settings = {
 		newSecretCreated: "New secret created: paste it in GitHub",
 		newSecret: "New secret",
 		oldStops: "The old one stops working at once.",
+		newSecretTitle: "Create a new GitHub secret?",
+		newSecretDescription:
+			"The current secret stops working at once: GitHub's deliveries are refused until you paste the new one in the repository's webhook.",
+		newSecretConfirm: "Replace the secret",
 		lastDelivery: "Last delivery",
 		toggleShort: "Sync pull requests",
 		connected: "Connected",

@@ -41,3 +41,16 @@ export function endpointHealth(
 	}
 	return { state: "failing", last, failures };
 }
+
+/**
+ * A webhook's address as the settings show it, in its card and in the
+ * dialog before deleting it. A Discord or Slack URL is a secret too: only
+ * its start is shown.
+ */
+export const shownEndpointUrl = (endpoint: {
+	url: string;
+	format: string;
+}): string =>
+	endpoint.format === "json"
+		? endpoint.url
+		: endpoint.url.replace(/(\/[^/]{6})[^/]*$/, "$1…");

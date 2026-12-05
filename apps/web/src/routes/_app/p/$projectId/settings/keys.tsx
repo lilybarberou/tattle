@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { CodeBlock } from "#/components/code-block";
+import { ConfirmDialog } from "#/components/confirm-dialog";
 import {
 	SettingsHeading,
 	SettingsSubheading,
@@ -28,18 +29,13 @@ function KeysSettings() {
 	const { m } = useI18n();
 	const t = m.settings;
 
+	/** Throws on failure: from a dialog, which then stays open. */
 	const setIdentityVerification = async (enabled: boolean, done: string) => {
-		try {
-			await setIdentityVerificationFn({
-				data: { projectId: project.id, enabled },
-			});
-			toast.success(done);
-			await router.invalidate();
-		} catch (error) {
-			toast.error(
-				error instanceof Error ? error.message : m.common.errors.couldNotSave,
-			);
-		}
+		await setIdentityVerificationFn({
+			data: { projectId: project.id, enabled },
+		});
+		toast.success(done);
+		await router.invalidate();
 	};
 
 	const identityServerSnippet = `import { createHmac } from "node:crypto";
@@ -85,28 +81,45 @@ const tattleHash = createHmac("sha256", process.env.TATTLE_IDENTITY_SECRET)
 							{t.identity.description3}
 						</p>
 						<div className="flex flex-wrap gap-2">
-							<Button
-								variant="outline"
-								onClick={() =>
+							<ConfirmDialog
+								trigger={
+									<Button variant="outline">{t.identity.replace}</Button>
+								}
+								title={t.identity.replaceTitle}
+								description={t.identity.replaceDescription}
+								confirmName={project.name}
+								confirmLabel={t.identity.replaceConfirm}
+								errorFallback={m.common.errors.couldNotSave}
+								onConfirm={() =>
 									setIdentityVerification(true, t.identity.replaced)
 								}
-							>
-								{t.identity.replace}
-							</Button>
-							<Button
-								variant="ghost"
-								onClick={() =>
+							/>
+							<ConfirmDialog
+								trigger={<Button variant="ghost">{t.identity.turnOff}</Button>}
+								title={t.identity.turnOffTitle}
+								description={t.identity.turnOffDescription}
+								confirmName={project.name}
+								confirmLabel={t.identity.turnOffConfirm}
+								errorFallback={m.common.errors.couldNotSave}
+								onConfirm={() =>
 									setIdentityVerification(false, t.identity.turnedOff)
 								}
-							>
-								{t.identity.turnOff}
-							</Button>
+							/>
 						</div>
 					</>
 				) : identity.canManage ? (
 					<Button
 						variant="outline"
-						onClick={() => setIdentityVerification(true, t.identity.turnedOn)}
+						onClick={() =>
+							setIdentityVerification(true, t.identity.turnedOn).catch(
+								(error: unknown) =>
+									toast.error(
+										error instanceof Error
+											? error.message
+											: m.common.errors.couldNotSave,
+									),
+							)
+						}
 					>
 						{t.identity.turnOn}
 					</Button>

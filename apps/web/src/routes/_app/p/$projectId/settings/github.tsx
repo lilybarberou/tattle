@@ -6,6 +6,7 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CodeBlock } from "#/components/code-block";
+import { ConfirmDialog } from "#/components/confirm-dialog";
 import { CheckIcon, RefreshCwIcon } from "#/components/icons";
 import {
 	OwnersAndAdminsOnly,
@@ -183,23 +184,25 @@ function GithubSettings() {
 						</Step>
 					</ol>
 					<div className="flex flex-wrap items-center gap-3 border-t py-3">
-						<Button
-							size="sm"
-							variant="outline"
-							disabled={busy}
-							onClick={() =>
-								act(
-									() =>
-										regenerateGithubSecretFn({
-											data: { projectId: project.id },
-										}),
-									t.newSecretCreated,
-								)
+						<ConfirmDialog
+							trigger={
+								<Button size="sm" variant="outline" disabled={busy}>
+									<RefreshCwIcon className="size-3.5" />
+									{t.newSecret}
+								</Button>
 							}
-						>
-							<RefreshCwIcon className="size-3.5" />
-							{t.newSecret}
-						</Button>
+							title={t.newSecretTitle}
+							description={t.newSecretDescription}
+							confirmLabel={t.newSecretConfirm}
+							errorFallback={m.common.errors.couldNotSave}
+							onConfirm={async () => {
+								await regenerateGithubSecretFn({
+									data: { projectId: project.id },
+								});
+								toast.success(t.newSecretCreated);
+								await router.invalidate();
+							}}
+						/>
 						<span className="text-muted-foreground">{t.oldStops}</span>
 					</div>
 				</section>

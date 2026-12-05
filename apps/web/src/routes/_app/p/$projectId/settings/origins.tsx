@@ -1,5 +1,6 @@
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
+import { ConfirmDialog } from "#/components/confirm-dialog";
 import { GlobeIcon, XIcon } from "#/components/icons";
 import {
 	OwnersAndAdminsOnly,
@@ -71,22 +72,34 @@ function OriginsSettings() {
 								{originLabel(origin)}
 							</span>
 							{project.canManage && (
-								<Button
-									type="button"
-									size="icon-sm"
-									variant="ghost"
-									className="size-6 rounded-full max-md:size-8"
-									aria-label={t.remove(originLabel(origin))}
-									disabled={busy}
-									onClick={() =>
+								<ConfirmDialog
+									trigger={
+										<Button
+											type="button"
+											size="icon-sm"
+											variant="ghost"
+											className="size-6 rounded-full max-md:size-8"
+											aria-label={t.remove(originLabel(origin))}
+											disabled={busy}
+										>
+											<XIcon className="size-3.5" />
+										</Button>
+									}
+									title={t.removeTitle(originLabel(origin))}
+									description={
+										origins.length === 1
+											? t.removeLastDescription(originLabel(origin))
+											: t.removeDescription(originLabel(origin))
+									}
+									confirmLabel={t.removeConfirm}
+									// Not saved: its error is shown, the dialog stays open.
+									onConfirm={() =>
 										change(
 											origins.filter((o) => o !== origin),
 											t.removed(originLabel(origin)),
 										)
 									}
-								>
-									<XIcon className="size-3.5" />
-								</Button>
+								/>
 							)}
 						</li>
 					))}
