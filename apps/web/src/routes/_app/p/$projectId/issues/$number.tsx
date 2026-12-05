@@ -600,6 +600,9 @@ function IssuePage() {
 	const [title, setTitle] = useState(issue.title);
 	const [comment, setComment] = useState("");
 	const [merging, setMerging] = useState(false);
+	// Newest: the latest report open, the others folded to a line. All: every
+	// report open.
+	const [reportsShown, setReportsShown] = useState<"newest" | "all">("newest");
 	const {
 		confirming: deleting,
 		setConfirming: setDeleting,
@@ -886,20 +889,49 @@ function IssuePage() {
 
 				{detail.reports.length > 0 && (
 					<section aria-labelledby="reports" className="mt-8 space-y-3">
-						<h2
-							id="reports"
-							className="flex items-baseline gap-2 font-semibold"
-						>
-							{p.reports}
-							<span className="num font-normal text-muted-foreground">
-								{detail.reports.length}
-							</span>
-						</h2>
+						<div className="flex flex-wrap items-center gap-2">
+							<h2
+								id="reports"
+								className="flex items-baseline gap-2 font-semibold"
+							>
+								{p.reports}
+								<span className="num font-normal text-muted-foreground">
+									{detail.reports.length}
+								</span>
+							</h2>
+							{detail.reports.length > 1 && (
+								<fieldset className="ml-auto flex w-fit rounded-md border border-control p-0.5 text-xs">
+									<legend className="sr-only">{p.showReports}</legend>
+									{(
+										[
+											["newest", p.showNewest],
+											["all", p.showAll],
+										] as const
+									).map(([mode, label]) => (
+										<button
+											key={mode}
+											type="button"
+											aria-pressed={reportsShown === mode}
+											onClick={() => setReportsShown(mode)}
+											className={cn(
+												"flex items-center rounded px-2.5 text-muted-foreground hover:text-ink max-lg:min-h-10 lg:h-6",
+												reportsShown === mode &&
+													"bg-active font-medium text-ink",
+											)}
+										>
+											{label}
+										</button>
+									))}
+								</fieldset>
+							)}
+						</div>
 						{detail.reports.map((report, index) => (
 							<ReportBlock
-								key={report.id}
+								// Switching between Newest and All opens or folds them again.
+								key={`${report.id}-${reportsShown}`}
 								report={report}
 								defaultOpen={
+									reportsShown === "all" ||
 									index === 0 ||
 									report.awaitingReply ||
 									report.id === search.report

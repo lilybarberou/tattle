@@ -116,6 +116,9 @@ export const issues = {
 	},
 	// The issue page
 	page: {
+		showReports: "Show reports",
+		showNewest: "Newest",
+		showAll: "All",
 		anonymous: "Anonymous",
 		waitingForReply: "Waiting for your reply",
 		deleteReportConfirm: "Delete this report, its screenshot and logs?",

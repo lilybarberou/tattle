@@ -111,6 +111,9 @@ export const issues: typeof en = {
 		separator: ", ",
 	},
 	page: {
+		showReports: "Afficher les signalements",
+		showNewest: "Le plus récent",
+		showAll: "Tous",
 		anonymous: "Anonyme",
 		waitingForReply: "En attente de votre réponse",
 		deleteReportConfirm:
