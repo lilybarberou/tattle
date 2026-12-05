@@ -60,6 +60,18 @@ export const emails = {
 			`${p.provider} keeps refusing the AI key of ${p.workspace}: HTTP ${p.status}${p.meaning ? `, ${p.meaning}` : ""}.\n\nUntil it works again, duplicates are only suggested for near-identical wording. Check the key, its credit or quota, then press Test.`,
 		action: "Open the AI settings",
 	},
+	reportLimit: {
+		workspaceFallback: "your workspace",
+		nearSubject: (p: { workspace: string; count: number; max: number }) =>
+			`${p.workspace} has used 80% of its reports for this month`,
+		nearText: (p: { workspace: string; count: number; max: number }) =>
+			`${p.workspace} has received ${p.count.toLocaleString("en")} of the ${p.max.toLocaleString("en")} reports and issues this server allows each month.\n\nOnce it reaches ${p.max.toLocaleString("en")}, new reports are refused until the 1st (UTC): the widget tells the people sending them to try again later.`,
+		reachedSubject: (p: { workspace: string; count: number; max: number }) =>
+			`${p.workspace} has reached its reports for this month`,
+		reachedText: (p: { workspace: string; count: number; max: number }) =>
+			`${p.workspace} has received the ${p.max.toLocaleString("en")} reports and issues this server allows each month.\n\nNew reports are refused until the 1st (UTC): the widget tells the people sending them to try again later. To raise the limit, contact this server's administrator.`,
+		action: "See the usage",
+	},
 	webhook: {
 		what: WHAT,
 		subject: (p: { what: "discord" | "slack" | "json"; project: string }) =>

@@ -35,6 +35,18 @@ export const workspace = {
 		notRevoked: "Not revoked",
 		cancel: "Cancel",
 	},
+	usage: {
+		title: "Usage",
+		description:
+			"What this workspace uses, next to the limits this server sets. Reports and issues count per calendar month (UTC); invitations waiting to be accepted take a seat.",
+		projects: "Projects",
+		members: "Members",
+		reports: "Reports and issues this month",
+		storage: "Screenshot storage",
+		ofMax: (used: string, max: string) => `${used} of ${max}`,
+		megabytes: (value: string) => `${value} MB`,
+		reached: "Limit reached",
+	},
 	agents: {
 		title: "Agents & API",
 		description: (organization: string) =>

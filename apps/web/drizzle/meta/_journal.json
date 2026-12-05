@@ -99,6 +99,13 @@
       "when": 1796492341806,
       "tag": "0013_server_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796492503611,
+      "tag": "0014_workspace_limits",
+      "breakpoints": true
     }
   ]
 }

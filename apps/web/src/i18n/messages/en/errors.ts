@@ -106,6 +106,24 @@ export const errors = {
 	signupClosed:
 		"Sign-up is closed on this server. Open the invitation link you were sent, or ask a member to invite your email address.",
 
+	// Workspace limits (set by the server's administrator)
+	limitOrganizations: (p: { max: number }) =>
+		`You can own at most ${p.max.toLocaleString("en")} ${p.max === 1 ? "workspace" : "workspaces"} on this server.`,
+	limitProjects: (p: { max: number }) =>
+		`This workspace has reached its limit of ${p.max.toLocaleString("en")} ${p.max === 1 ? "project" : "projects"} on this server.`,
+	limitMembers: (p: { max: number }) =>
+		`This workspace has reached its limit of ${p.max.toLocaleString("en")} ${p.max === 1 ? "member" : "members"} on this server, pending invitations included.`,
+	limitReports: (p: { max: number }) =>
+		`This workspace has reached its limit of ${p.max.toLocaleString("en")} ${p.max === 1 ? "report or issue" : "reports and issues"} this month. New ones are accepted again on the 1st (UTC).`,
+	limitStorage: (p: { max: number }) =>
+		`This workspace has used its ${p.max.toLocaleString("en")} MB of screenshot storage. Delete old reports to make room.`,
+	// What the widget and the SDK show the person sending a report.
+	reporterLimitReports:
+		"This app cannot receive more reports right now. Please try again later.",
+	portalLimitReports:
+		"This page cannot take more ideas right now. Please try again later.",
+	reporterLimitStorage:
+		"This app cannot receive more screenshots right now. Remove the screenshot and send your report again.",
 	// Server admin
 	accountBanned:
 		"This account is banned from this server. Contact its administrator if you think this is a mistake.",

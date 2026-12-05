@@ -87,13 +87,38 @@ export class InvalidInput extends Schema.TaggedError<InvalidInput>()(
 	errorFields,
 ) {}
 
+/** The limits a server can put on each workspace (see Limits.ts). */
+export const LIMIT_KINDS = [
+	"organizations",
+	"projects",
+	"members",
+	"reports_per_month",
+	"storage",
+] as const;
+export type LimitKind = (typeof LIMIT_KINDS)[number];
+
+/**
+ * A workspace reached a limit set by the server's administrator. The REST
+ * API answers it with `code: "limit_reached"` and the limit's kind.
+ */
+export class LimitReached extends Schema.TaggedError<LimitReached>()(
+	"LimitReached",
+	{
+		...errorFields,
+		limit: Schema.Literals(LIMIT_KINDS),
+		/** Seconds until it lifts by itself (the monthly limit), if it does. */
+		retryAfter: Schema.optional(Schema.Number),
+	},
+) {}
+
 export type AppError =
 	| DbError
 	| StorageError
 	| Unauthorized
 	| Forbidden
 	| NotFound
-	| InvalidInput;
+	| InvalidInput
+	| LimitReached;
 
 export const httpStatus = (error: AppError): number => {
 	switch (error._tag) {
@@ -105,6 +130,12 @@ export const httpStatus = (error: AppError): number => {
 			return 404;
 		case "InvalidInput":
 			return 400;
+		// What arrives from outside (reports, files) is "too many"; what a
+		// member tries to create (a project, a member) is not allowed.
+		case "LimitReached":
+			return error.limit === "reports_per_month" || error.limit === "storage"
+				? 429
+				: 403;
 		default:
 			return 500;
 	}
@@ -117,11 +148,17 @@ export const publicMessage = (
 ): string => {
 	if (error._tag === "DbError" || error._tag === "StorageError")
 		return errorText(locale, "internal");
-	if (error.i18n && error.i18n.key in messages(locale).errors) {
-		const entry = messages(locale).errors[error.i18n.key as ErrorKey] as
-			| string
-			| ((params: unknown) => string);
-		return typeof entry === "function" ? entry(error.i18n.params) : entry;
-	}
-	return error.message;
+	return translated(error.i18n, locale) ?? error.message;
+};
+
+/** The catalogue's text for an error's key and parameters, in `locale`. */
+export const translated = (
+	i18n: { key: string; params: unknown } | undefined,
+	locale: Locale,
+): string | undefined => {
+	if (!i18n || !(i18n.key in messages(locale).errors)) return undefined;
+	const entry = messages(locale).errors[i18n.key as ErrorKey] as
+		| string
+		| ((params: unknown) => string);
+	return typeof entry === "function" ? entry(i18n.params) : entry;
 };

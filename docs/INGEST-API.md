@@ -106,8 +106,24 @@ Never put passwords, payment details or other secrets in a step: they are stored
 | `404` | `{ "error": "Unknown project key" }` | |
 | `413` | `{ "error": "Report is too large" }` | |
 | `429` | `{ "error": "…" }` and a `Retry-After` header (seconds) | Rate limited: by default 20 requests per 10 minutes per IP, counted before the body is read (invalid ones included), and 300 reports per hour per project |
+| `429` | `{ "error": "…", "code": "limit_reached", "limit": "reports_per_month" }` and a `Retry-After` header (seconds until the 1st of next month, UTC) | The workspace received all the reports this server allows this month (`LIMIT_REPORTS_PER_MONTH`). Nothing was saved |
+| `429` | `{ "error": "…", "code": "limit_reached", "limit": "storage" }`, no `Retry-After` | The workspace's screenshot storage is full (`LIMIT_STORAGE_MB`). Nothing was saved: the same report **without** `screenshot` is accepted |
 
 `error` messages are written for end users: you can show them as they are.
+
+### Workspace limits
+
+A server open to sign-ups can limit each workspace (see [Running a public instance](SELF-HOSTING.md#running-a-public-instance)). A report over a limit is refused before anything is stored, with `"code": "limit_reached"`. Tell it apart from the rate limit by that `code`, and **do not retry it automatically**: it lasts until the next month, or until the workspace frees storage. The Tattle widget and React Native SDK never retry; they show `error` in the form, and the person can send again later.
+
+Unlike other errors, which are in English, the `error` of a reached limit is in the language of `device.language` (English or French; English otherwise), because the SDKs show it to the person reporting:
+
+```json
+{
+  "error": "This app cannot receive more reports right now. Please try again later.",
+  "code": "limit_reached",
+  "limit": "reports_per_month"
+}
+```
 
 ## Allowed sites
 

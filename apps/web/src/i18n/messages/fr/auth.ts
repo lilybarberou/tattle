@@ -14,6 +14,10 @@ export const auth: typeof en = {
 		ORGANIZATION_ALREADY_EXISTS: "Cette organisation existe déjà",
 		PASSWORD_COMPROMISED:
 			"Ce mot de passe figure dans une fuite de données connue. Choisissez-en un autre.",
+		ORGANIZATION_LIMIT_REACHED:
+			"Vous possédez déjà autant d'espaces de travail que ce serveur l'autorise.",
+		MEMBER_LIMIT_REACHED:
+			"Cet espace de travail compte déjà autant de membres que ce serveur l'autorise, invitations en attente comprises.",
 		BANNED_USER:
 			"Ce compte est banni de ce serveur. Contactez son administrateur si vous pensez qu'il s'agit d'une erreur.",
 		EMAIL_NOT_VERIFIED:
@@ -31,6 +35,9 @@ export const auth: typeof en = {
 		firstAccountIntro:
 			"C'est le premier compte de ce serveur. Il possède l'espace de travail ; les inscriptions se ferment ensuite, et vous invitez les autres.",
 		invitedAs: (email) => `Vous avez été invité avec l'adresse ${email}.`,
+		workspaceFullTitle: "Cet espace de travail est complet",
+		workspaceFullHelp:
+			"Il a atteint le nombre de membres que ce serveur autorise. Votre invitation est conservée : demandez à ses admins de libérer une place, puis rouvrez le lien.",
 		wrongAccountTitle: "Cette invitation n'est pas destinée à ce compte",
 		signedInAs: "Vous êtes connecté en tant que",
 		sentToOther: (email) =>

@@ -231,7 +231,8 @@ Type it with your name, email and a password (8 characters or more). You can cho
 yourself with `SETUP_CODE` in `.env`. It is useless once the admin account exists.
 
 After that, sign-up is closed: invite your teammates from **Members** (set
-`ALLOW_SIGNUP=true` to let anyone create an account instead).
+`ALLOW_SIGNUP=true` to let anyone create an account instead, and see
+[Running a public instance](#running-a-public-instance)).
 
 Opening sign-up to the public? Set `EMAIL_VERIFICATION=true` too (it needs SMTP, see
 [step 8](#8-optional-email-and-s3)): each new account then gets a 6-digit code by email and can
@@ -430,6 +431,56 @@ After changing `.env`, apply it with `docker compose up -d`.
 | `TRIAGE_DIGEST_HOUR` | `8` | The hour of the daily triage digest, in UTC (0 to 23). |
 | `STORAGE_DRIVER` | `local` | `s3` to store screenshots in a bucket. |
 | `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE`, `S3_PREFIX` | | The bucket. `S3_ENDPOINT` for every provider except AWS; `S3_FORCE_PATH_STYLE=true` for MinIO, Garage and similar. |
+| `LIMIT_ORGANIZATIONS_PER_USER` | (no limit) | Workspaces one person may own (create). Being invited into others does not count. |
+| `LIMIT_PROJECTS_PER_ORGANIZATION` | (no limit) | Projects per workspace. |
+| `LIMIT_MEMBERS_PER_ORGANIZATION` | (no limit) | Members per workspace, invitations waiting to be accepted included. |
+| `LIMIT_REPORTS_PER_MONTH` | (no limit) | Reports and issues a workspace receives per calendar month (UTC), all its projects together: widget and SDK reports, ideas from the public page, issues created in the dashboard or by agents. |
+| `LIMIT_STORAGE_MB` | (no limit) | Screenshot storage per workspace, in MB. |
+| `LIMIT_EXEMPT_ORGANIZATIONS` | (none) | Workspaces the limits never apply to, by id or slug, separated by commas: `acme-x1y2,3f2a…`. |
+
+### Running a public instance
+
+With `ALLOW_SIGNUP=true`, anyone can create an account, and each account its own workspace.
+The `LIMIT_*` settings above keep one account from filling the disk or flooding the server.
+Each one is a whole number; unset or empty, it does not apply, which is the default, so a
+server for one team needs none of them. For example:
+
+```sh
+ALLOW_SIGNUP=true
+LIMIT_ORGANIZATIONS_PER_USER=1
+LIMIT_PROJECTS_PER_ORGANIZATION=3
+LIMIT_MEMBERS_PER_ORGANIZATION=10
+LIMIT_REPORTS_PER_MONTH=1000
+LIMIT_STORAGE_MB=500
+# Your own workspaces keep no limit (their slug or id, see below).
+LIMIT_EXEMPT_ORGANIZATIONS=my-team-ab12
+```
+
+To find your workspaces' slugs and ids:
+
+```sh
+docker compose exec -T postgres psql -U tattle -d tattle -c "select slug, id, name from organization"
+```
+
+- **What a workspace sees.** **Members** shows its usage next to each limit that applies.
+  Creating a project or inviting someone past a limit is refused with the reason. Exempt
+  workspaces, and servers without limits, show nothing.
+- **Reports over the month.** The widget and the SDKs show the person reporting that the
+  app cannot receive more reports right now (in their language), and nothing is stored.
+  The ingest API answers `429` with `code: "limit_reached"`
+  ([details](INGEST-API.md#workspace-limits)). The count starts again on the 1st (UTC).
+  Deleting reports does not give the month back. With SMTP, the workspace's owners get one
+  email at 80 % and one at 100 %, each month.
+- **Storage.** Counts the screenshots of the workspace's reports. A report with a screenshot
+  over the limit is refused; the same report without it goes through. Deleting reports, or
+  `REPORT_RETENTION_DAYS`, frees room. Screenshots saved before the upgrade that added this
+  limit were not measured and count as 0.
+- **Exempt workspaces.** `LIMIT_EXEMPT_ORGANIZATIONS` takes ids or slugs. Their members may
+  also create workspaces of their own without `LIMIT_ORGANIZATIONS_PER_USER`.
+- **Lowering a limit** never deletes anything: what is already over it stays, and only new
+  projects, members, reports or screenshots are refused.
+- The per-IP and per-project rate limits (`INGEST_LIMIT_PER_IP`, `INGEST_LIMIT_PER_PROJECT`…)
+  still apply on top, and `TRUST_PROXY` must be right for them to see visitors' addresses.
 
 ## Uninstall
 

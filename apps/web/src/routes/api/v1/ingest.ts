@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { normalizeLocale } from "#/i18n/locales";
 import { Ingest } from "#/server/Ingest";
 import {
 	clientIp,
@@ -67,11 +68,25 @@ export const Route = createFileRoute("/api/v1/ingest")({
 						: "invalid";
 				const perProject = limitIngestProject(projectKey);
 				if (!perProject.ok) return tooMany(headers, perProject.retryAfter);
+				// A reached limit is shown by the widget to the person reporting:
+				// in their device's language, like the emails they get.
+				const device =
+					typeof body === "object" && body !== null && "device" in body
+						? (body as { device: unknown }).device
+						: null;
+				const language =
+					typeof device === "object" && device !== null
+						? (device as { language?: unknown }).language
+						: undefined;
 				return runJson(
 					Ingest.use((ingest) =>
 						ingest.submit(body, request.headers.get("origin")),
 					),
-					{ status: 201, headers },
+					{
+						status: 201,
+						headers,
+						limitLocale: normalizeLocale(language) ?? undefined,
+					},
 				);
 			},
 		},

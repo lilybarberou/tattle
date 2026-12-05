@@ -13,11 +13,13 @@ import { Duplicates } from "./Duplicates";
 import {
 	type DbError,
 	InvalidInput,
+	type LimitReached,
 	localized,
 	NotFound,
 	type StorageError,
 } from "./errors";
 import { type IssueDto, Issues } from "./Issues";
+import { Limits, reporterLimitError } from "./Limits";
 import {
 	hashReporterKey,
 	identityVerified,
@@ -156,7 +158,7 @@ export class Ingest extends Context.Service<
 			origin: string | null,
 		) => Effect.Effect<
 			{ id: string; issueNumber: number },
-			InvalidInput | NotFound | DbError | StorageError
+			InvalidInput | NotFound | LimitReached | DbError | StorageError
 		>;
 		/** Allowed origins for a public key, used to answer CORS preflights. */
 		readonly allowedOrigins: (
@@ -172,6 +174,7 @@ export class Ingest extends Context.Service<
 			const issues = yield* Issues;
 			const webhooks = yield* Webhooks;
 			const duplicates = yield* Duplicates;
+			const limits = yield* Limits;
 
 			const findProject = (publicKey: string) =>
 				database
@@ -208,15 +211,31 @@ export class Ingest extends Context.Service<
 						? userId
 						: null;
 
-				const reportId = crypto.randomUUID();
-				let screenshotKey: string | null = null;
+				const image = payload.screenshot
+					? parseDataUrl(payload.screenshot)
+					: null;
 				if (payload.screenshot) {
-					const image = parseDataUrl(payload.screenshot);
 					if (!image)
 						return yield* new InvalidInput(localized("screenshotFormat"));
 					if (image.bytes.byteLength > MAX_SCREENSHOT_BYTES) {
 						return yield* new InvalidInput(localized("screenshotTooLarge"));
 					}
+				}
+
+				// The workspace's limits, before anything is stored. The person
+				// reporting reads the refusal in the widget, in their words.
+				yield* Effect.gen(function* () {
+					if (image)
+						yield* limits.checkStorage(
+							target.organizationId,
+							image.bytes.byteLength,
+						);
+					yield* limits.reserveReport(target.organizationId);
+				}).pipe(Effect.catchTag("LimitReached", reporterLimitError));
+
+				const reportId = crypto.randomUUID();
+				let screenshotKey: string | null = null;
+				if (image) {
 					screenshotKey = `${target.id}/reports/${reportId}.${image.extension}`;
 					yield* storage.put(screenshotKey, image.bytes);
 				}
@@ -230,6 +249,7 @@ export class Ingest extends Context.Service<
 							type: payload.type,
 							message: payload.message.trim(),
 							screenshotKey,
+							screenshotBytes: image?.bytes.byteLength ?? 0,
 							pageUrl: payload.pageUrl,
 							pageTitle: payload.pageTitle ?? null,
 							reporter: (payload.reporter as Reporter | undefined) ?? null,

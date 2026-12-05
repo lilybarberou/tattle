@@ -10,9 +10,11 @@ import { RelativeTime } from "#/components/time";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { WorkspaceUsage } from "#/components/workspace-usage";
 import { useI18n } from "#/i18n/react";
 import {
 	getInvitationLinkFn,
+	getUsageFn,
 	getWorkspaceFn,
 	inviteMemberFn,
 	listMembersFn,
@@ -24,16 +26,17 @@ export const Route = createFileRoute("/_app/members")({
 		const { organizations } = await getWorkspaceFn();
 		const organization = organizations[0];
 		if (!organization) throw new Error("No organization");
-		const data = await listMembersFn({
-			data: { organizationId: organization.id },
-		});
-		return { organization, ...data };
+		const [data, usage] = await Promise.all([
+			listMembersFn({ data: { organizationId: organization.id } }),
+			getUsageFn({ data: { organizationId: organization.id } }),
+		]);
+		return { organization, usage, ...data };
 	},
 	component: MembersPage,
 });
 
 function MembersPage() {
-	const { organization, members, invitations, canManage } =
+	const { organization, members, invitations, canManage, usage } =
 		Route.useLoaderData();
 	const router = useRouter();
 	const { m: t } = useI18n();
@@ -231,6 +234,8 @@ function MembersPage() {
 						</div>
 					)}
 				</SettingsSection>
+
+				<WorkspaceUsage usage={usage} />
 			</div>
 		</>
 	);

@@ -1,8 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, count, eq, gt } from "drizzle-orm";
+import { and, count, eq, gt, sql } from "drizzle-orm";
 import { db } from "#/db";
 import { invitation, member, user } from "#/db/schema";
 import { env } from "#/server/env";
+import { checkMemberLimit } from "#/server/Limits";
 import { setupCodeLogLine } from "./setup-code";
 
 // An invitation link carries a token signed by the server: knowing the
@@ -83,16 +84,21 @@ export async function invitationProvesEmail(
 
 /**
  * Turns the invitation of a link into a membership, for the signed-in person
- * it was sent to. Returns whether they joined.
+ * it was sent to. "full" when the workspace has no seat left under
+ * LIMIT_MEMBERS_PER_ORGANIZATION: the invitation stays pending.
  */
 export async function acceptInvitation(
 	userId: string,
 	email: string,
 	invite: string,
-) {
+): Promise<"joined" | "invalid" | "full"> {
 	const pending = await findInvitation(invite, email);
-	if (!pending) return false;
-	await db.transaction(async (tx) => {
+	if (!pending) return "invalid";
+	return db.transaction(async (tx) => {
+		// One person joins at a time, so two cannot both take the last seat.
+		await tx.execute(
+			sql`select pg_advisory_xact_lock(hashtext(${`members:${pending.organizationId}`}))`,
+		);
 		const [existing] = await tx
 			.select({ id: member.id })
 			.from(member)
@@ -103,6 +109,8 @@ export async function acceptInvitation(
 				),
 			);
 		if (!existing) {
+			if (await checkMemberLimit(tx, pending.organizationId, "join"))
+				return "full";
 			await tx.insert(member).values({
 				id: crypto.randomUUID(),
 				organizationId: pending.organizationId,
@@ -115,8 +123,8 @@ export async function acceptInvitation(
 			.update(invitation)
 			.set({ status: "accepted" })
 			.where(eq(invitation.id, pending.id));
+		return "joined";
 	});
-	return true;
 }
 
 let announced = false;

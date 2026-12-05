@@ -6,6 +6,34 @@ const required = (name: string): string => {
 	return value;
 };
 
+export type Limits = {
+	organizationsPerUser: number | null;
+	projectsPerOrganization: number | null;
+	membersPerOrganization: number | null;
+	reportsPerMonth: number | null;
+	storageMb: number | null;
+};
+
+const warned = new Set<string>();
+
+/**
+ * A limit from the environment: a whole number, 0 included (nothing
+ * allowed). Unset or empty: no limit. Anything else is ignored, with a
+ * warning in the logs, rather than stopping the server.
+ */
+const limitOf = (name: string): number | null => {
+	const value = process.env[name]?.trim();
+	if (!value) return null;
+	if (/^\d+$/.test(value)) return Number(value);
+	if (!warned.has(name)) {
+		warned.add(name);
+		console.warn(
+			`[limits] ${name}="${value}" is not a whole number: no limit applies.`,
+		);
+	}
+	return null;
+};
+
 export const env = {
 	get baseUrl() {
 		return required("BETTER_AUTH_URL").replace(/\/$/, "");
@@ -26,6 +54,32 @@ export const env = {
 		return (
 			process.env.ALLOW_PRIVATE_URLS === "true" ||
 			process.env.AI_ALLOW_PRIVATE_URLS === "true"
+		);
+	},
+	/**
+	 * Limits per workspace (organization), for a server open to sign-ups.
+	 * Each is a whole number; unset or empty means no limit. See
+	 * docs/SELF-HOSTING.md ("Running a public instance").
+	 */
+	get limits(): Limits {
+		return {
+			organizationsPerUser: limitOf("LIMIT_ORGANIZATIONS_PER_USER"),
+			projectsPerOrganization: limitOf("LIMIT_PROJECTS_PER_ORGANIZATION"),
+			membersPerOrganization: limitOf("LIMIT_MEMBERS_PER_ORGANIZATION"),
+			reportsPerMonth: limitOf("LIMIT_REPORTS_PER_MONTH"),
+			storageMb: limitOf("LIMIT_STORAGE_MB"),
+		};
+	},
+	/**
+	 * Workspaces the limits never apply to, by id or slug, separated by
+	 * commas: the server owner's own, on an instance shared with sign-ups.
+	 */
+	get limitExemptOrganizations(): ReadonlySet<string> {
+		return new Set(
+			(process.env.LIMIT_EXEMPT_ORGANIZATIONS ?? "")
+				.split(",")
+				.map((value) => value.trim())
+				.filter(Boolean),
 		);
 	},
 	/**

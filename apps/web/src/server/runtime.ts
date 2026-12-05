@@ -8,10 +8,19 @@ import { Conversations } from "./Conversations";
 import { Database } from "./Database";
 import { DataLifecycle } from "./DataLifecycle";
 import { Duplicates } from "./Duplicates";
-import { type AppError, errorText, httpStatus, publicMessage } from "./errors";
+import {
+	type AppError,
+	errorText,
+	httpStatus,
+	type LimitKind,
+	type LimitReached,
+	publicMessage,
+	translated,
+} from "./errors";
 import { GitHub } from "./GitHub";
 import { Ingest } from "./Ingest";
 import { Issues } from "./Issues";
+import { Limits } from "./Limits";
 import { Notifications } from "./Notifications";
 import { Overview } from "./Overview";
 import { Portal } from "./Portal";
@@ -21,11 +30,14 @@ import { Webhooks } from "./Webhooks";
 
 const Infra = Layer.mergeAll(Database.layer, Storage.layer);
 const NotificationsLive = Notifications.layer.pipe(Layer.provide(Infra));
+const LimitsLive = Limits.layer.pipe(Layer.provide(Infra));
 const WebhooksLive = Webhooks.layer.pipe(
 	Layer.provide(Layer.mergeAll(Infra, NotificationsLive)),
 );
 const IssuesLive = Issues.layer.pipe(
-	Layer.provide(Layer.mergeAll(Infra, WebhooksLive, NotificationsLive)),
+	Layer.provide(
+		Layer.mergeAll(Infra, WebhooksLive, NotificationsLive, LimitsLive),
+	),
 );
 const AccessLive = Access.layer.pipe(Layer.provide(Infra));
 const AiSettingsLive = AiSettings.layer.pipe(
@@ -39,6 +51,7 @@ const DataLifecycleLive = DataLifecycle.layer.pipe(Layer.provide(Infra));
 export const AppLayer = Layer.mergeAll(
 	Infra,
 	NotificationsLive,
+	LimitsLive,
 	WebhooksLive,
 	IssuesLive,
 	AccessLive,
@@ -53,7 +66,13 @@ export const AppLayer = Layer.mergeAll(
 	GitHub.layer.pipe(Layer.provide(Layer.mergeAll(Infra, IssuesLive))),
 	Ingest.layer.pipe(
 		Layer.provide(
-			Layer.mergeAll(Infra, WebhooksLive, IssuesLive, DuplicatesLive),
+			Layer.mergeAll(
+				Infra,
+				WebhooksLive,
+				IssuesLive,
+				DuplicatesLive,
+				LimitsLive,
+			),
 		),
 	),
 	Conversations.layer.pipe(Layer.provide(Layer.mergeAll(Infra, WebhooksLive))),
@@ -71,6 +90,22 @@ if (import.meta.hot) {
 
 export { HttpError };
 
+/**
+ * A limit of the workspace was reached (see Limits.ts). Still an HttpError
+ * for the dashboard; API routes answer it with `code: "limit_reached"`.
+ */
+export class LimitError extends HttpError {
+	constructor(
+		status: number,
+		message: string,
+		readonly limit: LimitKind,
+		readonly retryAfter: number | undefined,
+		readonly i18n: LimitReached["i18n"],
+	) {
+		super(status, message);
+	}
+}
+
 const isAppError = (error: unknown): error is AppError =>
 	typeof error === "object" &&
 	error !== null &&
@@ -82,6 +117,7 @@ const isAppError = (error: unknown): error is AppError =>
 		"Forbidden",
 		"NotFound",
 		"InvalidInput",
+		"LimitReached",
 	].includes((error as { _tag: string })._tag);
 
 /**
@@ -111,19 +147,32 @@ export const run = async <A>(
 				Effect.logError(`Request failed: ${causeKinds(exit.cause)}`),
 			);
 		}
-		throw new HttpError(
-			httpStatus(failure.value),
-			publicMessage(failure.value, await locale()),
-		);
+		const status = httpStatus(failure.value);
+		const message = publicMessage(failure.value, await locale());
+		if (failure.value._tag === "LimitReached") {
+			throw new LimitError(
+				status,
+				message,
+				failure.value.limit,
+				failure.value.retryAfter,
+				failure.value.i18n,
+			);
+		}
+		throw new HttpError(status, message);
 	}
 	await runtime.runPromise(Effect.logError(Cause.pretty(exit.cause)));
 	throw new HttpError(500, errorText(await locale(), "internal"));
 };
 
-/** Same as `run`, but returns a JSON Response for API routes. */
+/**
+ * Same as `run`, but returns a JSON Response for API routes, in English. A
+ * reached limit answers `{ error, code: "limit_reached", limit }`, with
+ * Retry-After when it lifts by itself; its `error` is in `limitLocale` when
+ * given (the ingest API: the widget shows it to the person reporting).
+ */
 export const runJson = async <A>(
 	program: Effect.Effect<A, AppError, Services>,
-	init?: { status?: number; headers?: HeadersInit },
+	init?: { status?: number; headers?: HeadersInit; limitLocale?: Locale },
 ): Promise<Response> => {
 	try {
 		const value = await run(program);
@@ -135,6 +184,18 @@ export const runJson = async <A>(
 		const status = error instanceof HttpError ? error.status : 500;
 		const message =
 			error instanceof HttpError ? error.message : "Internal server error";
+		if (error instanceof LimitError) {
+			const headers = new Headers(init?.headers);
+			if (error.retryAfter !== undefined)
+				headers.set("retry-after", String(error.retryAfter));
+			const localized =
+				(init?.limitLocale && translated(error.i18n, init.limitLocale)) ||
+				message;
+			return Response.json(
+				{ error: localized, code: "limit_reached", limit: error.limit },
+				{ status, headers },
+			);
+		}
 		return Response.json(
 			{ error: message },
 			{ status, headers: init?.headers },

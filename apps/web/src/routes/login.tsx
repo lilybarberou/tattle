@@ -37,12 +37,15 @@ export const Route = createFileRoute("/login")({
 	beforeLoad: async ({ search }) => {
 		const oauth = "client_id" in search;
 		const session = oauth ? null : await getSessionFn();
-		if (!session) return { signedInAs: null };
+		if (!session) return { signedInAs: null, full: false };
 		// Already signed in: an invitation link still makes them join.
-		if (search.invite && !(await joins(search.invite))) {
-			// Another account, or a link no longer valid: say so, rather than
-			// open the dashboard as if they had joined.
-			return { signedInAs: session.user.email };
+		if (search.invite) {
+			const result = await joins(search.invite);
+			// Another account, a link no longer valid or a workspace with no
+			// seat left: say so, rather than open the dashboard as if they
+			// had joined.
+			if (!result.joined)
+				return { signedInAs: session.user.email, full: result.full };
 		}
 		throw redirect({ to: "/" });
 	},
@@ -60,18 +63,22 @@ export const Route = createFileRoute("/login")({
 const SETUP_CODE_DOCS =
 	"https://github.com/lilybarberou/tattle/blob/main/docs/SELF-HOSTING.md#6-first-visit-create-the-admin-account";
 
-/** Whether the signed-in person joined the organization of this invitation. */
+/**
+ * Whether the signed-in person joined the organization of this invitation,
+ * and when not, whether it was for lack of a seat (the server's limit).
+ */
 const joins = (invite: string) =>
 	acceptInvitationFn({ data: { invite } }).then(
-		(result) => result.joined,
-		() => false,
+		(result) => ({ joined: result.joined, full: "full" in result }),
+		() => ({ joined: false, full: false }),
 	);
 
 function LoginPage() {
 	const signup = Route.useLoaderData();
 	const { email: invitedEmail, invite } = Route.useSearch();
-	const { signedInAs } = Route.useRouteContext();
+	const { signedInAs, full: noSeat } = Route.useRouteContext();
 	const [wrongAccount, setWrongAccount] = useState(signedInAs);
+	const [full, setFull] = useState(noSeat);
 	const navigate = useNavigate();
 	const { m } = useI18n();
 	const t = m.auth.login;
@@ -111,9 +118,13 @@ function LoginPage() {
 	const signedIn = async (as: string, data: unknown) => {
 		// Joins the organization of the invitation link, when it was sent to
 		// this account's email.
-		if (invite && !(await joins(invite))) {
-			setWrongAccount(as);
-			return;
+		if (invite) {
+			const joined = await joins(invite);
+			if (!joined.joined) {
+				setFull(joined.full);
+				setWrongAccount(as);
+				return;
+			}
 		}
 		if (followRedirect(data)) return;
 		await navigate({ to: "/" });
@@ -265,21 +276,33 @@ function LoginPage() {
 				<AnimatedLogo word gesture="arrive" className="text-base" />
 				<div className="w-full max-w-sm space-y-6 rounded-2xl border bg-surface p-7">
 					<div className="space-y-2">
-						<h1 className="text-xl font-semibold">{t.wrongAccountTitle}</h1>
-						<p className="text-muted-foreground">
-							{t.signedInAs}{" "}
-							<span className="font-medium text-ink">{wrongAccount}</span>.
-							{invitedEmail ? t.sentToOther(invitedEmail) : t.sentToAnother}
-						</p>
-						<p className="text-muted-foreground">
-							{t.wrongAccountHelp(wrongAccount)}
-						</p>
+						{full ? (
+							<>
+								<h1 className="text-xl font-semibold">
+									{t.workspaceFullTitle}
+								</h1>
+								<p className="text-muted-foreground">{t.workspaceFullHelp}</p>
+							</>
+						) : (
+							<>
+								<h1 className="text-xl font-semibold">{t.wrongAccountTitle}</h1>
+								<p className="text-muted-foreground">
+									{t.signedInAs}{" "}
+									<span className="font-medium text-ink">{wrongAccount}</span>.
+									{invitedEmail ? t.sentToOther(invitedEmail) : t.sentToAnother}
+								</p>
+								<p className="text-muted-foreground">
+									{t.wrongAccountHelp(wrongAccount)}
+								</p>
+							</>
+						)}
 					</div>
 					<div className="flex flex-col gap-2">
 						<Button
 							onClick={async () => {
 								await authClient.signOut();
 								setWrongAccount(null);
+								setFull(false);
 							}}
 						>
 							{t.signOut}

@@ -36,6 +36,18 @@ export const workspace: typeof en = {
 		notRevoked: "Non révoquée",
 		cancel: "Annuler",
 	},
+	usage: {
+		title: "Utilisation",
+		description:
+			"Ce qu'utilise cet espace de travail, face aux limites fixées par ce serveur. Les signalements et les tickets se comptent par mois civil (UTC) ; une invitation en attente occupe une place.",
+		projects: "Projets",
+		members: "Membres",
+		reports: "Signalements et tickets ce mois-ci",
+		storage: "Stockage des captures d'écran",
+		ofMax: (used, max) => `${used} sur ${max}`,
+		megabytes: (value) => `${value} Mo`,
+		reached: "Limite atteinte",
+	},
 	agents: {
 		title: "Agents et API",
 		description: (organization) =>

@@ -2,7 +2,7 @@
 
 The server app (`apps/web`) speaks English and French: the dashboard, the sign-in pages, the public pages (portal, reporter thread, unsubscribe), the emails and the Discord and Slack messages. The widget (`packages/widget/src/i18n.ts`) and the React Native SDK (`packages/react-native/src/i18n.ts`) have their own, smaller catalogues.
 
-What stays in English on purpose: MCP tool names and descriptions, webhook payloads, REST API errors, logs. Agents and integrations read them, and they must not change with someone's language.
+What stays in English on purpose: MCP tool names and descriptions, webhook payloads, REST API errors, logs. Agents and integrations read them, and they must not change with someone's language. One exception: when a workspace reached a limit, the ingest API's `error` is in the language of the report's device, since the widget and the SDK show it to the person reporting; its `code` (`limit_reached`) stays the same in every language.
 
 ## How the language is chosen
 

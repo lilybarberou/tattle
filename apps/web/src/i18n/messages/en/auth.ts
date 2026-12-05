@@ -14,6 +14,10 @@ export const auth = {
 		ORGANIZATION_ALREADY_EXISTS: "This organization already exists",
 		PASSWORD_COMPROMISED:
 			"This password appears in a known data breach. Choose another one.",
+		ORGANIZATION_LIMIT_REACHED:
+			"You own as many workspaces as this server allows.",
+		MEMBER_LIMIT_REACHED:
+			"This workspace has as many members as this server allows, pending invitations included.",
 		BANNED_USER:
 			"This account is banned from this server. Contact its administrator if you think this is a mistake.",
 		EMAIL_NOT_VERIFIED: "Confirm your email first: enter the code we sent you.",
@@ -29,6 +33,9 @@ export const auth = {
 		firstAccountIntro:
 			"This is the first account on this server. It owns the workspace; sign-up closes after it, and you invite the others.",
 		invitedAs: (email: string) => `You were invited as ${email}.`,
+		workspaceFullTitle: "This workspace is full",
+		workspaceFullHelp:
+			"It has reached the number of members this server allows. Your invitation is kept: ask the workspace's admins to free a seat, then open the link again.",
 		wrongAccountTitle: "This invitation is not for this account",
 		signedInAs: "You are signed in as",
 		sentToOther: (email: string) =>

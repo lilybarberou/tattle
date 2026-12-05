@@ -81,12 +81,14 @@ import {
 	type ErrorKey,
 	Forbidden,
 	InvalidInput,
+	LimitReached,
 	localized,
 	NotFound,
 	violatedConstraint,
 } from "./errors";
 import { GitHub } from "./GitHub";
 import { Issues, reporterWroteLast } from "./Issues";
+import { checkProjectLimit, Limits, limitError } from "./Limits";
 import { requestLocale, visitorLocale } from "./locale";
 import { mailEnabled, sendMail } from "./mailer";
 import { Notifications } from "./Notifications";
@@ -244,12 +246,14 @@ export const acceptInvitationFn = createServerFn({ method: "POST" })
 			headers: getRequest().headers,
 		});
 		if (!session) return { joined: false };
-		const joined = await acceptInvitation(
+		const result = await acceptInvitation(
 			session.user.id,
 			session.user.email,
 			data.invite,
 		);
-		return { joined };
+		// No seat left under the server's member limit.
+		if (result === "full") return { joined: false, full: true };
+		return { joined: result === "joined" };
 	});
 
 /** Tells the login page whether to offer account creation. */
@@ -350,8 +354,15 @@ export const createProjectFn = createServerFn({ method: "POST" })
 				const taken = new Set(existing.map((e) => e.slug));
 				let slug = base;
 				for (let i = 2; taken.has(slug); i++) slug = `${base}-${i}`;
-				const [row] = yield* database.query((db) =>
-					db
+				// One project at a time per workspace, so two created at once
+				// cannot both take the last one the limit allows.
+				const created = yield* database.transaction(async (tx) => {
+					await tx.execute(
+						sql`select pg_advisory_xact_lock(hashtext(${`projects:${data.organizationId}`}))`,
+					);
+					const refusal = await checkProjectLimit(tx, data.organizationId);
+					if (refusal) return { refusal };
+					const [row] = await tx
 						.insert(project)
 						.values({
 							organizationId: data.organizationId,
@@ -359,11 +370,13 @@ export const createProjectFn = createServerFn({ method: "POST" })
 							slug,
 							publicKey: generatePublicKey(),
 						})
-						.returning({ id: project.id }),
-				);
-				if (!row)
+						.returning({ id: project.id });
+					return { row };
+				});
+				if (created.refusal) return yield* limitError(created.refusal);
+				if (!created.row)
 					return yield* new InvalidInput(localized("projectNotCreated"));
-				return row;
+				return created.row;
 			}),
 		),
 	);
@@ -1017,6 +1030,23 @@ const requireAdmin = (organizationId: string, key: ErrorKey = "onlyAdmins") =>
 		return p;
 	});
 
+/**
+ * What the workspace uses next to the server's limits (LIMIT_*). A limit
+ * that does not apply, or a workspace exempt from them, has `max: null`.
+ */
+export const getUsageFn = createServerFn({ method: "GET" })
+	.validator(z.object({ organizationId: z.string() }))
+	.handler(({ data }) =>
+		run(
+			Effect.gen(function* () {
+				const p = yield* principal();
+				const access = yield* Access;
+				yield* access.requireOrganization(p, data.organizationId);
+				return yield* (yield* Limits).usage(data.organizationId);
+			}),
+		),
+	);
+
 export const listMembersFn = createServerFn({ method: "GET" })
 	.validator(z.object({ organizationId: z.string() }))
 	.handler(({ data }) =>
@@ -1091,6 +1121,8 @@ export const inviteMemberFn = createServerFn({ method: "POST" })
 		run(
 			Effect.gen(function* () {
 				const p = yield* requireAdmin(data.organizationId, "onlyAdminsInvite");
+				// Each invitation still waiting holds a seat.
+				yield* (yield* Limits).checkMembers(data.organizationId, "invite");
 				const database = yield* Database;
 				const email = data.email.trim().toLowerCase();
 				const invitationId = crypto.randomUUID();
@@ -1708,16 +1740,30 @@ export const portalSuggestFn = createServerFn({ method: "POST" })
 			Effect.gen(function* () {
 				yield* portalLimit();
 				const portal = yield* Portal;
-				return yield* portal.suggest(
-					data.slug,
-					{
-						title: data.title,
-						description: data.description,
-						email: data.email || undefined,
-						locale: data.locale ?? visitorLocale(getRequest().headers),
-					},
-					voterKey(true) as string,
-				);
+				return yield* portal
+					.suggest(
+						data.slug,
+						{
+							title: data.title,
+							description: data.description,
+							email: data.email || undefined,
+							locale: data.locale ?? visitorLocale(getRequest().headers),
+						},
+						voterKey(true) as string,
+					)
+					.pipe(
+						// The workspace's month is full: visitors read why in their
+						// words, not the team's.
+						Effect.catchTag("LimitReached", (error) =>
+							Effect.fail(
+								new LimitReached({
+									...localized("portalLimitReports"),
+									limit: error.limit,
+									retryAfter: error.retryAfter,
+								}),
+							),
+						),
+					);
 			}),
 			pageLocale(data),
 		),

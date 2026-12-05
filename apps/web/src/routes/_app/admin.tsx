@@ -419,7 +419,7 @@ function AccountRow({ account, me }: { account: AdminAccount; me: string }) {
 
 function WorkspaceRow({ workspace }: { workspace: AdminWorkspace }) {
 	const router = useRouter();
-	const { m } = useI18n();
+	const { m, number } = useI18n();
 	const t = m.admin.workspaces;
 
 	return (
@@ -442,7 +442,12 @@ function WorkspaceRow({ workspace }: { workspace: AdminWorkspace }) {
 					<span className="num">
 						{t.members(workspace.members)} · {t.projects(workspace.projects)} ·{" "}
 						{m.common.reports(workspace.reports)} ·{" "}
-						{t.screenshots(workspace.screenshots)}
+						{t.screenshots(workspace.screenshots)} ·{" "}
+						{m.workspace.usage.megabytes(
+							number(workspace.storageBytes / (1024 * 1024), {
+								maximumFractionDigits: workspace.storageBytes > 0 ? 1 : 0,
+							}),
+						)}
 					</span>
 				</p>
 			</div>
