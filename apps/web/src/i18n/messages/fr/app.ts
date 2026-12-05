@@ -50,6 +50,7 @@ export const app: typeof en = {
 		newIssue: "Nouveau ticket",
 		newFeature: "Nouvelle demande",
 		goTriage: "Aller au Triage",
+		goReplies: "Aller à « À répondre »",
 		goIssues: "Aller aux tickets",
 		goRequests: "Aller aux demandes",
 		goOverview: "Aller à la vue d'ensemble",

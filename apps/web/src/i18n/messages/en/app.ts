@@ -48,6 +48,7 @@ export const app = {
 		newIssue: "New issue",
 		newFeature: "New feature request",
 		goTriage: "Go to Triage",
+		goReplies: "Go to To answer",
 		goIssues: "Go to Issues",
 		goRequests: "Go to Feature requests",
 		goOverview: "Go to Overview",
