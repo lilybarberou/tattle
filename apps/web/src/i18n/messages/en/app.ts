@@ -4,6 +4,8 @@ export const app = {
 		newIssue: "New issue",
 		newIssueShortcut: "New issue (C)",
 		projects: "Projects",
+		inTriage: (count: number) =>
+			count === 1 ? "1 report in Triage" : `${count} reports in Triage`,
 		newProject: "New project",
 		projectNav: "Project",
 		workspaceNav: "Workspace",

@@ -5,6 +5,10 @@ export const app: typeof en = {
 		newIssue: "Nouveau ticket",
 		newIssueShortcut: "Nouveau ticket (C)",
 		projects: "Projets",
+		inTriage: (count) =>
+			count === 1
+				? "1 signalement dans le Triage"
+				: `${count} signalements dans le Triage`,
 		newProject: "Nouveau projet",
 		projectNav: "Projet",
 		workspaceNav: "Espace de travail",
