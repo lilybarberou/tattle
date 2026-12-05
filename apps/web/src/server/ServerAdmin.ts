@@ -52,6 +52,8 @@ export type AdminWorkspace = {
 	reports: number;
 	/** Reports that still keep a screenshot in storage. */
 	screenshots: number;
+	/** Bytes of those screenshots (0 for ones saved before sizes were recorded). */
+	storageBytes: number;
 };
 
 export type Page<T> = {
@@ -263,6 +265,7 @@ export class ServerAdmin extends Context.Service<
 									projects: sql<number>`(select count(*) from ${project} as p where p.organization_id = ${organization}.id)::int`,
 									reports: sql<number>`(select count(*) from ${report} as r inner join ${project} as p on p.id = r.project_id where p.organization_id = ${organization}.id)::int`,
 									screenshots: sql<number>`(select count(*) from ${report} as r inner join ${project} as p on p.id = r.project_id where p.organization_id = ${organization}.id and r.screenshot_key is not null)::int`,
+									storageBytes: sql<number>`(select coalesce(sum(r.screenshot_bytes), 0) from ${report} as r inner join ${project} as p on p.id = r.project_id where p.organization_id = ${organization}.id and r.screenshot_key is not null)::bigint::float8`,
 								})
 								.from(organization)
 								.where(where)

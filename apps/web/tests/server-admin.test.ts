@@ -244,6 +244,7 @@ describe("every admin server function", () => {
 			reports: 1,
 			screenshots: 1,
 		});
+		expect(workspaces.rows[0]?.storageBytes).toBeGreaterThan(0);
 	});
 });
 
