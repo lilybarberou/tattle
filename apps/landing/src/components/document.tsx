@@ -66,8 +66,11 @@ export const viewport: Viewport = {
 	],
 };
 
-/** The title's font: the first paint waits on it. */
-const FIRST_FONTS = ["/fonts/ibm-plex-sans-latin-600-normal.woff2"];
+/** The fonts of the first screen: the title's and the text's. */
+const FIRST_FONTS = [
+	"/fonts/ibm-plex-sans-latin-600-normal.woff2",
+	"/fonts/ibm-plex-sans-latin-400-normal.woff2",
+];
 
 /** The <html> of every page: one root layout per language, this same document. */
 export function Document({

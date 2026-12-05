@@ -8,7 +8,12 @@ const config: NextConfig = {
 	trailingSlash: true,
 	// One page not found for both languages (src/app/global-not-found.tsx):
 	// each language has its own root layout.
-	experimental: { globalNotFound: true },
+	experimental: {
+		globalNotFound: true,
+		// The stylesheet (about 9 KB compressed) goes inside the page: the
+		// first paint does not wait for a second request.
+		inlineCss: true,
+	},
 	// `next dev` behind a local HTTPS proxy (Localify) on *.localify domains.
 	allowedDevOrigins: ["*.localify", "*.tattle.localify"],
 };
