@@ -23,6 +23,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@widget/*": [
+        "../../packages/widget/src/*"
       ]
     },
     "allowJs": true,
