@@ -1,4 +1,5 @@
 import type { TextStyle } from "react-native";
+import { accentTextFor } from "../appearance";
 import type {
 	AnimationPreset,
 	ColorScheme,
@@ -6,7 +7,10 @@ import type {
 	ThemeColors,
 } from "../types";
 
-export const DEFAULT_ACCENT = "#2f55c9";
+/** Ink: near black by day, near white by night (`dark`), in any app. */
+export const DEFAULT_ACCENT = "#18181b";
+/** Text on an accent the app chose, as before the ink default. */
+const CUSTOM_ACCENT_TEXT = "#ffffff";
 const DEFAULT_RADIUS = 11;
 const DEFAULT_TITLE_SIZE = 17;
 
@@ -35,6 +39,8 @@ const light: BaseColors = {
 
 const dark: BaseColors = {
 	...light,
+	accent: "#f4f4f5",
+	accentText: "#18181b",
 	background: "#1c1c21",
 	text: "#f4f4f5",
 	mutedText: "#a1a1aa",
@@ -78,6 +84,8 @@ export interface Theme {
 	selectedFg: string;
 	selectedIcon: string;
 	selectedBorder: string;
+	/** True with the default ink: on the editor's dark, its buttons turn light. */
+	defaultAccent: boolean;
 	/** The solid edge under the send button, or null. */
 	accentEdge: string | null;
 	/** Font and size of the sheet's title. */
@@ -117,28 +125,47 @@ export function resolveScheme(
 	scheme: ColorScheme | undefined,
 	theme: TattleTheme | undefined,
 	system: "light" | "dark" | null | undefined,
+	/** The project's setting (Settings → Widget), under the app's own. */
+	projectScheme?: ColorScheme,
 ): "light" | "dark" {
 	let wanted = scheme;
 	if (wanted !== "light" && wanted !== "dark" && wanted !== "system") {
 		const top = colors(theme);
 		const singleScheme =
 			!theme?.dark && SURFACE_KEYS.some((key) => top[key] !== undefined);
-		wanted = singleScheme ? "light" : "system";
+		wanted = singleScheme ? "light" : (projectScheme ?? "system");
 	}
 	if (wanted === "system") return system === "dark" ? "dark" : "light";
 	return wanted;
 }
 
+/**
+ * The theme for one scheme. `projectAccent`, from the project's settings,
+ * replaces the ink in both schemes when the app sets no accent (prop or
+ * theme), with white or ink text, whichever reads best on it.
+ */
 export function buildTheme(
 	input: TattleTheme | undefined,
 	scheme: "light" | "dark",
 	accentColor?: string,
+	projectAccent?: string,
 ): Theme {
+	const own = colors(input);
+	const ownDark = scheme === "dark" ? colors(input?.dark) : {};
+	const customAccent = !!(accentColor || own.accent || ownDark.accent);
+	const appSetsAccent = customAccent || !!colors(input?.dark).accent;
+	const project =
+		projectAccent && !appSetsAccent
+			? { accent: projectAccent, accentText: accentTextFor(projectAccent) }
+			: undefined;
 	const c: BaseColors & ThemeColors = {
 		...(scheme === "dark" ? dark : light),
+		// An accent the app chose keeps white text, at night too.
+		...(customAccent ? { accentText: CUSTOM_ACCENT_TEXT } : {}),
+		...project,
 		...(accentColor ? { accent: accentColor } : {}),
-		...colors(input),
-		...(scheme === "dark" ? colors(input?.dark) : {}),
+		...own,
+		...ownDark,
 	};
 	const radius = nonNegative(input?.radius) ?? DEFAULT_RADIUS;
 	const family = text(input?.fontFamily);
@@ -168,6 +195,7 @@ export function buildTheme(
 		selectedIcon: c.selectedText ?? c.accent,
 		selectedBorder: c.selectedBorder ?? c.border,
 		accentEdge: c.accentEdge ?? null,
+		defaultAccent: !customAccent && !project,
 		title: {
 			...(titleFamily
 				? { fontFamily: titleFamily, fontWeight: "normal" }

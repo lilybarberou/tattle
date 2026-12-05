@@ -2,7 +2,7 @@
 
 Tattle's bug report and feedback widget for React Native and Expo apps.
 
-Users tap a floating button, choose **Report a bug** or **Suggest an idea**, write a message and send it. A bug report comes with a screenshot of the screen they were on. Users can annotate it (rectangle, circle, arrow, pen, blur) or remove it. They then follow their reports under **My reports** and talk with your team there. Each report also carries the screens the user went through before reporting, the recent console logs, uncaught errors, network requests, the device and app version, and the user and context your app provides.
+Users tap a floating button (**Feedback?**), choose **Report a bug** or **Suggest an idea**, write a message and send it. A bug report comes with a screenshot of the screen they were on. Users can annotate it (outline, arrow, pen, hide, in red, yellow or black) or remove it. They then follow their reports under **My reports** and talk with your team there. Each report also carries the screens the user went through before reporting, the recent console logs, uncaught errors, network requests, the device and app version, and the user and context your app provides.
 
 - Works with Expo (including Expo Go) and bare React Native, iOS and Android
 - French and English UI, light and dark themes that follow the system or your app
@@ -92,12 +92,17 @@ Tattle.addBreadcrumb({ message: "Applied coupon", category: "cart", data: { code
 <TattleProvider
   projectKey="pk_..."                  // required
   apiUrl="https://tattle.example.com"  // required: your Tattle server
-  showButton={true}                    // false: open the form yourself with Tattle.open()
+  // The look: each one left out follows the project's settings, else the default.
+  showButton={true}                    // false: open the form yourself with Tattle.open(); true: a button even if the project hides it
+  launcher="label"                     // "label" | "round" | "small" | "tab" | "none"; wins over buttonStyle
+  position="right"                     // edge the button starts on: "left" | "right" (same as buttonSide)
   buttonSide="right"                   // edge the button starts on: "left" | "right"
+  buttonStyle="label"                  // "label": icon and "Feedback?"; "round": the icon alone
+  icon="bubble"                        // "bubble" | "bug"
   locale="fr"                          // "fr" | "en", default from the device language
-  accentColor="#2f55c9"                // any React Native color, same as theme.accent
+  accentColor="#e11d48"                // any React Native color, same as theme.accent; default the project's, else ink
   theme={{ ... }}                      // colors, fonts, corner radius: see below
-  colorScheme="system"                 // "light" | "dark" | "system"
+  colorScheme="system"                 // "light" | "dark" | "system"; default the project's, else "system"
   strings={{ title: "Report a problem" }}  // replaces any text
   backgroundColor="#ffffff"            // behind transparent screens; default white, black in dark mode
   app={{ name: "Shop", version: "1.4.2", build: "87" }}
@@ -106,6 +111,18 @@ Tattle.addBreadcrumb({ message: "Applied coupon", category: "cart", data: { code
   beforeSend={(report) => report}      // change a report before it is sent, or return null to drop it
 >
 ```
+
+### The project's settings, and what your props set
+
+The dashboard sets the widget's look for each project: **Settings → Widget** (the button's shape, its side, its words in English and French, the color, the theme and the icon). The SDK reads them on start from `GET <apiUrl>/api/v1/widget/<projectKey>`, keeps them with `expo-secure-store` or AsyncStorage when the app has one (else for the session), and falls back to the last ones it knew, or to the defaults, when the server does not answer.
+
+Each setting is decided in this order, the first one that says something wins:
+
+1. **Your props**: `launcher`, `buttonStyle`, `showButton`, `position` / `buttonSide`, `icon`, `accentColor`, `theme.accent`, `colorScheme`, `strings.launcherText`…
+2. **The project's settings** in the dashboard.
+3. **The defaults**: "label" on the right, the speech bubble, ink, "system".
+
+`showButton={false}` never shows a button, and any accent your props set keeps the project's color out entirely; the project's color comes with white or ink text, whichever reads best on it. On a first launch the button waits for the project's settings (at most 2.5 s); with `showButton` or `launcher` set, it shows at once. The shapes are those of the web widget: "label", "round" (52 pt), "small" (44 pt), "tab" (a vertical tab against the edge, which people can drag up and down or to the other edge) and "none". The web widget's "fold while scrolling" setting does not apply in an app.
 
 Users can drag the button along the screen edges when it covers something. To use your own entry point instead, for example in a settings screen or on a shake gesture, set `showButton={false}` and call:
 
@@ -126,6 +143,8 @@ Every report is filed under a release: the app's version and build, such as `"1.
 ## My reports: follow-up and replies
 
 Once someone has sent a report, the form shows **My reports**: their reports with a status in their words (Received, Planned, In progress, Fixed, Won't fix), the team's replies, and a box to answer. When the team replies, the floating button shows a badge, and opening the form goes straight to the conversations. The SDK checks for replies when the provider mounts, when `identify` changes the user and each time the form opens, never in the background.
+
+A sent report shows "Thanks, it's sent", where the reply will come (in the app, and by email when the SDK knows the address), and buttons to close or open **My reports**; the sheet closes after 6 seconds. The check arrives on a spring with a burst of bubbles, and the button jumps when new replies arrive; with Reduce Motion on, nothing moves. With `expo-haptics` installed, the phone taps once when a report is sent and when the team replies (not for the replies already waiting at launch). The sheet closes when dragged down by its handle. When sending fails for want of a network, the form says the message is kept and its button becomes **Try again**.
 
 **Each device sees its own reports.** The first report creates a random key, sent with each report and each request for replies; the server only keeps its hash. The SDK keeps the key with the first of these your app has:
 
@@ -198,7 +217,8 @@ Give the widget your design tokens, and it reads like a screen of your app:
 - **The chosen type** is drawn with `background`, `text` and `border`, its icon in `accent`, unless you set `selected`, `selectedText` and `selectedBorder`.
 - **Send button.** With `accentEdge`, it sits on a solid edge of that color and sinks onto it while pressed; without, it fades when pressed.
 - **Title.** `titleFontFamily` is drawn with no extra weight: give the file of the weight you want. Default: the bold font, at 17.
-- **Texts.** `strings` replaces any text by its key, in any language. The keys are in [`src/i18n.ts`](src/i18n.ts) and typed as `TattleStrings`.
+- **Texts.** `strings` replaces any text by its key, in any language. The keys are in [`src/i18n.ts`](src/i18n.ts) and typed as `TattleStrings`. Where a newer text took over from an older one, your older one is kept: a custom `networkError` fills the "No connection" box (`offlineBody`), a custom `launcher` is also the button's words (`launcherText`).
+- **Default color.** Without `accent` (or `accentColor`), the widget is ink: near black by day, near white by night, which suits any app. An accent you choose keeps white text by default, at night too.
 - **Animations.** `animation` sets how the sheet appears and disappears, see below.
 - **Entry point.** For the least "third-party" feel, set `showButton={false}` and open the form from your own UI with `Tattle.open()`.
 

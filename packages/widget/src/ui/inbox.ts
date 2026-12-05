@@ -1,4 +1,5 @@
 import type { Strings } from "../i18n";
+import { initials, STEPS, stepOf } from "../progress";
 import type { ReporterStatus, ReportSummary, Thread } from "../reporter";
 import type { Locale } from "../types";
 import { h } from "./dom";
@@ -60,28 +61,52 @@ export function renderList(
 		return h("p", { class: "fb-hint fb-empty" }, t.noReports);
 	const list = h("ul", { class: "fb-list" });
 	for (const report of reports) {
+		const unread = report.unread > 0;
+		const date = formatDate(report.updatedAt, locale);
+		// A reply waiting is said in words, not with a dot in a corner.
 		const button = h(
 			"button",
-			{ type: "button", class: "fb-item" },
+			{ type: "button", class: unread ? "fb-item fb-item-unread" : "fb-item" },
 			h("span", { class: "fb-item-title" }, report.title),
 			statusPill(t, report.status, report.type),
 			h(
 				"span",
 				{ class: "fb-item-meta" },
-				`${report.type === "bug" ? t.typeBug : t.typeFeature} · ${formatDate(report.updatedAt, locale)}`,
+				unread
+					? `${t.unreadReplies} · ${date}`
+					: `${report.type === "bug" ? t.typeBug : t.typeFeature} · ${date}`,
 			),
-			report.unread > 0
-				? h("span", {
-						class: "fb-unread-dot",
-						role: "img",
-						"aria-label": t.unreadReplies,
-					})
-				: null,
 		);
 		button.addEventListener("click", () => onOpen(report.id));
 		list.append(h("li", {}, button));
 	}
 	return list;
+}
+
+/** Received, planned, in progress, fixed: where the report is, as a bar. */
+export function renderSteps(
+	t: Strings,
+	status: ReporterStatus,
+	type: "bug" | "feature",
+): HTMLElement {
+	const current = stepOf(status);
+	// Not kept: it left the steps, its pill says so.
+	if (current < 0)
+		return h("div", { class: "fb-thread-head" }, statusPill(t, status, type));
+	return h(
+		"ol",
+		{ class: "fb-steps", "aria-label": t.progress },
+		...STEPS.map((step, i) =>
+			h(
+				"li",
+				{
+					"data-done": i <= current,
+					"aria-current": i === current ? "step" : undefined,
+				},
+				statusLabel(t, step, type),
+			),
+		),
+	);
 }
 
 /** The report itself, then the conversation. */
@@ -90,31 +115,35 @@ export function renderThread(
 	locale: Locale,
 	thread: Thread,
 ): HTMLElement {
+	const meta = (name: string, createdAt: string) =>
+		h(
+			"span",
+			{ class: "fb-msg-meta" },
+			`${name} · ${formatDate(createdAt, locale)}`,
+		);
+	// Mine on the right, tinted; the team's on the left, with a face.
 	const bubble = (
 		mine: boolean,
 		name: string,
 		body: string,
 		createdAt: string,
 	) =>
-		h(
-			"li",
-			{ class: mine ? "fb-msg fb-msg-mine" : "fb-msg" },
-			h(
-				"span",
-				{ class: "fb-msg-meta" },
-				`${name} · ${formatDate(createdAt, locale)}`,
-			),
-			body,
-		);
+		mine
+			? h("li", { class: "fb-msg fb-msg-mine" }, meta(name, createdAt), body)
+			: h(
+					"li",
+					{ class: "fb-msg-row" },
+					h(
+						"span",
+						{ class: "fb-avatar", "aria-hidden": "true" },
+						initials(name),
+					),
+					h("div", { class: "fb-msg" }, meta(name, createdAt), body),
+				);
 	return h(
 		"div",
 		{ class: "fb-field" },
-		h(
-			"div",
-			{ class: "fb-thread-head" },
-			h("p", { class: "fb-thread-title" }, thread.title),
-			statusPill(t, thread.status, thread.type),
-		),
+		renderSteps(t, thread.status, thread.type),
 		h(
 			"ol",
 			{ class: "fb-msgs" },

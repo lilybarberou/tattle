@@ -5,7 +5,8 @@ import type { SheetAnimation } from "./theme";
 
 const DEFAULT_EASING = Easing.out(Easing.cubic);
 
-function useReduceMotion(): boolean {
+/** The system's Reduce Motion setting, kept up to date. */
+export function useReduceMotion(): boolean {
 	const [reduce, setReduce] = useState(false);
 	useEffect(() => {
 		let active = true;

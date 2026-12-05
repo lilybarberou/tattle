@@ -25,15 +25,24 @@ import { Icon, type IconName } from "./icons";
 import { useInsets } from "./insets";
 import { offset, type Theme } from "./theme";
 
-const STROKE = "#ef4444";
+const DEFAULT_STROKE = "#ef4444";
 const STROKE_WIDTH = 4;
 const BLUR_RADIUS = 18;
+/**
+ * The tools offered, named, as on the web: outline, arrow, pen, hide. The
+ * ellipse is still drawn when an earlier annotation has one.
+ */
 const TOOLS: Array<{ tool: Tool; icon: IconName; label: keyof Strings }> = [
 	{ tool: "rect", icon: "rect", label: "toolRect" },
-	{ tool: "ellipse", icon: "ellipse", label: "toolEllipse" },
 	{ tool: "arrow", icon: "arrow", label: "toolArrow" },
 	{ tool: "pen", icon: "pen", label: "toolPen" },
 	{ tool: "blur", icon: "blur", label: "toolBlur" },
+];
+/** Red, unless the screen is red: then yellow or black. */
+const COLORS: Array<{ value: string; label: keyof Strings }> = [
+	{ value: DEFAULT_STROKE, label: "colorRed" },
+	{ value: "#f59e0b", label: "colorYellow" },
+	{ value: "#18181b", label: "colorBlack" },
 ];
 
 export interface Annotation {
@@ -56,11 +65,12 @@ function scaleShape(shape: Shape, k: number): Shape {
 }
 
 function Stroke({ shape }: { shape: Shape }) {
+	const stroke = shape.color ?? DEFAULT_STROKE;
 	if (shape.tool === "pen")
 		return (
 			<Path
 				d={penPath(shape.points)}
-				stroke={STROKE}
+				stroke={stroke}
 				strokeWidth={STROKE_WIDTH}
 				strokeLinecap="round"
 				strokeLinejoin="round"
@@ -74,7 +84,7 @@ function Stroke({ shape }: { shape: Shape }) {
 				<Rect
 					{...box}
 					rx={3}
-					stroke={STROKE}
+					stroke={stroke}
 					strokeWidth={STROKE_WIDTH}
 					fill="none"
 				/>
@@ -86,7 +96,7 @@ function Stroke({ shape }: { shape: Shape }) {
 					cy={box.y + box.height / 2}
 					rx={box.width / 2}
 					ry={box.height / 2}
-					stroke={STROKE}
+					stroke={stroke}
 					strokeWidth={STROKE_WIDTH}
 					fill="none"
 				/>
@@ -99,14 +109,14 @@ function Stroke({ shape }: { shape: Shape }) {
 						y1={shape.y1}
 						x2={shape.x2}
 						y2={shape.y2}
-						stroke={STROKE}
+						stroke={stroke}
 						strokeWidth={STROKE_WIDTH}
 						strokeLinecap="round"
 					/>
 					<Polygon
 						points={arrowHead(shape.x1, shape.y1, shape.x2, shape.y2)}
-						fill={STROKE}
-						stroke={STROKE}
+						fill={stroke}
+						stroke={stroke}
 						strokeWidth={2}
 						strokeLinejoin="round"
 					/>
@@ -179,6 +189,7 @@ export function Annotator({
 	const [area, setArea] = useState({ width: 0, height: 0 });
 	const canvas = fitContain(imageSize, area);
 	const [tool, setTool] = useState<Tool>("rect");
+	const [color, setColor] = useState(DEFAULT_STROKE);
 	const [shapes, setShapes] = useState<Shape[]>([]);
 	const [draft, setDraft] = useState<Shape | null>(null);
 	const [saving, setSaving] = useState(false);
@@ -195,8 +206,8 @@ export function Annotator({
 		}
 	}, [canvas.width, initial]);
 
-	const live = useRef({ tool, canvas, draft });
-	live.current = { tool, canvas, draft };
+	const live = useRef({ tool, canvas, draft, color });
+	live.current = { tool, canvas, draft, color };
 
 	const responder = useMemo(() => {
 		let origin = { x: 0, y: 0, pageX: 0, pageY: 0 };
@@ -219,11 +230,13 @@ export function Annotator({
 					pageY: e.pageY,
 				};
 				const { x, y } = point(e.pageX, e.pageY);
-				const current = live.current.tool;
+				const { tool: current, color: stroke } = live.current;
 				const next: Shape =
 					current === "pen"
-						? { tool: "pen", points: [x, y] }
-						: { tool: current, x1: x, y1: y, x2: x, y2: y };
+						? { tool: "pen", points: [x, y], color: stroke }
+						: current === "blur"
+							? { tool: current, x1: x, y1: y, x2: x, y2: y }
+							: { tool: current, x1: x, y1: y, x2: x, y2: y, color: stroke };
 				live.current.draft = next;
 				setDraft(next);
 			},
@@ -296,11 +309,14 @@ export function Annotator({
 				>
 					<Text style={[styles.cancelText, theme.font("400")]}>{t.cancel}</Text>
 				</Pressable>
+				{/* The instruction, between Cancel and Attach as on the web. */}
 				<Text
 					style={[styles.title, theme.font("600")]}
 					accessibilityRole="header"
+					accessibilityLabel={`${t.editorLabel}. ${t.annotateHint}`}
+					numberOfLines={2}
 				>
-					{t.editorLabel}
+					{t.annotateHint}
 				</Text>
 				<Pressable
 					onPress={finish}
@@ -310,19 +326,23 @@ export function Annotator({
 					style={[
 						styles.doneButton,
 						{
-							backgroundColor: theme.accent,
+							// The default ink would vanish on this dark: light instead.
+							backgroundColor: theme.defaultAccent ? "#f4f4f5" : theme.accent,
 							borderRadius: offset(theme.buttonRadius, -2),
 						},
 					]}
 				>
 					{saving ? (
-						<ActivityIndicator size="small" color={theme.accentFg} />
+						<ActivityIndicator
+							size="small"
+							color={theme.defaultAccent ? "#18181b" : theme.accentFg}
+						/>
 					) : (
 						<Text
 							style={[
 								styles.doneText,
 								theme.font("600"),
-								{ color: theme.accentFg },
+								{ color: theme.defaultAccent ? "#18181b" : theme.accentFg },
 							]}
 						>
 							{t.done}
@@ -377,9 +397,37 @@ export function Annotator({
 				)}
 			</View>
 
-			<View style={[styles.toolbar, { borderRadius: theme.buttonRadius + 3 }]}>
+			<View style={styles.colors} accessibilityRole="radiogroup">
+				{COLORS.map((swatch) => {
+					const active = color === swatch.value;
+					return (
+						<Pressable
+							key={swatch.value}
+							onPress={() => {
+								setColor(swatch.value);
+								// A color is for drawing: from "hide", back to outlining.
+								if (tool === "blur") setTool("rect");
+							}}
+							accessibilityRole="radio"
+							accessibilityLabel={t[swatch.label]}
+							accessibilityState={{ checked: active }}
+							style={styles.swatchHit}
+						>
+							<View
+								style={[
+									styles.swatch,
+									{ backgroundColor: swatch.value },
+									active ? styles.swatchOn : styles.swatchOff,
+								]}
+							/>
+						</Pressable>
+					);
+				})}
+			</View>
+			<View style={[styles.toolbar, { borderRadius: theme.buttonRadius + 5 }]}>
 				{TOOLS.map((item) => {
 					const active = tool === item.tool;
+					const fg = active ? "#18181b" : "#d4d4d8";
 					return (
 						<Pressable
 							key={item.tool}
@@ -390,17 +438,19 @@ export function Annotator({
 							style={[
 								styles.tool,
 								{ borderRadius: offset(theme.buttonRadius, -1) },
-								active && { backgroundColor: theme.accent },
+								active && styles.toolOn,
 							]}
 						>
-							<Icon
-								name={item.icon}
-								color={active ? theme.accentFg : "#d4d4d8"}
-							/>
+							<Icon name={item.icon} color={fg} />
+							<Text
+								numberOfLines={1}
+								style={[styles.toolText, theme.font("600"), { color: fg }]}
+							>
+								{t[item.label]}
+							</Text>
 						</Pressable>
 					);
 				})}
-				<View style={styles.separator} />
 				<Pressable
 					onPress={() => setShapes((list) => list.slice(0, -1))}
 					disabled={shapes.length === 0}
@@ -408,24 +458,12 @@ export function Annotator({
 					accessibilityLabel={t.undo}
 					style={[
 						styles.tool,
+						styles.undo,
 						{ borderRadius: offset(theme.buttonRadius, -1) },
 						shapes.length === 0 && styles.disabled,
 					]}
 				>
 					<Icon name="undo" color="#d4d4d8" />
-				</Pressable>
-				<Pressable
-					onPress={() => setShapes([])}
-					disabled={shapes.length === 0}
-					accessibilityRole="button"
-					accessibilityLabel={t.clear}
-					style={[
-						styles.tool,
-						{ borderRadius: offset(theme.buttonRadius, -1) },
-						shapes.length === 0 && styles.disabled,
-					]}
-				>
-					<Icon name="clear" color="#d4d4d8" />
 				</Pressable>
 			</View>
 		</View>
@@ -448,11 +486,11 @@ const styles = StyleSheet.create({
 		color: "#f4f4f5",
 		fontSize: 15,
 	},
-	textButton: { minWidth: 72, paddingVertical: 6 },
+	textButton: { minWidth: 72, minHeight: 44, justifyContent: "center" },
 	cancelText: { color: "#d4d4d8", fontSize: 15 },
 	doneButton: {
 		minWidth: 72,
-		minHeight: 34,
+		minHeight: 44,
 		paddingHorizontal: 14,
 		alignItems: "center",
 		justifyContent: "center",
@@ -477,16 +515,30 @@ const styles = StyleSheet.create({
 		backgroundColor: "#18181b",
 	},
 	tool: {
-		width: 42,
-		height: 42,
+		minWidth: 62,
+		height: 52,
+		paddingHorizontal: 6,
+		gap: 2,
 		alignItems: "center",
 		justifyContent: "center",
 	},
+	toolOn: { backgroundColor: "#f4f4f5" },
+	toolText: { fontSize: 11 },
+	undo: { minWidth: 48 },
 	disabled: { opacity: 0.4 },
-	separator: {
-		width: 1,
-		height: 24,
-		marginHorizontal: 4,
-		backgroundColor: "rgba(255, 255, 255, 0.14)",
+	colors: {
+		flexDirection: "row",
+		justifyContent: "center",
+		gap: 4,
+		marginBottom: 6,
 	},
+	swatchHit: {
+		width: 44,
+		height: 44,
+		alignItems: "center",
+		justifyContent: "center",
+	},
+	swatch: { width: 28, height: 28, borderRadius: 14, borderWidth: 3 },
+	swatchOn: { borderColor: "#ffffff" },
+	swatchOff: { borderColor: "rgba(255, 255, 255, 0.25)" },
 });

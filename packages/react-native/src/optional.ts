@@ -27,7 +27,27 @@ interface SafeAreaContext {
 
 declare const require: (id: string) => unknown;
 
+/** expo-haptics, for a light tap when a report is sent or the team replies. */
+interface ExpoHaptics {
+	notificationAsync(type: string): Promise<void>;
+	impactAsync(style: string): Promise<void>;
+	NotificationFeedbackType: { Success: string };
+	ImpactFeedbackStyle: { Light: string };
+}
+
 let application: ExpoApplication | null | undefined;
+let haptics: ExpoHaptics | null | undefined;
+
+export function expoHaptics(): ExpoHaptics | null {
+	if (haptics === undefined) {
+		try {
+			haptics = require("expo-haptics") as ExpoHaptics;
+		} catch {
+			haptics = null;
+		}
+	}
+	return haptics;
+}
 let device: ExpoDevice | null | undefined;
 
 export function expoApplication(): ExpoApplication | null {

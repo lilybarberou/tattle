@@ -1,8 +1,12 @@
+import { accentTextFor } from "./appearance";
 import type { Strings } from "./i18n";
 import { sanitizeAnimation } from "./motion";
 import type { ColorScheme, TattleTheme, ThemeColors } from "./types";
 
-export const DEFAULT_ACCENT = "#2f55c9";
+/** Ink: near black by day, near white by night (`DARK`), on any site. */
+export const DEFAULT_ACCENT = "#18181b";
+/** Text on an accent the app chose, as before the ink default. */
+const CUSTOM_ACCENT_TEXT = "#ffffff";
 const DEFAULT_FONT =
 	'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
@@ -47,6 +51,8 @@ const LIGHT: Palette = {
 };
 const DARK: Palette = {
 	...LIGHT,
+	accent: "#f4f4f5",
+	accentText: "#18181b",
 	background: "#1c1c21",
 	text: "#f4f4f5",
 	mutedText: "#a1a1aa",
@@ -70,6 +76,33 @@ function supports(property: string, value: string): boolean {
 	} catch {
 		return false;
 	}
+}
+
+/** True when the app's code sets an accent: `accentColor`, `theme.accent` or `theme.dark.accent`. */
+function codeSetsAccent(
+	theme: TattleTheme,
+	accentFallback: string | undefined,
+): boolean {
+	return (
+		!!accentFallback ||
+		theme.accent !== undefined ||
+		theme.dark?.accent !== undefined
+	);
+}
+
+/**
+ * True when the accent is the default ink: nothing in `theme`, `init`, the
+ * page or the project's settings sets it.
+ */
+export function usesDefaultAccent(
+	theme: TattleTheme,
+	accentFallback: string | undefined,
+	pageAccent: boolean,
+	projectAccent?: string,
+): boolean {
+	return (
+		!pageAccent && !projectAccent && !codeSetsAccent(theme, accentFallback)
+	);
 }
 
 export function isColor(value: unknown): value is string {
@@ -136,23 +169,44 @@ export function isColorScheme(value: unknown): value is ColorScheme {
 export function resolveScheme(
 	scheme: ColorScheme | undefined,
 	theme: TattleTheme,
+	projectScheme?: ColorScheme,
 ): ColorScheme {
 	if (scheme) return scheme;
 	const singleScheme =
 		!theme.dark && SURFACE_KEYS.some((key) => theme[key] !== undefined);
-	return singleScheme ? "light" : "system";
+	return singleScheme ? "light" : (projectScheme ?? "system");
 }
 
 /**
  * The `--fb-*` variables for one scheme. What the theme does not set falls back
- * to the page's `--tattle-*` variable, then to the default.
+ * to the page's `--tattle-*` variable, then to the default. `pageAccent` tells
+ * that the page sets `--tattle-accent`: an accent chosen by the app (there or
+ * in `init`) keeps white text by default, the night ink takes dark text.
+ * `projectAccent`, from the project's settings, replaces the ink in both
+ * schemes when the app sets no accent, with white or ink text, whichever
+ * reads best on it.
  */
 export function themeVariables(
 	theme: TattleTheme,
 	scheme: "light" | "dark",
 	accentFallback?: string,
+	pageAccent = false,
+	projectAccent?: string,
 ): Record<string, string> {
-	const defaults = scheme === "dark" ? DARK : LIGHT;
+	const customAccent =
+		pageAccent ||
+		!!accentFallback ||
+		theme.accent !== undefined ||
+		(scheme === "dark" && theme.dark?.accent !== undefined);
+	const project =
+		projectAccent && !pageAccent && !codeSetsAccent(theme, accentFallback)
+			? { accent: projectAccent, accentText: accentTextFor(projectAccent) }
+			: {};
+	const defaults: Palette = {
+		...(scheme === "dark" ? DARK : LIGHT),
+		...(customAccent ? { accentText: CUSTOM_ACCENT_TEXT } : {}),
+		...project,
+	};
 	const colors: ThemeColors = {
 		...(accentFallback ? { accent: accentFallback } : {}),
 		...theme,

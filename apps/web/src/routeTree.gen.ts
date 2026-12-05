@@ -40,6 +40,7 @@ import { Route as AppPProjectIdTriageRouteImport } from './routes/_app/p/$projec
 import { Route as ApiV1GithubProjectIdRouteImport } from './routes/api/v1/github.$projectId'
 import { Route as ApiV1MyReportsSplatRouteImport } from './routes/api/v1/my-reports.$'
 import { Route as ApiV1UnsubscribeTokenRouteImport } from './routes/api/v1/unsubscribe.$token'
+import { Route as ApiV1WidgetProjectKeyRouteImport } from './routes/api/v1/widget.$projectKey'
 import { Route as AppPProjectIdIssuesIndexRouteImport } from './routes/_app/p/$projectId/issues/index'
 import { Route as AppPProjectIdIssuesNumberRouteImport } from './routes/_app/p/$projectId/issues/$number'
 import { Route as AppPProjectIdSettingsIndexRouteImport } from './routes/_app/p/$projectId/settings/index'
@@ -53,6 +54,7 @@ import { Route as AppPProjectIdSettingsMembersRouteImport } from './routes/_app/
 import { Route as AppPProjectIdSettingsOriginsRouteImport } from './routes/_app/p/$projectId/settings/origins'
 import { Route as AppPProjectIdSettingsPortalRouteImport } from './routes/_app/p/$projectId/settings/portal'
 import { Route as AppPProjectIdSettingsWebhooksRouteImport } from './routes/_app/p/$projectId/settings/webhooks'
+import { Route as AppPProjectIdSettingsWidgetRouteImport } from './routes/_app/p/$projectId/settings/widget'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -208,6 +210,11 @@ const ApiV1UnsubscribeTokenRoute = ApiV1UnsubscribeTokenRouteImport.update({
   path: '/api/v1/unsubscribe/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1WidgetProjectKeyRoute = ApiV1WidgetProjectKeyRouteImport.update({
+  id: '/api/v1/widget/$projectKey',
+  path: '/api/v1/widget/$projectKey',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppPProjectIdIssuesIndexRoute =
   AppPProjectIdIssuesIndexRouteImport.update({
     id: '/issues/',
@@ -286,6 +293,12 @@ const AppPProjectIdSettingsWebhooksRoute =
     path: '/webhooks',
     getParentRoute: () => AppPProjectIdSettingsRoute,
   } as any)
+const AppPProjectIdSettingsWidgetRoute =
+  AppPProjectIdSettingsWidgetRouteImport.update({
+    id: '/widget',
+    path: '/widget',
+    getParentRoute: () => AppPProjectIdSettingsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -317,6 +330,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/github/$projectId': typeof ApiV1GithubProjectIdRoute
   '/api/v1/my-reports/$': typeof ApiV1MyReportsSplatRoute
   '/api/v1/unsubscribe/$token': typeof ApiV1UnsubscribeTokenRoute
+  '/api/v1/widget/$projectKey': typeof ApiV1WidgetProjectKeyRoute
   '/p/$projectId/': typeof AppPProjectIdIndexRoute
   '/p/$projectId/issues/$number': typeof AppPProjectIdIssuesNumberRoute
   '/p/$projectId/settings/chat': typeof AppPProjectIdSettingsChatRoute
@@ -329,6 +343,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/settings/origins': typeof AppPProjectIdSettingsOriginsRoute
   '/p/$projectId/settings/portal': typeof AppPProjectIdSettingsPortalRoute
   '/p/$projectId/settings/webhooks': typeof AppPProjectIdSettingsWebhooksRoute
+  '/p/$projectId/settings/widget': typeof AppPProjectIdSettingsWidgetRoute
   '/p/$projectId/issues/': typeof AppPProjectIdIssuesIndexRoute
   '/p/$projectId/settings/': typeof AppPProjectIdSettingsIndexRoute
 }
@@ -360,6 +375,7 @@ export interface FileRoutesByTo {
   '/api/v1/github/$projectId': typeof ApiV1GithubProjectIdRoute
   '/api/v1/my-reports/$': typeof ApiV1MyReportsSplatRoute
   '/api/v1/unsubscribe/$token': typeof ApiV1UnsubscribeTokenRoute
+  '/api/v1/widget/$projectKey': typeof ApiV1WidgetProjectKeyRoute
   '/p/$projectId': typeof AppPProjectIdIndexRoute
   '/p/$projectId/issues/$number': typeof AppPProjectIdIssuesNumberRoute
   '/p/$projectId/settings/chat': typeof AppPProjectIdSettingsChatRoute
@@ -372,6 +388,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/settings/origins': typeof AppPProjectIdSettingsOriginsRoute
   '/p/$projectId/settings/portal': typeof AppPProjectIdSettingsPortalRoute
   '/p/$projectId/settings/webhooks': typeof AppPProjectIdSettingsWebhooksRoute
+  '/p/$projectId/settings/widget': typeof AppPProjectIdSettingsWidgetRoute
   '/p/$projectId/issues': typeof AppPProjectIdIssuesIndexRoute
   '/p/$projectId/settings': typeof AppPProjectIdSettingsIndexRoute
 }
@@ -407,6 +424,7 @@ export interface FileRoutesById {
   '/api/v1/github/$projectId': typeof ApiV1GithubProjectIdRoute
   '/api/v1/my-reports/$': typeof ApiV1MyReportsSplatRoute
   '/api/v1/unsubscribe/$token': typeof ApiV1UnsubscribeTokenRoute
+  '/api/v1/widget/$projectKey': typeof ApiV1WidgetProjectKeyRoute
   '/_app/p/$projectId/': typeof AppPProjectIdIndexRoute
   '/_app/p/$projectId/issues/$number': typeof AppPProjectIdIssuesNumberRoute
   '/_app/p/$projectId/settings/chat': typeof AppPProjectIdSettingsChatRoute
@@ -419,6 +437,7 @@ export interface FileRoutesById {
   '/_app/p/$projectId/settings/origins': typeof AppPProjectIdSettingsOriginsRoute
   '/_app/p/$projectId/settings/portal': typeof AppPProjectIdSettingsPortalRoute
   '/_app/p/$projectId/settings/webhooks': typeof AppPProjectIdSettingsWebhooksRoute
+  '/_app/p/$projectId/settings/widget': typeof AppPProjectIdSettingsWidgetRoute
   '/_app/p/$projectId/issues/': typeof AppPProjectIdIssuesIndexRoute
   '/_app/p/$projectId/settings/': typeof AppPProjectIdSettingsIndexRoute
 }
@@ -454,6 +473,7 @@ export interface FileRouteTypes {
     | '/api/v1/github/$projectId'
     | '/api/v1/my-reports/$'
     | '/api/v1/unsubscribe/$token'
+    | '/api/v1/widget/$projectKey'
     | '/p/$projectId/'
     | '/p/$projectId/issues/$number'
     | '/p/$projectId/settings/chat'
@@ -466,6 +486,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/settings/origins'
     | '/p/$projectId/settings/portal'
     | '/p/$projectId/settings/webhooks'
+    | '/p/$projectId/settings/widget'
     | '/p/$projectId/issues/'
     | '/p/$projectId/settings/'
   fileRoutesByTo: FileRoutesByTo
@@ -497,6 +518,7 @@ export interface FileRouteTypes {
     | '/api/v1/github/$projectId'
     | '/api/v1/my-reports/$'
     | '/api/v1/unsubscribe/$token'
+    | '/api/v1/widget/$projectKey'
     | '/p/$projectId'
     | '/p/$projectId/issues/$number'
     | '/p/$projectId/settings/chat'
@@ -509,6 +531,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/settings/origins'
     | '/p/$projectId/settings/portal'
     | '/p/$projectId/settings/webhooks'
+    | '/p/$projectId/settings/widget'
     | '/p/$projectId/issues'
     | '/p/$projectId/settings'
   id:
@@ -543,6 +566,7 @@ export interface FileRouteTypes {
     | '/api/v1/github/$projectId'
     | '/api/v1/my-reports/$'
     | '/api/v1/unsubscribe/$token'
+    | '/api/v1/widget/$projectKey'
     | '/_app/p/$projectId/'
     | '/_app/p/$projectId/issues/$number'
     | '/_app/p/$projectId/settings/chat'
@@ -555,6 +579,7 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/settings/origins'
     | '/_app/p/$projectId/settings/portal'
     | '/_app/p/$projectId/settings/webhooks'
+    | '/_app/p/$projectId/settings/widget'
     | '/_app/p/$projectId/issues/'
     | '/_app/p/$projectId/settings/'
   fileRoutesById: FileRoutesById
@@ -579,6 +604,7 @@ export interface RootRouteChildren {
   ApiV1GithubProjectIdRoute: typeof ApiV1GithubProjectIdRoute
   ApiV1MyReportsSplatRoute: typeof ApiV1MyReportsSplatRoute
   ApiV1UnsubscribeTokenRoute: typeof ApiV1UnsubscribeTokenRoute
+  ApiV1WidgetProjectKeyRoute: typeof ApiV1WidgetProjectKeyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -800,6 +826,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1UnsubscribeTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/widget/$projectKey': {
+      id: '/api/v1/widget/$projectKey'
+      path: '/api/v1/widget/$projectKey'
+      fullPath: '/api/v1/widget/$projectKey'
+      preLoaderRoute: typeof ApiV1WidgetProjectKeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/p/$projectId/issues/': {
       id: '/_app/p/$projectId/issues/'
       path: '/issues'
@@ -891,6 +924,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdSettingsWebhooksRouteImport
       parentRoute: typeof AppPProjectIdSettingsRoute
     }
+    '/_app/p/$projectId/settings/widget': {
+      id: '/_app/p/$projectId/settings/widget'
+      path: '/widget'
+      fullPath: '/p/$projectId/settings/widget'
+      preLoaderRoute: typeof AppPProjectIdSettingsWidgetRouteImport
+      parentRoute: typeof AppPProjectIdSettingsRoute
+    }
   }
 }
 
@@ -905,6 +945,7 @@ interface AppPProjectIdSettingsRouteChildren {
   AppPProjectIdSettingsOriginsRoute: typeof AppPProjectIdSettingsOriginsRoute
   AppPProjectIdSettingsPortalRoute: typeof AppPProjectIdSettingsPortalRoute
   AppPProjectIdSettingsWebhooksRoute: typeof AppPProjectIdSettingsWebhooksRoute
+  AppPProjectIdSettingsWidgetRoute: typeof AppPProjectIdSettingsWidgetRoute
   AppPProjectIdSettingsIndexRoute: typeof AppPProjectIdSettingsIndexRoute
 }
 
@@ -919,6 +960,7 @@ const AppPProjectIdSettingsRouteChildren: AppPProjectIdSettingsRouteChildren = {
   AppPProjectIdSettingsOriginsRoute: AppPProjectIdSettingsOriginsRoute,
   AppPProjectIdSettingsPortalRoute: AppPProjectIdSettingsPortalRoute,
   AppPProjectIdSettingsWebhooksRoute: AppPProjectIdSettingsWebhooksRoute,
+  AppPProjectIdSettingsWidgetRoute: AppPProjectIdSettingsWidgetRoute,
   AppPProjectIdSettingsIndexRoute: AppPProjectIdSettingsIndexRoute,
 }
 
@@ -993,6 +1035,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1GithubProjectIdRoute: ApiV1GithubProjectIdRoute,
   ApiV1MyReportsSplatRoute: ApiV1MyReportsSplatRoute,
   ApiV1UnsubscribeTokenRoute: ApiV1UnsubscribeTokenRoute,
+  ApiV1WidgetProjectKeyRoute: ApiV1WidgetProjectKeyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

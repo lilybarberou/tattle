@@ -12,6 +12,7 @@ import type { Locale } from "#/i18n/locales";
 import { useI18n } from "#/i18n/react";
 import { cn } from "#/lib/utils";
 import { updateProjectFn } from "#/server/fns";
+import type { WidgetAppearance } from "#/shared/widget-appearance";
 
 /**
  * The project settings, one section per address (/p/:id/settings/<id>),
@@ -20,6 +21,7 @@ import { updateProjectFn } from "#/server/fns";
 export const SETTINGS_SECTIONS = [
 	"general",
 	"install",
+	"widget",
 	"keys",
 	"origins",
 	"chat",
@@ -35,6 +37,7 @@ export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number];
 export const SECTION_PATHS = {
 	general: "/p/$projectId/settings/general",
 	install: "/p/$projectId/settings/install",
+	widget: "/p/$projectId/settings/widget",
 	keys: "/p/$projectId/settings/keys",
 	origins: "/p/$projectId/settings/origins",
 	chat: "/p/$projectId/settings/chat",
@@ -52,6 +55,7 @@ export const SECTION_PATHS = {
 export const LEGACY_ANCHORS: Record<string, SettingsSectionId> = {
 	general: "general",
 	install: "install",
+	widget: "widget",
 	origins: "origins",
 	identity: "keys",
 	keys: "keys",
@@ -177,6 +181,7 @@ export function useSaveProject() {
 			portalEnabled?: boolean;
 			portalSlug?: string;
 			chatLocale?: Locale;
+			widgetAppearance?: WidgetAppearance | null;
 		},
 		done: string = m.common.actions.saved,
 	) => {

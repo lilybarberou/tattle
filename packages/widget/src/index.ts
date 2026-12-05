@@ -1,3 +1,10 @@
+import {
+	appearanceUrl,
+	cacheAppearance,
+	codeAppearance,
+	fetchAppearance,
+	readCachedAppearance,
+} from "./appearance";
 import { applyCollection } from "./collection";
 import {
 	addBreadcrumb as pushCustomBreadcrumb,
@@ -20,6 +27,7 @@ import type {
 	ColorScheme,
 	InitOptions,
 	OpenOptions,
+	ProjectAppearance,
 	TattleTheme,
 	TattleUser,
 } from "./types";
@@ -30,6 +38,7 @@ export type {
 	BeforeSend,
 	Breadcrumb,
 	BreadcrumbInput,
+	ButtonStyle,
 	CollectOptions,
 	ColorScheme,
 	ConsoleEntry,
@@ -38,11 +47,15 @@ export type {
 	IngestPayload,
 	IngestSuccess,
 	InitOptions,
+	LauncherIcon,
+	LauncherShape,
 	Locale,
 	NetworkEntry,
 	OpenOptions,
 	Position,
+	ProjectAppearance,
 	Reporter,
+	Side,
 	TattleAnimation,
 	TattleStrings,
 	TattleTheme,
@@ -55,6 +68,10 @@ const isBrowser =
 	typeof window !== "undefined" && typeof document !== "undefined";
 
 let widget: Widget | null = null;
+/** The request for the project's settings of the current widget. */
+let appearanceRequest: AbortController | null = null;
+/** How long a first visit waits for the project's settings before showing the default button. */
+const APPEARANCE_WAIT_MS = 2500;
 let user: TattleUser | null = null;
 let context: Record<string, unknown> | null = null;
 let pendingOpen: OpenOptions | null = null;
@@ -83,21 +100,30 @@ export function init(options: InitOptions): void {
 		return;
 	}
 	widget?.destroy();
+	appearanceRequest?.abort();
 	applyCollection(options.collect);
 	const apiUrl = (options.apiUrl || defaultApiUrl()).replace(/\/+$/, "");
-	for (const url of [ingestUrl(apiUrl), myReportsUrl(apiUrl)]) {
+	for (const url of [
+		ingestUrl(apiUrl),
+		myReportsUrl(apiUrl),
+		appearanceUrl(apiUrl, options.projectKey),
+	]) {
 		const endpoint = new URL(url, location.href).href;
 		if (!internalState.ignoredUrls.includes(endpoint))
 			internalState.ignoredUrls.push(endpoint);
 	}
 
+	const cached = readCachedAppearance(apiUrl, options.projectKey);
+	const code = codeAppearance(options);
 	widget = new Widget(
 		{
 			projectKey: options.projectKey,
 			apiUrl,
-			position:
-				options.position === "bottom-left" ? "bottom-left" : "bottom-right",
-			showButton: options.showButton !== false,
+			code,
+			project: cached,
+			// The app fixes the button: nothing to wait for.
+			waitForProject:
+				!cached && code.showButton !== false && code.launcher === undefined,
 			locale:
 				options.locale === "fr" || options.locale === "en"
 					? options.locale
@@ -128,11 +154,43 @@ export function init(options: InitOptions): void {
 	pendingTheme = undefined;
 	pendingScheme = undefined;
 	widget.mount();
+	loadAppearance(widget, apiUrl, options.projectKey, cached);
 	if (pendingOpen) {
 		const opts = pendingOpen;
 		pendingOpen = null;
 		widget.open(opts.type);
 	}
+}
+
+/**
+ * Asks the server for the project's settings (Settings → Widget) and applies
+ * them; they are kept for the next visit. Without an answer, the widget
+ * keeps the last ones it knew, or the defaults.
+ */
+function loadAppearance(
+	target: Widget,
+	apiUrl: string,
+	projectKey: string,
+	cached: ProjectAppearance | null,
+): void {
+	const request = new AbortController();
+	appearanceRequest = request;
+	const fallback = setTimeout(
+		() => target.setProjectAppearance(cached),
+		APPEARANCE_WAIT_MS,
+	);
+	fetchAppearance(apiUrl, projectKey, request.signal).then(
+		(appearance) => {
+			clearTimeout(fallback);
+			if (request.signal.aborted) return;
+			cacheAppearance(apiUrl, projectKey, appearance);
+			target.setProjectAppearance(appearance);
+		},
+		() => {
+			clearTimeout(fallback);
+			if (!request.signal.aborted) target.setProjectAppearance(cached);
+		},
+	);
 }
 
 /** Sets (or clears with `null`) the current user. May be called before `init`. */
@@ -193,6 +251,8 @@ export function close(): void {
 
 /** Removes the widget, restores patched globals and clears all state. */
 export function destroy(): void {
+	appearanceRequest?.abort();
+	appearanceRequest = null;
 	widget?.destroy();
 	widget = null;
 	user = null;

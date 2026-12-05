@@ -1,0 +1,1 @@
+ALTER TABLE "project" ADD COLUMN "widget_appearance" jsonb;

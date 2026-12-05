@@ -50,7 +50,7 @@ test("a bug reported from the widget is triaged, discussed and answered back to 
 		await site.mouse.move(box.x + 160, box.y + 90, { steps: 4 });
 		await site.mouse.up();
 		await expect(editor.getByRole("button", { name: "Undo" })).toBeEnabled();
-		await editor.getByRole("button", { name: "Done" }).click();
+		await editor.getByRole("button", { name: "Attach" }).click();
 		await expect(
 			widget.getByRole("img", { name: "Annotated screenshot" }),
 		).toBeVisible();
@@ -59,7 +59,7 @@ test("a bug reported from the widget is triaged, discussed and answered back to 
 			.getByRole("textbox", { name: "What went wrong?" })
 			.fill(message);
 		await widget.getByRole("button", { name: "Send" }).click();
-		await expect(widget.getByText("Thanks! We got it.")).toBeVisible();
+		await expect(widget.getByText("Thanks, it's sent")).toBeVisible();
 	});
 
 	await test.step("the report waits in Triage with its evidence", async () => {
@@ -179,19 +179,21 @@ test("a bug reported from the widget is triaged, discussed and answered back to 
 		const inbox = site.getByRole("dialog", { name: "My reports" });
 		await expect(inbox).toBeVisible();
 		await inbox.getByRole("button", { name: new RegExp(message) }).click();
-		await expect(inbox).toContainText(
+		// The conversation is titled with the report.
+		const conversation = site.getByRole("dialog", { name: message });
+		await expect(conversation).toContainText(
 			"Thanks Rita, we found it. A fix ships tomorrow.",
 		);
-		await expect(inbox).not.toContainText("payment sandbox");
+		await expect(conversation).not.toContainText("payment sandbox");
 		await a11y(site, "widget conversation", {
 			include: "[data-tattle-widget]",
 		});
 
-		await inbox
+		await conversation
 			.getByRole("textbox", { name: "Your reply" })
 			.fill("Great, thank you!");
-		await inbox.getByRole("button", { name: "Send" }).click();
-		await expect(inbox).toContainText("Great, thank you!");
+		await conversation.getByRole("button", { name: "Send" }).click();
+		await expect(conversation).toContainText("Great, thank you!");
 	});
 
 	await test.step("the team sees the reporter's answer on the issue", async () => {

@@ -4,6 +4,38 @@ export type TattleStrings = Strings;
 export type TattleType = "bug" | "feature";
 export type Locale = "fr" | "en";
 export type Position = "bottom-right" | "bottom-left";
+/** The screen edge of the button and the panel. */
+export type Side = "left" | "right";
+/**
+ * The floating button: "label", a pill with an icon and words ("Feedback?"),
+ * or "round", the icon alone in a circle.
+ */
+export type ButtonStyle = "label" | "round";
+/**
+ * The floating button's shape: "label" (an icon and words, "Feedback?"),
+ * "round" (the icon alone, 52 px), "small" (a 44 px circle), "tab" (a vertical
+ * tab on the screen's edge) or "none" (no button: the app calls `open()`).
+ */
+export type LauncherShape = "label" | "round" | "small" | "tab" | "none";
+/** The icon on the button: a speech bubble or a bug. */
+export type LauncherIcon = "bubble" | "bug";
+
+/**
+ * The widget's look as set for the project in the dashboard (Settings →
+ * Widget). Anything the app's code sets wins over it.
+ */
+export interface ProjectAppearance {
+	launcher?: LauncherShape;
+	side?: Side;
+	/** The words on the button, by language. */
+	text?: { en?: string; fr?: string };
+	/** #rrggbb. Absent: ink. */
+	accent?: string;
+	colorScheme?: ColorScheme;
+	icon?: LauncherIcon;
+	/** On a phone, the "label" button folds into a circle while the page scrolls. */
+	foldOnScroll?: boolean;
+}
 /** "system" follows `prefers-color-scheme`. */
 export type ColorScheme = "light" | "dark" | "system";
 
@@ -79,19 +111,46 @@ export interface InitOptions {
 	projectKey: string;
 	/** Base URL of the server, e.g. "https://tattle.example.com". */
 	apiUrl?: string;
-	/** Default "bottom-right". */
-	position?: Position;
-	/** Default true. */
+	/**
+	 * "bottom-right" or "bottom-left" ("right" and "left" also work; for the
+	 * "tab" button, its edge). Default: the project's setting, else the right.
+	 */
+	position?: Position | Side;
+	/**
+	 * false: no floating button, the app opens the widget with `open()`.
+	 * true: a button even if the project's settings hide it.
+	 * Default: the project's setting, else a button.
+	 */
 	showButton?: boolean;
+	/**
+	 * The button: "label" (an icon and "Feedback?") or "round" (the icon
+	 * alone). Kept for older code: `launcher` says the same and more.
+	 */
+	buttonStyle?: ButtonStyle;
+	/**
+	 * The button's shape: "label", "round", "small", "tab" or "none". Wins over
+	 * `buttonStyle`. Default: the project's setting, else "label".
+	 */
+	launcher?: LauncherShape;
+	/** The icon on the button. Default: the project's setting, else "bubble". */
+	icon?: LauncherIcon;
+	/**
+	 * On a phone, the "label" button folds into a circle while the page
+	 * scrolls down. Default: the project's setting, else true.
+	 */
+	foldOnScroll?: boolean;
 	/** Default from navigator.language ("fr" if it starts with "fr", else "en"). */
 	locale?: Locale;
-	/** CSS color, default "#2f55c9". Same as `theme.accent`. */
+	/**
+	 * CSS color. Default: the project's accent, else ink: "#18181b", and
+	 * "#f4f4f5" in dark mode. Same as `theme.accent`.
+	 */
 	accentColor?: string;
 	/** Colors, font and corner radius, to match your app's design. */
 	theme?: TattleTheme;
 	/**
-	 * Default "system". When `theme` sets surface colors (background, text…)
-	 * without `theme.dark`, it defaults to "light" instead.
+	 * Default "system", or the project's setting. When `theme` sets surface
+	 * colors (background, text…) without `theme.dark`, it defaults to "light".
 	 */
 	colorScheme?: ColorScheme;
 	/** Replaces any of the widget's texts. */

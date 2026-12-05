@@ -8,6 +8,7 @@ export const settings = {
 	nav: {
 		general: "General",
 		install: "Install the widget",
+		widget: "Widget",
 		keys: "Keys and identity",
 		origins: "Allowed sites",
 		chat: "Discord and Slack",
@@ -247,6 +248,83 @@ export const settings = {
 			"Under “Let me select individual events”, then Add webhook. GitHub sends a test right away.",
 		stepPingWait: "Waiting for GitHub's test…",
 		stepPingTitle: "Test received",
+	},
+	widget: {
+		title: "Widget",
+		description:
+			"How the widget looks on your sites and in your apps. What your code sets (data-* attributes, init options, props) always wins over these settings.",
+		preview: "Preview",
+		previewClosed: "On a page",
+		previewOpen: "Open",
+		previewLabel: "Preview of the widget",
+		button: "Button",
+		shapes: {
+			label: {
+				name: "Round and words",
+				description: "The bubble and the words. People see what it is for.",
+			},
+			round: {
+				name: "Round",
+				description: "The icon alone, 52 px. Discreet and familiar.",
+			},
+			small: {
+				name: "Small round",
+				description: "44 px, the smallest touch target. Almost invisible.",
+			},
+			tab: {
+				name: "Tab on the edge",
+				description:
+					"A vertical tab against the edge. Never covers a button of the site.",
+			},
+			none: {
+				name: "No button",
+				description: "Your app opens the widget itself, with Tattle.open().",
+			},
+		},
+		position: "Position",
+		sides: { right: "Bottom right", left: "Bottom left" },
+		edges: { right: "Right edge", left: "Left edge" },
+		words: "Words on the button",
+		wordsHint:
+			"Shown by “Round and words” and the tab. Empty: the default words.",
+		wordsEnglish: "English",
+		wordsFrench: "French",
+		icon: "Icon",
+		icons: { bubble: "Speech bubble", bug: "Bug" },
+		accent: "Color",
+		accentInk: "Ink (default)",
+		accentInkHint:
+			"Near black by day, near white by night. Goes with every site.",
+		accentCustom: "Your color",
+		accentValue: "Hex color",
+		accentPick: "Pick a color",
+		accentInvalid: "Use a hex color, like #1f7a4d.",
+		contrastGood: (text: string, ratio: string) =>
+			`Text in ${text} on it: ${ratio}:1, easy to read.`,
+		contrastLow: (text: string, ratio: string) =>
+			`Text in ${text} on it: ${ratio}:1, hard to read. Pick a darker or lighter color (4.5:1 or more).`,
+		textWhite: "white",
+		textInk: "ink",
+		scheme: "Theme",
+		schemes: {
+			system: "Auto (follows the device)",
+			light: "Light",
+			dark: "Dark",
+		},
+		fold: "Fold into a circle while scrolling on phones",
+		foldHint: "Only for “Round and words”.",
+		reset: "Back to the defaults",
+		saved: "Widget settings saved",
+		codeWins:
+			"Each setting has its code option: data-launcher, data-position, data-icon, data-accent-color, data-color-scheme, data-fold-on-scroll and data-show-button on the script tag, the same names in Tattle.init() and on TattleProvider.",
+		sample: {
+			title: "Send feedback",
+			bug: "Report a bug",
+			feature: "Suggest an idea",
+			message: "What went wrong?",
+			capture: "Capture the screen",
+			send: "Send",
+		},
 	},
 	portal: {
 		title: "Public feature requests",
