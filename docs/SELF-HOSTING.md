@@ -278,12 +278,75 @@ choice under their name → **Language** (on Auto, the language of their browser
 an invitation, and the reporter's device language for replies and the "shipped" notice. Nothing to
 set on the server. [TRANSLATING.md](TRANSLATING.md) has the details.
 
-**S3.** Screenshots are stored in the `storage` volume by default. To keep them in a bucket
-instead (AWS S3, Cloudflare R2, Scaleway, OVH, Backblaze…), set `STORAGE_DRIVER=s3` and the
-`S3_…` settings described in `.env`. The bucket stays private.
+**S3.** Screenshots are stored in the `storage` volume by default (`/data/storage` in the
+container). To keep them in a bucket instead, set `STORAGE_DRIVER=s3` and the `S3_…` settings:
+
+| Where | Settings |
+| --- | --- |
+| **The disk** (default) | `STORAGE_DRIVER=local`. Nothing else: keep the volume mounted at `/data`. |
+| **Cloudflare R2** | `STORAGE_DRIVER=s3`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_ENDPOINT=https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, or `https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com` for a bucket in the EU jurisdiction. Leave `S3_REGION` empty: Tattle uses `auto`. |
+| **AWS S3** | `STORAGE_DRIVER=s3`, `S3_BUCKET`, `S3_REGION` (the bucket's, e.g. `eu-west-3`), `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` of an IAM user allowed `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` and `s3:ListBucket` on the bucket. No `S3_ENDPOINT`. |
+| **Other S3-compatible** (Scaleway, OVH, Backblaze B2, MinIO, Garage, RustFS…) | `STORAGE_DRIVER=s3`, `S3_BUCKET`, the keys, `S3_ENDPOINT` from the provider, `S3_REGION` if it names one, and `S3_FORCE_PATH_STYLE=true` for the self-hosted ones (MinIO, Garage, RustFS). |
+
+`S3_PREFIX` (e.g. `tattle/`) puts the files in a folder of the bucket. Keep the bucket private, with
+no public access: the app serves each screenshot through a short-lived signed link.
+
+<details>
+<summary>Cloudflare R2, click by click</summary>
+
+1. In the Cloudflare dashboard, **Storage & databases → R2 → Create bucket**. Name it (e.g.
+   `tattle-screenshots`). To keep the files in the EU, under **Location** choose **Specify
+   jurisdiction → European Union (EU)**. Leave public access off.
+2. **R2 → Overview → API Tokens: Manage → Create Account API token** (or a User API token).
+   Permissions: **Object Read & Write**, **Apply to specific buckets only**, and pick the bucket.
+3. Copy the **Access Key ID** into `S3_ACCESS_KEY_ID` and the **Secret Access Key** into
+   `S3_SECRET_ACCESS_KEY`: the secret is shown only once.
+4. `S3_ENDPOINT` is the S3 address on that page, **without** the bucket's name at the end; with
+   `.eu.` in it for an EU bucket. `S3_BUCKET` is the bucket's name.
+
+</details>
+
+With `STORAGE_DRIVER=s3`, the app checks the bucket each time it starts: it writes, reads, lists and
+deletes a small `.tattle-storage-check` file under `S3_PREFIX`. If one step fails, it does not start,
+and its logs say what to fix after `Cannot start:` (unknown key, wrong secret, missing bucket,
+unreachable endpoint, missing permission).
 
 Apply any change with `docker compose up -d`. If something is wrong, the app stops and its logs
 say what (see [Troubleshooting](#11-troubleshooting)).
+
+### Move screenshots between the disk and a bucket
+
+Changing `STORAGE_DRIVER` does not move the files already stored. The image includes a command
+that copies them, either way: `node storage-copy.mjs --from local --to s3` (or `--from s3 --to
+local`). It reads the same settings as the app (`STORAGE_DIR` for the disk, the `S3_…` ones for the
+bucket), copies every file, skips the ones already in the target with the same size (so it can run
+again), never deletes anything, and ends with a count of copied, skipped and failed files (it exits
+with an error if one failed: run it again). Add `--dry-run` to see what it would copy. It also lists
+the screenshots the database refers to that the source does not have: those were lost before, and
+there is nothing to copy.
+
+From the disk to a bucket, with Docker Compose:
+
+1. Add the `S3_…` settings to `.env`, but keep `STORAGE_DRIVER=local`, then `docker compose up -d`.
+   The app still uses the disk.
+2. Copy: `docker compose exec app node storage-copy.mjs --from local --to s3` (try `--dry-run`
+   first).
+3. Set `STORAGE_DRIVER=s3` in `.env`, then `docker compose up -d`. The app checks the bucket as it
+   starts.
+4. Copy again, the same command, for the screenshots received between steps 2 and 3. Keep the
+   volume mounted at `/data` until then.
+5. Check: run it once more, it should say `0 copied` and `0 failed`; open a few reports and their
+   screenshots in the app.
+6. Only then, delete the old files yourself (after a [backup](#make-a-backup) if you like):
+   `docker compose exec app sh -c 'rm -rf /data/storage/*'`.
+
+From a bucket to the disk, the same with `--from s3 --to local` and `STORAGE_DRIVER=local` in step 3;
+in step 6, empty the bucket from your provider's dashboard.
+
+On a panel (EasyPanel, Coolify, Dokploy…), the same steps: change the environment in the panel and
+redeploy instead of `docker compose up -d`, and run the command in the app service's console
+(EasyPanel: the service → **Console**; Coolify: the resource → **Terminal**):
+`node storage-copy.mjs --from local --to s3`.
 
 ## 9. Backups
 
