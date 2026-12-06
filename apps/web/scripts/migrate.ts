@@ -1,8 +1,14 @@
-// Runs before the server starts (see the Dockerfile): checks the environment,
-// waits for Postgres, then applies the SQL migrations in ./drizzle.
+// Runs before the server starts (see the Dockerfile): checks the environment
+// and the screenshot bucket, waits for Postgres, then applies the SQL
+// migrations in ./drizzle.
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { setupCodeLogLine } from "../src/lib/setup-code";
+import {
+	checkBucket,
+	s3Settings,
+	storageProblems,
+} from "../src/server/storage-config";
 
 const problems: string[] = [];
 const databaseUrl = process.env.DATABASE_URL;
@@ -37,23 +43,7 @@ if (process.env.MIN_PASSWORD_LENGTH) {
 		);
 	}
 }
-if (process.env.STORAGE_DRIVER === "s3") {
-	for (const name of [
-		"S3_BUCKET",
-		"S3_ACCESS_KEY_ID",
-		"S3_SECRET_ACCESS_KEY",
-	]) {
-		if (!process.env[name])
-			problems.push(`${name} is missing (STORAGE_DRIVER=s3).`);
-	}
-} else if (
-	process.env.STORAGE_DRIVER &&
-	process.env.STORAGE_DRIVER !== "local"
-) {
-	problems.push(
-		`STORAGE_DRIVER must be "local" or "s3", not "${process.env.STORAGE_DRIVER}".`,
-	);
-}
+problems.push(...storageProblems(process.env));
 if (process.env.REPORT_RETENTION_DAYS) {
 	const days = Number(process.env.REPORT_RETENTION_DAYS);
 	if (!Number.isInteger(days) || days < 1) {
@@ -89,6 +79,20 @@ if (process.env.SMTP_HOST) {
 if (problems.length > 0) {
 	console.error(`Cannot start:\n- ${problems.join("\n- ")}`);
 	process.exit(1);
+}
+
+// A wrong bucket setting would only show when the first screenshot arrives:
+// try it now, once, and stop with what to fix.
+if (process.env.STORAGE_DRIVER === "s3") {
+	const settings = s3Settings(process.env);
+	const problem = await checkBucket(settings);
+	if (problem) {
+		console.error(`Cannot start:\n- ${problem}`);
+		process.exit(1);
+	}
+	console.log(
+		`Screenshots are stored in bucket "${settings.bucket}"${settings.prefix ? ` under "${settings.prefix}"` : ""}.`,
+	);
 }
 
 const db = drizzle(databaseUrl as string);
