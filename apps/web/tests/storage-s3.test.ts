@@ -69,6 +69,20 @@ describe("the S3 backend", () => {
 		});
 	});
 
+	it("uses region auto for a Cloudflare R2 endpoint unless S3_REGION is set", async () => {
+		await runtime.dispose();
+		vi.stubEnv("S3_REGION", "");
+		vi.stubEnv("S3_FORCE_PATH_STYLE", "");
+		vi.stubEnv("S3_ENDPOINT", "https://abc123.eu.r2.cloudflarestorage.com");
+		runtime = ManagedRuntime.make(Storage.layer);
+		await use((s) => s.put("a.png", new Uint8Array([1])));
+		expect(s3.config).toMatchObject({
+			region: "auto",
+			endpoint: "https://abc123.eu.r2.cloudflarestorage.com",
+			forcePathStyle: false,
+		});
+	});
+
 	it("needs S3_BUCKET", async () => {
 		await runtime.dispose();
 		vi.stubEnv("S3_BUCKET", "");

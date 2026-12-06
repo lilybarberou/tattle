@@ -6,11 +6,11 @@ import {
 	GetObjectCommand,
 	ListObjectsV2Command,
 	PutObjectCommand,
-	S3Client,
 } from "@aws-sdk/client-s3";
 import { Context, Effect, Layer } from "effect";
 import { env } from "./env";
 import { localized, NotFound, StorageError } from "./errors";
+import { contentTypeFor, makeS3Client, s3Settings } from "./storage-config";
 
 type Backend = {
 	readonly put: (
@@ -55,21 +55,10 @@ const localBackend = (): Backend => {
  * The bucket stays private; files are served through /api/v1/files.
  */
 const s3Backend = (): Backend => {
-	const bucket = process.env.S3_BUCKET;
-	if (!bucket) throw new Error("S3_BUCKET is not set");
-	const client = new S3Client({
-		region: process.env.S3_REGION ?? "us-east-1",
-		endpoint: process.env.S3_ENDPOINT || undefined,
-		forcePathStyle: process.env.S3_FORCE_PATH_STYLE === "true",
-		credentials:
-			process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY
-				? {
-						accessKeyId: process.env.S3_ACCESS_KEY_ID,
-						secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
-					}
-				: undefined,
-	});
-	const prefixed = (key: string) => `${process.env.S3_PREFIX ?? ""}${key}`;
+	const settings = s3Settings();
+	const bucket = settings.bucket;
+	const client = makeS3Client(settings);
+	const prefixed = (key: string) => `${settings.prefix}${key}`;
 	const removeKeys = async (keys: ReadonlyArray<string>) => {
 		for (let i = 0; i < keys.length; i += 1000) {
 			const batch = keys.slice(i, i + 1000);
@@ -132,15 +121,6 @@ const s3Backend = (): Backend => {
 
 export const storageDriver = () =>
 	process.env.STORAGE_DRIVER === "s3" ? "s3" : "local";
-
-const contentTypeFor = (key: string) =>
-	key.endsWith(".png")
-		? "image/png"
-		: key.endsWith(".webp")
-			? "image/webp"
-			: key.endsWith(".jpg")
-				? "image/jpeg"
-				: "application/octet-stream";
 
 /** Screenshots and other files. STORAGE_DRIVER picks the disk or an S3 bucket. */
 export class Storage extends Context.Service<
