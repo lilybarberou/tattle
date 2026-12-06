@@ -2,10 +2,12 @@ import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { clamp, useVertical } from "../anim";
 import { KineticText } from "../components/Kinetic";
 import { Scene } from "../components/Scene";
+import { useCopy } from "../i18n";
 import { dark, fonts } from "../theme";
 
 /** Blurred fragments of a broken app, drifting in depth behind the words. */
 const Debris: React.FC = () => {
+	const t = useCopy().hook;
 	const frame = useCurrentFrame();
 	const vertical = useVertical();
 	const items = [
@@ -70,7 +72,7 @@ const Debris: React.FC = () => {
 					}}
 				>
 					<span style={{ width: 10, height: 10, borderRadius: 5, background: dark.negative }} />
-					Une erreur est survenue
+					{t.toast}
 				</div>
 			),
 		},
@@ -93,7 +95,7 @@ const Debris: React.FC = () => {
 						fontWeight: 600,
 					}}
 				>
-					Payer · · ·
+					{t.pay}
 				</div>
 			),
 		},
@@ -126,6 +128,7 @@ const Debris: React.FC = () => {
 };
 
 export const Hook: React.FC = () => {
+	const t = useCopy().hook;
 	const vertical = useVertical();
 	const size = vertical ? 104 : 112;
 	return (
@@ -140,7 +143,7 @@ export const Hook: React.FC = () => {
 				}}
 			>
 				<KineticText
-					text="Vos utilisateurs | voient les bugs."
+					text={t.line1}
 					delay={6}
 					stagger={4}
 					size={size}
@@ -148,7 +151,7 @@ export const Hook: React.FC = () => {
 					maxWidth={vertical ? 900 : 1500}
 				/>
 				<KineticText
-					text="Vous, *rarement.*"
+					text={t.line2}
 					delay={44}
 					stagger={6}
 					size={size}

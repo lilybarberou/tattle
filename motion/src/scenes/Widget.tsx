@@ -5,6 +5,7 @@ import { Eyebrow, KineticText, Subline } from "../components/Kinetic";
 import { Scene, Split, Tilt } from "../components/Scene";
 import { Browser, ShopPage } from "../components/Shop";
 import { WIcon } from "../components/WidgetIcons";
+import { useCopy } from "../i18n";
 import { light } from "../theme";
 
 const W = 1180;
@@ -27,8 +28,6 @@ const T = {
 	sendClick: 284,
 	success: 300,
 };
-
-const MESSAGE = "Le paiement échoue quand je clique sur « Payer ».";
 
 // Panel geometry (stage coordinates), from packages/widget/src/ui/styles.ts.
 const PANEL = { x: W - 20 - 380, w: 380, h: 500, bottom: H - 84 };
@@ -63,7 +62,7 @@ const TOOLBAR = { w: 530, h: 50 };
 const TOOLBAR_X = (W - TOOLBAR.w) / 2;
 const TOOLBAR_Y = H - 16 - TOOLBAR.h;
 
-const Field: React.FC<{ label: string; children: React.ReactNode; top: number }> = ({
+const Field: React.FC<{ label: React.ReactNode; children: React.ReactNode; top: number }> = ({
 	label,
 	children,
 	top,
@@ -75,9 +74,11 @@ const Field: React.FC<{ label: string; children: React.ReactNode; top: number }>
 );
 
 const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
+	const copy = useCopy();
+	const w = copy.widget;
 	const open = springAt(frame, fps, T.openClick + 2, SPRING.snappy);
 	const focused = frame >= T.fieldClick;
-	const text = typed(MESSAGE, frame, T.typeStart, 0.95);
+	const text = typed(copy.report, frame, T.typeStart, 0.95);
 	const caret = focused && frame < T.captureClick && Math.floor(frame / 8) % 2 === 0;
 	const hasShot = frame >= T.editorOut + 4;
 	const shotIn = springAt(frame, fps, T.editorOut + 4, SPRING.snappy);
@@ -119,7 +120,7 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 					justifyContent: "space-between",
 				}}
 			>
-				<span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-.01em" }}>Envoyer un retour</span>
+				<span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-.01em" }}>{w.panelTitle}</span>
 				<span style={{ width: 32, height: 32, display: "grid", placeItems: "center", color: light.muted }}>
 					<WIcon name="close" size={20} />
 				</span>
@@ -142,8 +143,8 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 					}}
 				>
 					{[
-						{ icon: "bug" as const, label: "Signaler un bug", on: true },
-						{ icon: "idea" as const, label: "Suggérer une idée", on: false },
+						{ icon: "bug" as const, label: w.bug, on: true },
+						{ icon: "idea" as const, label: w.idea, on: false },
 					].map((b) => (
 						<div
 							key={b.label}
@@ -165,7 +166,7 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 						</div>
 					))}
 				</div>
-				<Field label="Que s'est-il passé ?" top={Y.label}>
+				<Field label={w.messageLabel} top={Y.label}>
 					<div
 						style={{
 							height: 120,
@@ -177,7 +178,7 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 							color: text ? light.text : light.muted,
 						}}
 					>
-						{text || "Décrivez ce qui s'est passé et ce que vous attendiez…"}
+						{text || w.placeholder}
 						{caret && (
 							<span
 								style={{
@@ -246,8 +247,8 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 							</div>
 							<div style={{ display: "flex", gap: 6 }}>
 								{[
-									{ icon: "edit" as const, label: "Modifier", color: light.text },
-									{ icon: "trash" as const, label: "Supprimer", color: light.danger },
+									{ icon: "edit" as const, label: w.edit, color: light.text },
+									{ icon: "trash" as const, label: w.remove, color: light.danger },
 								].map((b) => (
 									<span
 										key={b.label}
@@ -286,15 +287,15 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 								}}
 							>
 								<WIcon name="camera" size={20} color={ACCENT} />
-								Capturer l'écran
+								{w.capture}
 							</div>
 							<div style={{ fontSize: 12, color: light.muted, marginTop: 6 }}>
-								Facultatif : joignez une capture annotée de la page.
+								{w.captureHint}
 							</div>
 						</>
 					)}
 				</div>
-				<Field label="Votre e-mail (facultatif)" top={Y.emailLabel}>
+				<Field label={w.emailLabel} top={Y.emailLabel}>
 					<div
 						style={{
 							height: 41,
@@ -304,7 +305,7 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 							color: light.text,
 						}}
 					>
-						marie@exemple.fr
+						{copy.email}
 					</div>
 				</Field>
 				<div
@@ -337,7 +338,7 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 							}}
 						/>
 					)}
-					{sending ? "Envoi…" : "Envoyer"}
+					{sending ? w.sending : w.send}
 				</div>
 			</div>
 			{/* success */}
@@ -369,7 +370,7 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 					>
 						<WIcon name="check" size={26} color={ACCENT} />
 					</div>
-					<div style={{ fontSize: 15, fontWeight: 600 }}>Merci ! C'est bien reçu.</div>
+					<div style={{ fontSize: 15, fontWeight: 600 }}>{w.success}</div>
 				</div>
 			)}
 		</div>
@@ -377,6 +378,7 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 };
 
 const Editor: React.FC<{ frame: number }> = ({ frame }) => {
+	const w = useCopy().widget;
 	const inT = progress(frame, T.editorIn, 12);
 	const outT = progress(frame, T.editorOut, 12);
 	const vis = inT * (1 - outT);
@@ -483,7 +485,7 @@ const Editor: React.FC<{ frame: number }> = ({ frame }) => {
 						fontSize: 13.5,
 					}}
 				>
-					Annuler
+					{w.cancel}
 				</span>
 				<span
 					style={{
@@ -500,7 +502,7 @@ const Editor: React.FC<{ frame: number }> = ({ frame }) => {
 					}}
 				>
 					<WIcon name="check" size={17} />
-					Terminer
+					{w.done}
 				</span>
 			</div>
 		</div>
@@ -517,6 +519,7 @@ function cameraZoom(frame: number) {
 }
 
 const Stage: React.FC = () => {
+	const copy = useCopy();
 	const frame = useCurrentFrame();
 	const { fps } = useVideoConfig();
 	const zoom = cameraZoom(frame);
@@ -546,7 +549,7 @@ const Stage: React.FC = () => {
 	];
 	return (
 		<div style={{ position: "relative", width: W, height: H }}>
-			<Browser width={W} height={H} url="lune.example/panier">
+			<Browser width={W} height={H} url={copy.url.cart}>
 				<div
 					style={{
 						position: "absolute",
@@ -616,6 +619,7 @@ const Stage: React.FC = () => {
 };
 
 export const Widget: React.FC = () => {
+	const w = useCopy().widget;
 	const vertical = useVertical();
 	return (
 		<Scene>
@@ -637,15 +641,15 @@ export const Widget: React.FC = () => {
 				}}
 				caption={
 					<div style={{ display: "flex", flexDirection: "column", gap: vertical ? 28 : 26 }}>
-						<Eyebrow index="01" label="Signaler" delay={4} size={vertical ? 26 : 20} />
+						<Eyebrow index="01" label={w.eyebrow} delay={4} size={vertical ? 26 : 20} />
 						<KineticText
-							text="Un bug ? *Signalé* sans quitter l'app."
+							text={w.title}
 							delay={8}
 							size={vertical ? 84 : 70}
 							maxWidth={vertical ? 940 : 560}
 						/>
 						<Subline
-							text="Capture annotée, message, envoi. Le widget tient en une balise <script>."
+							text={w.sub}
 							delay={24}
 							size={vertical ? 34 : 26}
 							maxWidth={vertical ? 900 : 520}

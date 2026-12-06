@@ -26,6 +26,7 @@ import { Face, Kbd, PriorityIcon } from "../components/Glyphs";
 import { Eyebrow, KineticText, Subline } from "../components/Kinetic";
 import { Scene, Split, Tilt } from "../components/Scene";
 import { ShopPage } from "../components/Shop";
+import { type Copy, useCopy } from "../i18n";
 import { dark, fonts, light } from "../theme";
 
 const W = 1600;
@@ -59,18 +60,18 @@ type Item = {
 	signals?: string;
 	shot?: boolean;
 };
-const NEW: Item = {
+const newItem = (copy: Copy): Item => ({
 	n: 42,
 	who: "Marie Dupont",
 	when: "now",
-	title: "Le paiement échoue quand je clique sur « Payer ».",
+	title: copy.report,
 	type: "bug",
 	signals: "1 error · 1 failed",
 	shot: true,
-};
-const OTHERS: Item[] = [
-	{ n: 41, who: "Thomas Roux", when: "2 h", title: "L'export CSV est vide sur Safari", type: "bug", signals: "1 failed" },
-	{ n: 39, who: "Inès Benali", when: "Yesterday", title: "Pouvoir dupliquer une commande", type: "feature" },
+});
+const others = (copy: Copy): Item[] => [
+	{ n: 41, who: "Thomas Roux", when: "2 h", title: copy.triage.csv, type: "bug", signals: "1 failed" },
+	{ n: 39, who: "Inès Benali", when: "Yesterday", title: copy.triage.duplicate, type: "feature" },
 ];
 
 const NavItem: React.FC<{ icon: typeof InboxIcon; label: string; active?: boolean; count?: number }> = ({
@@ -338,6 +339,7 @@ const Detail: React.FC<{
 	index: number;
 	total: number;
 }> = ({ frame, fps, item, priority, assignee, pressed, index, total }) => {
+	const copy = useCopy();
 	const s = (d: number) => springAt(frame, fps, d, SPRING.soft);
 	const stag = (d: number) => ({
 		opacity: s(d),
@@ -389,8 +391,8 @@ const Detail: React.FC<{
 				<div style={{ fontSize: 20, lineHeight: "28px", fontWeight: 600, ...stag(base + 3) }}>{item.title}</div>
 				<div style={{ fontSize: 15, lineHeight: "24px", marginTop: 8, ...stag(base + 6) }}>
 					{item.n === 42
-						? "Le bouton tourne sans fin, puis une erreur s'affiche."
-						: "Le fichier se télécharge mais il ne contient que l'en-tête."}
+						? copy.detail
+						: copy.triage.csvDetail}
 				</div>
 				{item.shot && (
 					<div
@@ -452,8 +454,8 @@ const Detail: React.FC<{
 							))}
 						</div>
 						{[
-							["14:02:07", "navigate", "/panier", false],
-							["14:02:15", "click", "« Payer 84,00 € »", false],
+							["14:02:07", "navigate", copy.url.cartPath, false],
+							["14:02:15", "click", copy.clickPay, false],
 							["14:02:16", "failed", "POST /api/checkout 500", true],
 							["14:02:16", "error", "TypeError: Cannot read properties of undefined", true],
 						].map(([t, k, m, bad]) => (
@@ -512,14 +514,14 @@ const Detail: React.FC<{
 				<div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 10, fontSize: 13.5 }}>
 					{(item.n === 42
 						? [
-								["Page", "lune.example/panier"],
+								["Page", copy.url.cart],
 								["Browser", "Chrome 131"],
 								["System", "macOS 15"],
 								["Release", "1.4.2"],
 								["Sent", "just now"],
 							]
 						: [
-								["Page", "lune.example/compte"],
+								["Page", copy.url.account],
 								["Browser", "Safari 18"],
 								["Release", "1.4.2"],
 								["Sent", "2 hours ago"],
@@ -693,6 +695,9 @@ const KeyCap: React.FC<{ frame: number }> = ({ frame }) => {
 };
 
 const Stage: React.FC = () => {
+	const copy = useCopy();
+	const NEW = newItem(copy);
+	const OTHERS = others(copy);
 	const frame = useCurrentFrame();
 	const { fps } = useVideoConfig();
 	const insert = springAt(frame, fps, T.newRow, SPRING.snappy);
@@ -956,6 +961,7 @@ const Stage: React.FC = () => {
 };
 
 export const Triage: React.FC = () => {
+	const t = useCopy().triage;
 	const vertical = useVertical();
 	const frame = useCurrentFrame();
 	const swap = progress(frame, T.agent - 6, 12);
@@ -985,9 +991,9 @@ export const Triage: React.FC = () => {
 							gap: vertical ? 28 : 16,
 						}}
 					>
-						<Eyebrow index="03" label="Trier" delay={2} size={vertical ? 26 : 20} />
+						<Eyebrow index="03" label={t.eyebrow} delay={2} size={vertical ? 26 : 20} />
 						<KineticText
-							text="Votre équipe trie en *quelques* *touches.*"
+							text={t.title}
 							delay={6}
 							size={vertical ? 84 : 64}
 							align={vertical ? "left" : "center"}
@@ -996,7 +1002,7 @@ export const Triage: React.FC = () => {
 						<div style={{ position: "relative", alignSelf: "stretch", height: vertical ? 100 : 40 }}>
 							<div style={{ position: "absolute", inset: 0, opacity: 1 - swap }}>
 								<Subline
-									text="Priorité, assignation, accepter : tout se fait au clavier."
+									text={t.sub}
 									delay={20}
 									size={vertical ? 34 : 26}
 									align={vertical ? "left" : "center"}
@@ -1011,7 +1017,7 @@ export const Triage: React.FC = () => {
 								}}
 							>
 								<Subline
-									text="Ou confiez le tri à un agent, via MCP."
+									text={t.agent}
 									delay={T.agent - 6}
 									size={vertical ? 34 : 26}
 									align={vertical ? "left" : "center"}

@@ -8,6 +8,7 @@ import { Logo } from "./scenes/Logo";
 import { Outro } from "./scenes/Outro";
 import { Triage } from "./scenes/Triage";
 import { Widget } from "./scenes/Widget";
+import { type Lang, LangContext } from "./i18n";
 import { fonts } from "./theme";
 
 /** Scenes in order; each overlaps the previous one by OVERLAP frames for the cross-dissolve. */
@@ -30,37 +31,42 @@ const starts = SCENES.reduce<number[]>((acc, s, i) => {
 export const TOTAL = starts[starts.length - 1] + SCENES[SCENES.length - 1].duration;
 
 export type PromoProps = {
+	/** Language of every word on screen. French is the original film. */
+	lang: Lang;
 	/** Optional soundtrack under public/, e.g. "audio/soundtrack.mp3". */
 	soundtrack: string | null;
 	soundtrackVolume: number;
 };
 
 export const promoSchemaDefaults: PromoProps = {
+	lang: "fr",
 	soundtrack: null,
 	soundtrackVolume: 0.8,
 };
 
-export const Promo: React.FC<PromoProps> = ({ soundtrack, soundtrackVolume }) => {
+export const Promo: React.FC<PromoProps> = ({ lang = "fr", soundtrack, soundtrackVolume }) => {
 	const frame = useCurrentFrame();
 	const fadeOut = interpolate(frame, [TOTAL - 20, TOTAL], [0, 1], clamp);
 	return (
-		<AbsoluteFill style={{ fontFamily: fonts.sans, WebkitFontSmoothing: "antialiased" }}>
-			<Background />
-			{SCENES.map(({ id, duration, Component }, i) => (
-				<Sequence key={id} name={id} from={starts[i]} durationInFrames={duration}>
-					<Component />
-				</Sequence>
-			))}
-			<AbsoluteFill style={{ background: "#000", opacity: fadeOut, pointerEvents: "none" }} />
-			{soundtrack && (
-				<Audio
-					src={staticFile(soundtrack)}
-					volume={(f) =>
-						soundtrackVolume *
-						interpolate(f, [0, 15, TOTAL - 45, TOTAL], [0, 1, 1, 0], clamp)
-					}
-				/>
-			)}
-		</AbsoluteFill>
+		<LangContext.Provider value={lang}>
+			<AbsoluteFill style={{ fontFamily: fonts.sans, WebkitFontSmoothing: "antialiased" }}>
+				<Background />
+				{SCENES.map(({ id, duration, Component }, i) => (
+					<Sequence key={id} name={id} from={starts[i]} durationInFrames={duration}>
+						<Component />
+					</Sequence>
+				))}
+				<AbsoluteFill style={{ background: "#000", opacity: fadeOut, pointerEvents: "none" }} />
+				{soundtrack && (
+					<Audio
+						src={staticFile(soundtrack)}
+						volume={(f) =>
+							soundtrackVolume *
+							interpolate(f, [0, 15, TOTAL - 45, TOTAL], [0, 1, 1, 0], clamp)
+						}
+					/>
+				)}
+			</AbsoluteFill>
+		</LangContext.Provider>
 	);
 };

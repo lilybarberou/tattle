@@ -5,6 +5,7 @@ import { StatusIcon } from "../components/Glyphs";
 import { Eyebrow, KineticText, Subline } from "../components/Kinetic";
 import { Scene } from "../components/Scene";
 import { WIcon } from "../components/WidgetIcons";
+import { useCopy } from "../i18n";
 import { dark, fonts, light } from "../theme";
 
 const T = { merged: 34, beam1: 42, done: 64, beam2: 80, fixed: 102, reply: 118 };
@@ -138,6 +139,7 @@ const PrCard: React.FC<{ box: Box; frame: number }> = ({ box, frame }) => {
 };
 
 const IssueCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, frame, fps }) => {
+	const copy = useCopy();
 	const done = frame >= T.done;
 	const pop = springAt(frame, fps, T.done, SPRING.bouncy);
 	const ring = progress(frame, T.done, 22);
@@ -149,9 +151,7 @@ const IssueCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, fr
 				<span style={{ fontFamily: fonts.mono }}>#42</span>
 				<span style={{ marginLeft: "auto" }}>Tattle</span>
 			</div>
-			<div style={{ fontSize: 20, fontWeight: 600, marginTop: 12, lineHeight: 1.3 }}>
-				Le paiement échoue quand je clique sur « Payer ».
-			</div>
+			<div style={{ fontSize: 20, fontWeight: 600, marginTop: 12, lineHeight: 1.3 }}>{copy.report}</div>
 			<div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 16, fontSize: 16 }}>
 				<span style={{ position: "relative", width: 20, height: 20, display: "grid", placeItems: "center" }}>
 					{done && (
@@ -196,6 +196,8 @@ const IssueCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, fr
 };
 
 const InboxCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, frame, fps }) => {
+	const copy = useCopy();
+	const t = copy.fix;
 	const fixed = frame >= T.fixed;
 	const pop = interpolate(frame, [T.fixed, T.fixed + 4, T.fixed + 12], [0, 1, 0], clamp);
 	const reply = springAt(frame, fps, T.reply, SPRING.snappy);
@@ -206,7 +208,7 @@ const InboxCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, fr
 				<span style={{ width: 32, height: 32, display: "grid", placeItems: "center", color: light.muted }}>
 					<WIcon name="back" size={20} />
 				</span>
-				<span style={{ fontSize: 15, fontWeight: 650 }}>Mes signalements</span>
+				<span style={{ fontSize: 15, fontWeight: 650 }}>{t.myReports}</span>
 				<span
 					style={{ marginLeft: "auto", width: 32, height: 32, display: "grid", placeItems: "center", color: light.muted }}
 				>
@@ -214,7 +216,7 @@ const InboxCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, fr
 				</span>
 			</div>
 			<div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start" }}>
-				<span style={{ fontWeight: 650, fontSize: 15 }}>Le paiement échoue quand je clique sur « Payer ».</span>
+				<span style={{ fontWeight: 650, fontSize: 15 }}>{copy.report}</span>
 				<span
 					style={{
 						flex: "none",
@@ -227,7 +229,7 @@ const InboxCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, fr
 						transform: `scale(${1 + pop * 0.2})`,
 					}}
 				>
-					{fixed ? "Corrigé" : "En cours"}
+					{fixed ? t.fixed : t.inProgress}
 				</span>
 			</div>
 			<div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 14, fontSize: 14 }}>
@@ -240,8 +242,8 @@ const InboxCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, fr
 						background: "#e8f0f2",
 					}}
 				>
-					<span style={{ display: "block", fontSize: 11.5, color: light.muted, marginBottom: 2 }}>Vous</span>
-					Le bouton tourne sans fin, puis une erreur s'affiche.
+					<span style={{ display: "block", fontSize: 11.5, color: light.muted, marginBottom: 2 }}>{t.you}</span>
+					{copy.detail}
 				</div>
 				<div
 					style={{
@@ -255,8 +257,8 @@ const InboxCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, fr
 						transformOrigin: "bottom left",
 					}}
 				>
-					<span style={{ display: "block", fontSize: 11.5, color: light.muted, marginBottom: 2 }}>L'équipe</span>
-					C'est corrigé dans la 1.4.3. Merci pour le signalement !
+					<span style={{ display: "block", fontSize: 11.5, color: light.muted, marginBottom: 2 }}>{t.team}</span>
+					{t.reply}
 				</div>
 			</div>
 		</Card>
@@ -307,6 +309,7 @@ const Beam: React.FC<{
 };
 
 export const Fix: React.FC = () => {
+	const t = useCopy().fix;
 	const frame = useCurrentFrame();
 	const { fps, width, height } = useVideoConfig();
 	const vertical = useVertical();
@@ -337,16 +340,16 @@ export const Fix: React.FC = () => {
 						gap: vertical ? 28 : 16,
 					}}
 				>
-					<Eyebrow index="04" label="Corriger" delay={2} size={vertical ? 26 : 20} />
+					<Eyebrow index="04" label={t.eyebrow} delay={2} size={vertical ? 26 : 20} />
 					<KineticText
-						text="Pull request fusionnée, bug *corrigé.*"
+						text={t.title}
 						delay={6}
 						size={vertical ? 84 : 64}
 						align={vertical ? "left" : "center"}
 						maxWidth={vertical ? 940 : 1600}
 					/>
 					<Subline
-						text="Et la personne qui l'a signalé le sait."
+						text={t.sub}
 						delay={T.fixed - 10}
 						size={vertical ? 34 : 26}
 						align={vertical ? "left" : "center"}

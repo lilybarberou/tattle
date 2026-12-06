@@ -13,6 +13,7 @@ import { Face } from "../components/Glyphs";
 import { Eyebrow, KineticText, Subline } from "../components/Kinetic";
 import { Scene } from "../components/Scene";
 import { ShopPage } from "../components/Shop";
+import { type Copy, useCopy } from "../i18n";
 import { dark, fonts, light } from "../theme";
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -23,27 +24,29 @@ const Mono: React.FC<{ children: React.ReactNode; color?: string; size?: number 
 	size = 16,
 }) => <span style={{ fontFamily: fonts.mono, fontSize: size, color }}>{children}</span>;
 
-const STEPS: Array<{ t: string; k: string; m: React.ReactNode; bad?: boolean }> = [
-	{ t: "14:02:07", k: "navigate", m: "/panier" },
-	{ t: "14:02:15", k: "click", m: "« Payer 84,00 € »" },
+const steps = (copy: Copy): Array<{ t: string; k: string; m: React.ReactNode; bad?: boolean }> => [
+	{ t: "14:02:07", k: "navigate", m: copy.url.cartPath },
+	{ t: "14:02:15", k: "click", m: copy.clickPay },
 	{ t: "14:02:16", k: "failed", m: "POST /api/checkout 500", bad: true },
 	{ t: "14:02:16", k: "error", m: "TypeError: … 'total'", bad: true },
 	{ t: "", k: "sent", m: "The report was sent." },
 ];
 
-const CARDS: Array<{
+const cards = (
+	copy: Copy,
+): Array<{
 	id: string;
 	title: string;
 	icon: typeof GlobeIcon;
 	body: React.ReactNode;
-}> = [
+}> => [
 	{
 		id: "steps",
-		title: "Étapes avant l'envoi",
+		title: copy.context.steps,
 		icon: ListOrderedIcon,
 		body: (
 			<div style={{ display: "flex", flexDirection: "column" }}>
-				{STEPS.map((s) => (
+				{steps(copy).map((s) => (
 					<div
 						key={s.t + s.k}
 						style={{
@@ -68,7 +71,7 @@ const CARDS: Array<{
 	},
 	{
 		id: "console",
-		title: "Console",
+		title: copy.context.console,
 		icon: TerminalIcon,
 		body: (
 			<Mono color={dark.negative} size={15}>
@@ -78,7 +81,7 @@ const CARDS: Array<{
 	},
 	{
 		id: "network",
-		title: "Réseau",
+		title: copy.context.network,
 		icon: GlobeIcon,
 		body: (
 			<div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -101,27 +104,27 @@ const CARDS: Array<{
 	},
 	{
 		id: "device",
-		title: "Appareil",
+		title: copy.context.device,
 		icon: MonitorIcon,
 		body: (
 			<Rows
 				rows={[
-					["Navigateur", "Chrome 131"],
-					["Système", "macOS 15"],
-					["Écran", "1440 × 900"],
+					[copy.context.browser, "Chrome 131"],
+					[copy.context.system, "macOS 15"],
+					[copy.context.screen, "1440 × 900"],
 				]}
 			/>
 		),
 	},
 	{
 		id: "account",
-		title: "Compte",
+		title: copy.context.account,
 		icon: UserIcon,
 		body: (
 			<Rows
 				rows={[
 					["id", "u_8f2c"],
-					["email", "marie@exemple.fr"],
+					["email", copy.email],
 					["plan", "Pro"],
 				]}
 				mono
@@ -130,7 +133,7 @@ const CARDS: Array<{
 	},
 	{
 		id: "release",
-		title: "Version",
+		title: copy.context.release,
 		icon: TagIcon,
 		body: (
 			<div style={{ display: "flex", alignItems: "baseline", gap: 14 }}>
@@ -184,6 +187,7 @@ const LAYOUT = {
 };
 
 const ReportCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, frame, fps }) => {
+	const copy = useCopy();
 	const s = springAt(frame, fps, 8, SPRING.snappy);
 	const scale = box.w / 540;
 	const glow = 0.5 + 0.5 * Math.sin(frame / 12);
@@ -213,7 +217,7 @@ const ReportCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, f
 				<Face name="Marie Dupont" size={28} />
 				<div style={{ flex: 1 }}>
 					<div style={{ fontWeight: 600, fontSize: 16 }}>Marie Dupont</div>
-					<div style={{ color: dark.muted, fontSize: 13 }}>marie@exemple.fr</div>
+					<div style={{ color: dark.muted, fontSize: 13 }}>{copy.email}</div>
 				</div>
 				<span
 					style={{
@@ -225,11 +229,11 @@ const ReportCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, f
 						padding: "3px 10px",
 					}}
 				>
-					Nouveau · Bug
+					{copy.context.badge}
 				</span>
 			</div>
 			<div style={{ fontSize: 18.5, fontWeight: 600, lineHeight: 1.35, letterSpacing: "-0.01em" }}>
-				Le paiement échoue quand je clique sur « Payer ».
+				{copy.report}
 			</div>
 			<div style={{ display: "flex", gap: 14, alignItems: "flex-end", flex: 1 }}>
 				<div
@@ -268,10 +272,10 @@ const ReportCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, f
 				</div>
 				<div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13.5, color: dark.muted }}>
 					<span style={{ display: "flex", gap: 7, alignItems: "center" }}>
-						<ImageIcon size={15} /> Capture annotée
+						<ImageIcon size={15} /> {copy.context.shot}
 					</span>
 					<span style={{ color: dark.negative }}>1 error · 1 failed</span>
-					<span>lune.example/panier</span>
+					<span>{copy.url.cart}</span>
 				</div>
 			</div>
 		</div>
@@ -413,6 +417,8 @@ const Connectors: React.FC<{
 };
 
 export const Context: React.FC = () => {
+	const copy = useCopy();
+	const t = copy.context;
 	const frame = useCurrentFrame();
 	const { fps, width, height } = useVideoConfig();
 	const vertical = useVertical();
@@ -435,16 +441,16 @@ export const Context: React.FC = () => {
 						gap: vertical ? 28 : 18,
 					}}
 				>
-					<Eyebrow index="02" label="Comprendre" delay={2} size={vertical ? 26 : 20} />
+					<Eyebrow index="02" label={t.eyebrow} delay={2} size={vertical ? 26 : 20} />
 					<KineticText
-						text="Le rapport arrive avec *tout* son contexte."
+						text={t.title}
 						delay={6}
 						size={vertical ? 84 : 64}
 						align={vertical ? "left" : "center"}
 						maxWidth={vertical ? 940 : 1600}
 					/>
 					<Subline
-						text="Étapes, erreurs, requêtes, appareil et compte : joints automatiquement."
+						text={t.sub}
 						delay={20}
 						size={vertical ? 34 : 26}
 						align={vertical ? "left" : "center"}
@@ -461,7 +467,7 @@ export const Context: React.FC = () => {
 						width={width}
 						height={height}
 					/>
-					{CARDS.map((c, i) => (
+					{cards(copy).map((c, i) => (
 						<InfoCard
 							key={c.id}
 							box={L.cards[c.id]}

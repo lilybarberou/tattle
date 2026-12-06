@@ -1,3 +1,4 @@
+import { useCopy } from "../i18n";
 import { light } from "../theme";
 
 /** A fictional shop's cart page, the app the reporter is using. 1180×716. */
@@ -5,13 +6,12 @@ export const ShopPage: React.FC<{ spinnerAngle?: number; showToast?: number }> =
 	spinnerAngle = 0,
 	showToast = 1,
 }) => {
+	const t = useCopy().shop;
 	const ink = "#18181b";
 	const muted = "#71717a";
 	const line = "#ececef";
-	const items = [
-		{ name: "Lampe Orbe", meta: "Laiton · 1", price: "64,00 €", tint: "#f2e6d3" },
-		{ name: "Ampoule E27 ambrée", meta: "Lot de 2", price: "20,00 €", tint: "#f6eedf" },
-	];
+	const tints = ["#f2e6d3", "#f6eedf"];
+	const items = t.items.map((it, i) => ({ ...it, tint: tints[i] }));
 	return (
 		<div
 			style={{
@@ -36,14 +36,16 @@ export const ShopPage: React.FC<{ spinnerAngle?: number; showToast?: number }> =
 				<span style={{ fontWeight: 700, fontSize: 20, letterSpacing: "-0.02em" }}>
 					lune<span style={{ color: "#c9a46a" }}>.</span>
 				</span>
-				<span style={{ color: muted }}>Luminaires</span>
-				<span style={{ color: muted }}>Ampoules</span>
-				<span style={{ color: muted }}>Journal</span>
+				{t.nav.map((n) => (
+					<span key={n} style={{ color: muted }}>
+						{n}
+					</span>
+				))}
 			</div>
 			<div style={{ display: "flex", gap: 36, padding: "36px 40px" }}>
 				<div style={{ flex: 1 }}>
-					<div style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.02em" }}>Votre panier</div>
-					<div style={{ color: muted, marginTop: 4 }}>2 articles</div>
+					<div style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.02em" }}>{t.cart}</div>
+					<div style={{ color: muted, marginTop: 4 }}>{t.count}</div>
 					<div style={{ marginTop: 26, display: "flex", flexDirection: "column", gap: 14 }}>
 						{items.map((it) => (
 							<div
@@ -101,10 +103,10 @@ export const ShopPage: React.FC<{ spinnerAngle?: number; showToast?: number }> =
 						gap: 12,
 					}}
 				>
-					<Row label="Sous-total" value="84,00 €" muted={muted} />
-					<Row label="Livraison" value="Offerte" muted={muted} />
+					<Row label={t.subtotal} value={t.amount} muted={muted} />
+					<Row label={t.shipping} value={t.free} muted={muted} />
 					<div style={{ height: 1, background: line, margin: "4px 0" }} />
-					<Row label="Total" value="84,00 €" bold muted={muted} />
+					<Row label={t.total} value={t.amount} bold muted={muted} />
 					<div
 						style={{
 							marginTop: 8,
@@ -130,7 +132,7 @@ export const ShopPage: React.FC<{ spinnerAngle?: number; showToast?: number }> =
 								transform: `rotate(${spinnerAngle}deg)`,
 							}}
 						/>
-						Payer 84,00 €
+						{t.pay}
 					</div>
 				</div>
 			</div>
@@ -171,8 +173,8 @@ export const ShopPage: React.FC<{ spinnerAngle?: number; showToast?: number }> =
 					!
 				</span>
 				<div>
-					<div style={{ fontWeight: 600 }}>Une erreur est survenue</div>
-					<div style={{ color: muted, fontSize: 13.5 }}>Le paiement n'a pas pu aboutir.</div>
+					<div style={{ fontWeight: 600 }}>{t.errorTitle}</div>
+					<div style={{ color: muted, fontSize: 13.5 }}>{t.errorBody}</div>
 				</div>
 			</div>
 		</div>

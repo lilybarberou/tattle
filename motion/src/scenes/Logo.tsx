@@ -3,9 +3,11 @@ import { clamp, SPRING, springAt, useVertical } from "../anim";
 import { BrandMark } from "../components/Brand";
 import { Subline } from "../components/Kinetic";
 import { Scene } from "../components/Scene";
+import { useCopy } from "../i18n";
 import { dark } from "../theme";
 
 export const Logo: React.FC = () => {
+	const t = useCopy().logo;
 	const frame = useCurrentFrame();
 	const { fps } = useVideoConfig();
 	const vertical = useVertical();
@@ -79,7 +81,7 @@ export const Logo: React.FC = () => {
 				</div>
 				<div style={{ position: "absolute", top: vertical ? 1120 : 690, left: 0, right: 0 }}>
 					<Subline
-						text="Bugs et idées, signalés depuis vos apps."
+						text={t.tagline}
 						delay={30}
 						size={vertical ? 46 : 40}
 						align="center"

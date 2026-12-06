@@ -3,11 +3,11 @@ import { clamp, SPRING, springAt, useVertical } from "../anim";
 import { BrandMark } from "../components/Brand";
 import { KineticText } from "../components/Kinetic";
 import { Scene } from "../components/Scene";
+import { useCopy } from "../i18n";
 import { dark, fonts } from "../theme";
 
-const PILLS = ["Auto-hébergé", "Open source", "Prêt pour les agents (MCP)"];
-
 export const Outro: React.FC = () => {
+	const t = useCopy().outro;
 	const frame = useCurrentFrame();
 	const { fps } = useVideoConfig();
 	const vertical = useVertical();
@@ -52,7 +52,7 @@ export const Outro: React.FC = () => {
 						</span>
 					</div>
 					<KineticText
-						text={vertical ? "Signalé. | Compris. | *Corrigé.*" : "Signalé. Compris. *Corrigé.*"}
+						text={vertical ? t.lineVertical : t.line}
 						delay={12}
 						stagger={7}
 						size={vertical ? 110 : 96}
@@ -67,7 +67,7 @@ export const Outro: React.FC = () => {
 							maxWidth: vertical ? 900 : undefined,
 						}}
 					>
-						{PILLS.map((p, i) => {
+						{t.pills.map((p, i) => {
 							const s = springAt(frame, fps, 40 + i * 5, SPRING.snappy);
 							return (
 								<span
