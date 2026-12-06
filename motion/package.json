@@ -6,6 +6,7 @@
     "studio": "remotion studio",
     "render": "remotion render TattlePromo out/tattle-promo-16x9.mp4 && remotion render TattlePromoVertical out/tattle-promo-9x16.mp4",
     "render:landscape": "remotion render TattlePromo out/tattle-promo-16x9.mp4",
+    "render:landscape:en": "remotion render TattlePromo out/tattle-promo-16x9-en.mp4 --props='{\"lang\":\"en\"}'",
     "render:vertical": "remotion render TattlePromoVertical out/tattle-promo-9x16.mp4",
     "typecheck": "tsc --noEmit"
   },
