@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 
-# ---- Build: install the workspace, build the widget, the app and the migrator.
+# ---- Build: install the workspace, build the widget, the app, the migrator
+# and the storage copy command.
 # The output is plain JavaScript, so this stage runs on the builder's own
 # platform: building arm64 under emulation is slow and can hang in vite.
 FROM --platform=$BUILDPLATFORM node:24-alpine AS build
@@ -13,9 +14,11 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm --filter @tattle/widget build \
  && pnpm --filter web build \
- && pnpm --filter web build:migrate
+ && pnpm --filter web build:migrate \
+ && pnpm --filter web build:storage-copy
 
-# ---- Run: only the bundled server, the migrator and the SQL migrations.
+# ---- Run: only the bundled server, the migrator, the storage copy command
+# (node storage-copy.mjs --help) and the SQL migrations.
 FROM node:24-alpine
 WORKDIR /app
 # Shown in the app, on /health and to agents. The release workflow sets them.
@@ -30,6 +33,7 @@ ENV TATTLE_BUILD_VERSION=$TATTLE_BUILD_VERSION \
     MIGRATIONS_DIR=/app/drizzle
 COPY --from=build /repo/apps/web/.output ./.output
 COPY --from=build /repo/apps/web/dist/migrate.mjs ./migrate.mjs
+COPY --from=build /repo/apps/web/dist/storage-copy.mjs ./storage-copy.mjs
 COPY --from=build /repo/apps/web/drizzle ./drizzle
 RUN mkdir -p /data/storage && chown -R node:node /data
 USER node
