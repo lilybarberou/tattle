@@ -14,7 +14,7 @@ const T: Copy<{
 }> = {
 	en: {
 		play: "Play the film · 44 s",
-		meta: "No sound · in French · loads on click",
+		meta: "No sound · loads on click",
 		label:
 			"Film: Marie reports a blocked payment on the Lune shop, the report arrives with its context, the team triages it, a pull request fixes it.",
 		pause: "Pause the film",
@@ -30,8 +30,19 @@ const T: Copy<{
 	},
 };
 
-const SRC = "/media/promo.mp4";
-const POSTER = "/media/promo-poster.webp";
+/** The film of each language, and its poster: the same frame, at 31 s. */
+const MEDIA: Copy<{ src: string; poster: string; poster800: string }> = {
+	en: {
+		src: "/media/promo-en.mp4",
+		poster: "/media/promo-poster-en.webp",
+		poster800: "/media/promo-poster-en-800.webp",
+	},
+	fr: {
+		src: "/media/promo.mp4",
+		poster: "/media/promo-poster.webp",
+		poster800: "/media/promo-poster-800.webp",
+	},
+};
 
 /**
  * How the film starts:
@@ -53,11 +64,13 @@ function savesData() {
 }
 
 /**
- * The 44-second film, in the hero. The poster comes with the page; the
- * 2.1 MB of video are asked for only when it starts playing.
+ * The 44-second film, in the hero, in the page's language. The poster comes
+ * with the page; the 2.1 MB of video are asked for only when it starts
+ * playing.
  */
 export function Video({ lang }: { lang: Lang }) {
 	const t = T[lang];
+	const media = MEDIA[lang];
 	const [mode, setMode] = useState<Mode>("wait");
 	const [loaded, setLoaded] = useState(false);
 	const [showing, setShowing] = useState(false);
@@ -142,8 +155,8 @@ export function Video({ lang }: { lang: Lang }) {
 			{/* biome-ignore lint/performance/noImgElement: static export, no image optimiser */}
 			<img
 				className="film-still"
-				src={POSTER}
-				srcSet="/media/promo-poster-800.webp 800w, /media/promo-poster.webp 1600w"
+				src={media.poster}
+				srcSet={`${media.poster800} 800w, ${media.poster} 1600w`}
 				sizes="(max-width: 760px) 100vw, 880px"
 				alt=""
 				width={1600}
@@ -156,8 +169,8 @@ export function Video({ lang }: { lang: Lang }) {
 				<video
 					ref={video}
 					className={showing ? "on" : undefined}
-					src={SRC}
-					poster={POSTER}
+					src={media.src}
+					poster={media.poster}
 					width={1600}
 					height={900}
 					muted
