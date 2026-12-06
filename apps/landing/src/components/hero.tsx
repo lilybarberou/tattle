@@ -46,7 +46,7 @@ const T: Copy<{
 			"AGPL-3.0 · MIT",
 		],
 		caption:
-			"44 seconds, no sound, in French: Marie reports a blocked payment, the report arrives with its proof, the team triages it and a pull request fixes it.",
+			"44 seconds, no sound: Marie reports a blocked payment, the report arrives with its proof, the team triages it and a pull request fixes it.",
 	},
 	fr: {
 		section: "Accueil",
