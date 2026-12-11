@@ -3,7 +3,7 @@
 # ---- Build: install the workspace, build the widget, the app and the migrator.
 # The output is plain JavaScript, so this stage runs on the builder's own
 # platform: building arm64 under emulation is slow and can hang in vite.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+FROM --platform=$BUILDPLATFORM node:24.24.0-alpine AS build
 WORKDIR /repo
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -16,7 +16,7 @@ RUN pnpm --filter @tattle/widget build \
  && pnpm --filter web build:migrate
 
 # ---- Run: only the bundled server, the migrator and the SQL migrations.
-FROM node:24-alpine
+FROM node:24.24.0-alpine
 WORKDIR /app
 # Shown in the app, on /health and to agents. The release workflow sets them.
 ARG TATTLE_BUILD_VERSION=dev
