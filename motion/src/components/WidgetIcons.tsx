@@ -22,12 +22,12 @@ const bodies = {
 
 export type WIconName = keyof typeof bodies;
 
-export const WIcon: React.FC<{ name: WIconName; size?: number; color?: string; style?: React.CSSProperties }> = ({
-	name,
-	size = 20,
-	color = "currentColor",
-	style,
-}) => (
+export const WIcon: React.FC<{
+	name: WIconName;
+	size?: number;
+	color?: string;
+	style?: React.CSSProperties;
+}> = ({ name, size = 20, color = "currentColor", style }) => (
 	<svg
 		viewBox="0 0 24 24"
 		width={size}

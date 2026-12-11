@@ -63,7 +63,12 @@ export const KineticText: React.FC<{
 				const out =
 					exitAt === undefined
 						? 0
-						: interpolate(frame, [exitAt + i * 1.5, exitAt + 10 + i * 1.5], [0, 1], clamp);
+						: interpolate(
+								frame,
+								[exitAt + i * 1.5, exitAt + 10 + i * 1.5],
+								[0, 1],
+								clamp,
+							);
 				return (
 					<span
 						// biome-ignore lint/suspicious/noArrayIndexKey: words are static
@@ -93,12 +98,12 @@ export const KineticText: React.FC<{
 };
 
 /** "01 — Signaler": a small mono label with a growing rule. */
-export const Eyebrow: React.FC<{ index: string; label: string; delay?: number; size?: number }> = ({
-	index,
-	label,
-	delay = 0,
-	size = 20,
-}) => {
+export const Eyebrow: React.FC<{
+	index: string;
+	label: string;
+	delay?: number;
+	size?: number;
+}> = ({ index, label, delay = 0, size = 20 }) => {
 	const frame = useCurrentFrame();
 	const { fps } = useVideoConfig();
 	const s = springAt(frame, fps, delay, SPRING.soft);
@@ -138,7 +143,14 @@ export const Subline: React.FC<{
 	align?: "left" | "center";
 	maxWidth?: number;
 	color?: string;
-}> = ({ text, delay = 0, size, align = "left", maxWidth, color = "#a3a3a8" }) => {
+}> = ({
+	text,
+	delay = 0,
+	size,
+	align = "left",
+	maxWidth,
+	color = "#a3a3a8",
+}) => {
 	const frame = useCurrentFrame();
 	const { fps } = useVideoConfig();
 	const s = springAt(frame, fps, delay, SPRING.soft);

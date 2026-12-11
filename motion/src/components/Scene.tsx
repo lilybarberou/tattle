@@ -1,4 +1,9 @@
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+	AbsoluteFill,
+	interpolate,
+	useCurrentFrame,
+	useVideoConfig,
+} from "remotion";
 import { clamp, ease, easeInOut } from "../anim";
 
 /** Pan target at `frame` from [frame, x] keyframes, eased between each pair. */
@@ -7,7 +12,11 @@ export function panAt(keys: Array<[number, number]>, frame: number) {
 	for (let i = 0; i < keys.length - 1; i++) {
 		const [fa, xa] = keys[i];
 		const [fb, xb] = keys[i + 1];
-		if (frame <= fb) return interpolate(frame, [fa, fb], [xa, xb], { ...clamp, easing: easeInOut });
+		if (frame <= fb)
+			return interpolate(frame, [fa, fb], [xa, xb], {
+				...clamp,
+				easing: easeInOut,
+			});
 	}
 	return keys[keys.length - 1][1];
 }
@@ -25,11 +34,19 @@ export const Scene: React.FC<{
 }> = ({ children, enter = 12, exit = 12, exitScale = 0.96 }) => {
 	const frame = useCurrentFrame();
 	const { durationInFrames } = useVideoConfig();
-	const inT = interpolate(frame, [0, enter], [0, 1], { ...clamp, easing: ease });
-	const outT = interpolate(frame, [durationInFrames - exit, durationInFrames], [0, 1], {
+	const inT = interpolate(frame, [0, enter], [0, 1], {
 		...clamp,
 		easing: ease,
 	});
+	const outT = interpolate(
+		frame,
+		[durationInFrames - exit, durationInFrames],
+		[0, 1],
+		{
+			...clamp,
+			easing: ease,
+		},
+	);
 	return (
 		<AbsoluteFill
 			style={{
@@ -57,17 +74,30 @@ export const Split: React.FC<{
 	captionW?: number;
 	/** Portrait only: show the stage larger and pan across it, following these [frame, x] targets. */
 	pan?: { scale: number; keys: Array<[number, number]> };
-}> = ({ caption, stage, stageW, stageH, mode = "side", captionW = 560, pan }) => {
+}> = ({
+	caption,
+	stage,
+	stageW,
+	stageH,
+	mode = "side",
+	captionW = 560,
+	pan,
+}) => {
 	const { width, height } = useVideoConfig();
 	const frame = useCurrentFrame();
 	const vertical = height > width;
 	if (vertical && pan) {
 		const scale = pan.scale;
 		const fx = panAt(pan.keys, frame);
-		const left = Math.min(0, Math.max(width - stageW * scale, width / 2 - fx * scale));
+		const left = Math.min(
+			0,
+			Math.max(width - stageW * scale, width / 2 - fx * scale),
+		);
 		return (
 			<AbsoluteFill>
-				<div style={{ position: "absolute", left: 72, right: 72, top: 190 }}>{caption}</div>
+				<div style={{ position: "absolute", left: 72, right: 72, top: 190 }}>
+					{caption}
+				</div>
 				<div
 					style={{
 						position: "absolute",
@@ -88,7 +118,9 @@ export const Split: React.FC<{
 		const scale = Math.min((width - 64) / stageW, (height - 720) / stageH);
 		return (
 			<AbsoluteFill>
-				<div style={{ position: "absolute", left: 72, right: 72, top: 190 }}>{caption}</div>
+				<div style={{ position: "absolute", left: 72, right: 72, top: 190 }}>
+					{caption}
+				</div>
 				<div
 					style={{
 						position: "absolute",
@@ -107,10 +139,15 @@ export const Split: React.FC<{
 	}
 	if (mode === "top") {
 		const top = 250;
-		const scale = Math.min((width - 160) / stageW, (height - top - 50) / stageH);
+		const scale = Math.min(
+			(width - 160) / stageW,
+			(height - top - 50) / stageH,
+		);
 		return (
 			<AbsoluteFill>
-				<div style={{ position: "absolute", left: 120, right: 120, top: 70 }}>{caption}</div>
+				<div style={{ position: "absolute", left: 120, right: 120, top: 70 }}>
+					{caption}
+				</div>
 				<div
 					style={{
 						position: "absolute",
@@ -170,7 +207,10 @@ export const Tilt: React.FC<{
 }> = ({ children, delay = 0, from = { rx: 14, ry: -10, z: -220 } }) => {
 	const frame = useCurrentFrame();
 	const { fps } = useVideoConfig();
-	const t = interpolate(frame - delay, [0, fps * 1.1], [0, 1], { ...clamp, easing: ease });
+	const t = interpolate(frame - delay, [0, fps * 1.1], [0, 1], {
+		...clamp,
+		easing: ease,
+	});
 	const drift = Math.sin(frame / 50) * 0.6;
 	return (
 		<div style={{ perspective: 2400, width: "100%", height: "100%" }}>

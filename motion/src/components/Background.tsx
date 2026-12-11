@@ -41,9 +41,15 @@ export const Background: React.FC = () => {
 				}}
 			/>
 			<svg
+				aria-hidden="true"
 				width={width}
 				height={height}
-				style={{ position: "absolute", inset: 0, opacity: 0.07, mixBlendMode: "overlay" }}
+				style={{
+					position: "absolute",
+					inset: 0,
+					opacity: 0.07,
+					mixBlendMode: "overlay",
+				}}
 			>
 				<filter id="grain">
 					<feTurbulence

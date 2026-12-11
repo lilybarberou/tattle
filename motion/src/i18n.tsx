@@ -16,7 +16,11 @@ const fr = {
 	/** What she adds in the thread, and the issue's description. */
 	detail: "Le bouton tourne sans fin, puis une erreur s'affiche.",
 	email: "marie@exemple.fr",
-	url: { cart: "lune.example/panier", cartPath: "/panier", account: "lune.example/compte" },
+	url: {
+		cart: "lune.example/panier",
+		cartPath: "/panier",
+		account: "lune.example/compte",
+	},
 	/** The step "click" of the timeline. */
 	clickPay: "« Payer 84,00 € »",
 	hook: {
@@ -113,7 +117,11 @@ const en: Copy = {
 	report: "Payment fails when I click “Pay”.",
 	detail: "The button spins forever, then an error shows up.",
 	email: "marie@lune.example",
-	url: { cart: "lune.example/cart", cartPath: "/cart", account: "lune.example/account" },
+	url: {
+		cart: "lune.example/cart",
+		cartPath: "/cart",
+		account: "lune.example/account",
+	},
 	clickPay: "“Pay €84.00”",
 	hook: {
 		line1: "Your users | see the bugs.",
@@ -154,7 +162,10 @@ const en: Copy = {
 		remove: "Remove",
 		emailLabel: (
 			<>
-				Your email <span style={{ fontWeight: 400, color: light.muted }}>to get the reply</span>
+				Your email{" "}
+				<span style={{ fontWeight: 400, color: light.muted }}>
+					to get the reply
+				</span>
 			</>
 		),
 		send: "Send",

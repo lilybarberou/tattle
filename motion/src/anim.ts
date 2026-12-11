@@ -20,7 +20,8 @@ export const progress = (
 	start: number,
 	duration: number,
 	easing = ease,
-) => interpolate(frame, [start, start + duration], [0, 1], { ...clamp, easing });
+) =>
+	interpolate(frame, [start, start + duration], [0, 1], { ...clamp, easing });
 
 type SpringOpts = { damping?: number; stiffness?: number; mass?: number };
 
@@ -51,7 +52,12 @@ export function useVertical() {
 }
 
 /** Characters of `text` visible at `frame` when typing from `start` at `cps` chars/second. */
-export function typed(text: string, frame: number, start: number, perFrame = 1.2) {
+export function typed(
+	text: string,
+	frame: number,
+	start: number,
+	perFrame = 1.2,
+) {
 	const n = Math.max(0, Math.floor((frame - start) * perFrame));
 	return text.slice(0, n);
 }

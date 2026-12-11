@@ -28,7 +28,8 @@ const Debris: React.FC = () => {
 						whiteSpace: "nowrap",
 					}}
 				>
-					Uncaught TypeError: Cannot read properties of undefined (reading 'total')
+					Uncaught TypeError: Cannot read properties of undefined (reading
+					'total')
 				</div>
 			),
 		},
@@ -71,7 +72,14 @@ const Debris: React.FC = () => {
 						alignItems: "center",
 					}}
 				>
-					<span style={{ width: 10, height: 10, borderRadius: 5, background: dark.negative }} />
+					<span
+						style={{
+							width: 10,
+							height: 10,
+							borderRadius: 5,
+							background: dark.negative,
+						}}
+					/>
 					{t.toast}
 				</div>
 			),

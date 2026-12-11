@@ -1,4 +1,9 @@
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+	AbsoluteFill,
+	interpolate,
+	useCurrentFrame,
+	useVideoConfig,
+} from "remotion";
 import { clamp, SPRING, springAt, useVertical } from "../anim";
 import { BrandMark } from "../components/Brand";
 import { Subline } from "../components/Kinetic";
@@ -27,7 +32,8 @@ export const Logo: React.FC = () => {
 						width: 900,
 						height: 900,
 						borderRadius: "50%",
-						background: "radial-gradient(circle, rgba(79,179,200,0.28), transparent 62%)",
+						background:
+							"radial-gradient(circle, rgba(79,179,200,0.28), transparent 62%)",
 						opacity: glow,
 						transform: `scale(${0.6 + glow * 0.5})`,
 						filter: "blur(30px)",
@@ -79,7 +85,14 @@ export const Logo: React.FC = () => {
 						})}
 					</div>
 				</div>
-				<div style={{ position: "absolute", top: vertical ? 1120 : 690, left: 0, right: 0 }}>
+				<div
+					style={{
+						position: "absolute",
+						top: vertical ? 1120 : 690,
+						left: 0,
+						right: 0,
+					}}
+				>
 					<Subline
 						text={t.tagline}
 						delay={30}

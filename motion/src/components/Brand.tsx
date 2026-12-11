@@ -19,11 +19,11 @@ export const BrandMark: React.FC<{
 	</svg>
 );
 
-export const Wordmark: React.FC<{ size: number; color?: string; gap?: number }> = ({
-	size,
-	color = dark.text,
-	gap,
-}) => (
+export const Wordmark: React.FC<{
+	size: number;
+	color?: string;
+	gap?: number;
+}> = ({ size, color = dark.text, gap }) => (
 	<span
 		style={{
 			display: "inline-flex",

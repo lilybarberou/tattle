@@ -1,5 +1,10 @@
 import { BugIcon, GitMergeIcon, GitPullRequestIcon } from "lucide-react";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+	AbsoluteFill,
+	interpolate,
+	useCurrentFrame,
+	useVideoConfig,
+} from "remotion";
 import { clamp, ease, progress, SPRING, springAt, useVertical } from "../anim";
 import { StatusIcon } from "../components/Glyphs";
 import { Eyebrow, KineticText, Subline } from "../components/Kinetic";
@@ -8,7 +13,14 @@ import { WIcon } from "../components/WidgetIcons";
 import { useCopy } from "../i18n";
 import { dark, fonts, light } from "../theme";
 
-const T = { merged: 34, beam1: 42, done: 64, beam2: 80, fixed: 102, reply: 118 };
+const T = {
+	merged: 34,
+	beam1: 42,
+	done: 64,
+	beam2: 80,
+	fixed: 102,
+	reply: 118,
+};
 const CARD_W = 520;
 const MERGED = "#a371f7";
 const OPEN = "#3fb950";
@@ -30,12 +42,12 @@ const LAYOUT = {
 };
 const HEIGHTS = { pr: 210, issue: 186, widget: 232 };
 
-const Card: React.FC<{ box: Box; delay: number; children: React.ReactNode; lightCard?: boolean }> = ({
-	box,
-	delay,
-	children,
-	lightCard,
-}) => {
+const Card: React.FC<{
+	box: Box;
+	delay: number;
+	children: React.ReactNode;
+	lightCard?: boolean;
+}> = ({ box, delay, children, lightCard }) => {
 	const frame = useCurrentFrame();
 	const { fps } = useVideoConfig();
 	const s = springAt(frame, fps, delay, SPRING.snappy);
@@ -64,12 +76,12 @@ const Card: React.FC<{ box: Box; delay: number; children: React.ReactNode; light
 	);
 };
 
-const Pill: React.FC<{ color: string; bg: string; children: React.ReactNode; pop?: number }> = ({
-	color,
-	bg,
-	children,
-	pop = 0,
-}) => (
+const Pill: React.FC<{
+	color: string;
+	bg: string;
+	children: React.ReactNode;
+	pop?: number;
+}> = ({ color, bg, children, pop = 0 }) => (
 	<span
 		style={{
 			display: "inline-flex",
@@ -90,17 +102,42 @@ const Pill: React.FC<{ color: string; bg: string; children: React.ReactNode; pop
 
 const PrCard: React.FC<{ box: Box; frame: number }> = ({ box, frame }) => {
 	const merged = frame >= T.merged;
-	const pop = interpolate(frame, [T.merged, T.merged + 4, T.merged + 12], [0, 1, 0], clamp);
+	const pop = interpolate(
+		frame,
+		[T.merged, T.merged + 4, T.merged + 12],
+		[0, 1, 0],
+		clamp,
+	);
 	const c = merged ? MERGED : OPEN;
 	return (
 		<Card box={box} delay={4}>
-			<div style={{ display: "flex", alignItems: "center", gap: 10, color: dark.muted, fontSize: 14 }}>
+			<div
+				style={{
+					display: "flex",
+					alignItems: "center",
+					gap: 10,
+					color: dark.muted,
+					fontSize: 14,
+				}}
+			>
 				<span style={{ fontFamily: fonts.mono }}>lune/storefront</span>
 				<span>·</span>
 				<span style={{ fontFamily: fonts.mono }}>#318</span>
-				<span style={{ marginLeft: "auto", fontFamily: fonts.mono, fontSize: 13 }}>GitHub</span>
+				<span
+					style={{ marginLeft: "auto", fontFamily: fonts.mono, fontSize: 13 }}
+				>
+					GitHub
+				</span>
 			</div>
-			<div style={{ fontSize: 21, fontWeight: 600, marginTop: 12, letterSpacing: "-0.01em", lineHeight: 1.3 }}>
+			<div
+				style={{
+					fontSize: 21,
+					fontWeight: 600,
+					marginTop: 12,
+					letterSpacing: "-0.01em",
+					lineHeight: 1.3,
+				}}
+			>
 				Fix checkout total when the cart has a discount
 			</div>
 			<div
@@ -127,18 +164,35 @@ const PrCard: React.FC<{ box: Box; frame: number }> = ({ box, frame }) => {
 					Fixes Tattle #42
 				</span>
 			</div>
-			<div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 16 }}>
+			<div
+				style={{
+					display: "flex",
+					alignItems: "center",
+					gap: 12,
+					marginTop: 16,
+				}}
+			>
 				<Pill color="#fff" bg={c} pop={pop}>
-					{merged ? <GitMergeIcon size={16} /> : <GitPullRequestIcon size={16} />}
+					{merged ? (
+						<GitMergeIcon size={16} />
+					) : (
+						<GitPullRequestIcon size={16} />
+					)}
 					{merged ? "Merged" : "Open"}
 				</Pill>
-				<span style={{ color: dark.muted, fontSize: 14 }}>{merged ? "into main" : "wants to merge into main"}</span>
+				<span style={{ color: dark.muted, fontSize: 14 }}>
+					{merged ? "into main" : "wants to merge into main"}
+				</span>
 			</div>
 		</Card>
 	);
 };
 
-const IssueCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, frame, fps }) => {
+const IssueCard: React.FC<{ box: Box; frame: number; fps: number }> = ({
+	box,
+	frame,
+	fps,
+}) => {
 	const copy = useCopy();
 	const done = frame >= T.done;
 	const pop = springAt(frame, fps, T.done, SPRING.bouncy);
@@ -146,14 +200,47 @@ const IssueCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, fr
 	const act = springAt(frame, fps, T.done + 8, SPRING.soft);
 	return (
 		<Card box={box} delay={10}>
-			<div style={{ display: "flex", alignItems: "center", gap: 10, color: dark.muted, fontSize: 14 }}>
+			<div
+				style={{
+					display: "flex",
+					alignItems: "center",
+					gap: 10,
+					color: dark.muted,
+					fontSize: 14,
+				}}
+			>
 				<BugIcon size={15} />
 				<span style={{ fontFamily: fonts.mono }}>#42</span>
 				<span style={{ marginLeft: "auto" }}>Tattle</span>
 			</div>
-			<div style={{ fontSize: 20, fontWeight: 600, marginTop: 12, lineHeight: 1.3 }}>{copy.report}</div>
-			<div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 16, fontSize: 16 }}>
-				<span style={{ position: "relative", width: 20, height: 20, display: "grid", placeItems: "center" }}>
+			<div
+				style={{
+					fontSize: 20,
+					fontWeight: 600,
+					marginTop: 12,
+					lineHeight: 1.3,
+				}}
+			>
+				{copy.report}
+			</div>
+			<div
+				style={{
+					display: "flex",
+					alignItems: "center",
+					gap: 10,
+					marginTop: 16,
+					fontSize: 16,
+				}}
+			>
+				<span
+					style={{
+						position: "relative",
+						width: 20,
+						height: 20,
+						display: "grid",
+						placeItems: "center",
+					}}
+				>
 					{done && (
 						<span
 							style={{
@@ -166,7 +253,12 @@ const IssueCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, fr
 							}}
 						/>
 					)}
-					<span style={{ transform: `scale(${done ? 0.6 + 0.4 * pop : 1})`, display: "grid" }}>
+					<span
+						style={{
+							transform: `scale(${done ? 0.6 + 0.4 * pop : 1})`,
+							display: "grid",
+						}}
+					>
 						<StatusIcon status={done ? "done" : "in_review"} size={20} />
 					</span>
 				</span>
@@ -188,34 +280,73 @@ const IssueCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, fr
 			>
 				<GitMergeIcon size={15} color={dark.text} />
 				<span>
-					<span style={{ color: dark.text, fontWeight: 500 }}>GitHub</span> moved it to Done · just now
+					<span style={{ color: dark.text, fontWeight: 500 }}>GitHub</span>{" "}
+					moved it to Done · just now
 				</span>
 			</div>
 		</Card>
 	);
 };
 
-const InboxCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, frame, fps }) => {
+const InboxCard: React.FC<{ box: Box; frame: number; fps: number }> = ({
+	box,
+	frame,
+	fps,
+}) => {
 	const copy = useCopy();
 	const t = copy.fix;
 	const fixed = frame >= T.fixed;
-	const pop = interpolate(frame, [T.fixed, T.fixed + 4, T.fixed + 12], [0, 1, 0], clamp);
+	const pop = interpolate(
+		frame,
+		[T.fixed, T.fixed + 4, T.fixed + 12],
+		[0, 1, 0],
+		clamp,
+	);
 	const reply = springAt(frame, fps, T.reply, SPRING.snappy);
 	const accent = light.accent;
 	return (
 		<Card box={box} delay={16} lightCard>
-			<div style={{ display: "flex", alignItems: "center", gap: 4, margin: "-6px -6px 10px -10px" }}>
-				<span style={{ width: 32, height: 32, display: "grid", placeItems: "center", color: light.muted }}>
+			<div
+				style={{
+					display: "flex",
+					alignItems: "center",
+					gap: 4,
+					margin: "-6px -6px 10px -10px",
+				}}
+			>
+				<span
+					style={{
+						width: 32,
+						height: 32,
+						display: "grid",
+						placeItems: "center",
+						color: light.muted,
+					}}
+				>
 					<WIcon name="back" size={20} />
 				</span>
 				<span style={{ fontSize: 15, fontWeight: 650 }}>{t.myReports}</span>
 				<span
-					style={{ marginLeft: "auto", width: 32, height: 32, display: "grid", placeItems: "center", color: light.muted }}
+					style={{
+						marginLeft: "auto",
+						width: 32,
+						height: 32,
+						display: "grid",
+						placeItems: "center",
+						color: light.muted,
+					}}
 				>
 					<WIcon name="close" size={20} />
 				</span>
 			</div>
-			<div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start" }}>
+			<div
+				style={{
+					display: "flex",
+					justifyContent: "space-between",
+					gap: 10,
+					alignItems: "flex-start",
+				}}
+			>
 				<span style={{ fontWeight: 650, fontSize: 15 }}>{copy.report}</span>
 				<span
 					style={{
@@ -232,7 +363,15 @@ const InboxCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, fr
 					{fixed ? t.fixed : t.inProgress}
 				</span>
 			</div>
-			<div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 14, fontSize: 14 }}>
+			<div
+				style={{
+					display: "flex",
+					flexDirection: "column",
+					gap: 8,
+					marginTop: 14,
+					fontSize: 14,
+				}}
+			>
 				<div
 					style={{
 						alignSelf: "flex-end",
@@ -242,7 +381,16 @@ const InboxCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, fr
 						background: "#e8f0f2",
 					}}
 				>
-					<span style={{ display: "block", fontSize: 11.5, color: light.muted, marginBottom: 2 }}>{t.you}</span>
+					<span
+						style={{
+							display: "block",
+							fontSize: 11.5,
+							color: light.muted,
+							marginBottom: 2,
+						}}
+					>
+						{t.you}
+					</span>
 					{copy.detail}
 				</div>
 				<div
@@ -257,7 +405,16 @@ const InboxCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, fr
 						transformOrigin: "bottom left",
 					}}
 				>
-					<span style={{ display: "block", fontSize: 11.5, color: light.muted, marginBottom: 2 }}>{t.team}</span>
+					<span
+						style={{
+							display: "block",
+							fontSize: 11.5,
+							color: light.muted,
+							marginBottom: 2,
+						}}
+					>
+						{t.team}
+					</span>
 					{t.reply}
 				</div>
 			</div>
@@ -280,7 +437,13 @@ const Beam: React.FC<{
 		: `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`;
 	return (
 		<g>
-			<path d={d} stroke="rgba(79,179,200,0.25)" strokeWidth={2} fill="none" strokeDasharray="4 6" />
+			<path
+				d={d}
+				stroke="rgba(79,179,200,0.25)"
+				strokeWidth={2}
+				fill="none"
+				strokeDasharray="4 6"
+			/>
 			<path
 				d={d}
 				stroke="#4fb3c8"
@@ -315,16 +478,28 @@ export const Fix: React.FC = () => {
 	const vertical = useVertical();
 	const L = vertical ? LAYOUT.portrait : LAYOUT.landscape;
 	const k = (b: Box) => b.w / CARD_W;
-	const right = (b: Box, h: number): [number, number] => [b.x + b.w, b.y + (h * k(b)) / 2];
-	const left = (b: Box, h: number): [number, number] => [b.x, b.y + (h * k(b)) / 2];
-	const bottom = (b: Box, h: number): [number, number] => [b.x + b.w / 2, b.y + h * k(b)];
+	const right = (b: Box, h: number): [number, number] => [
+		b.x + b.w,
+		b.y + (h * k(b)) / 2,
+	];
+	const left = (b: Box, h: number): [number, number] => [
+		b.x,
+		b.y + (h * k(b)) / 2,
+	];
+	const bottom = (b: Box, h: number): [number, number] => [
+		b.x + b.w / 2,
+		b.y + h * k(b),
+	];
 	const top = (b: Box): [number, number] => [b.x + b.w / 2, b.y];
 	const b1 = vertical
 		? { from: bottom(L.pr, HEIGHTS.pr), to: top(L.issue) }
 		: { from: right(L.pr, HEIGHTS.pr), to: left(L.issue, HEIGHTS.issue) };
 	const b2 = vertical
 		? { from: bottom(L.issue, HEIGHTS.issue), to: top(L.widget) }
-		: { from: right(L.issue, HEIGHTS.issue), to: left(L.widget, HEIGHTS.widget) };
+		: {
+				from: right(L.issue, HEIGHTS.issue),
+				to: left(L.widget, HEIGHTS.widget),
+			};
 	return (
 		<Scene>
 			<AbsoluteFill>
@@ -340,7 +515,12 @@ export const Fix: React.FC = () => {
 						gap: vertical ? 28 : 16,
 					}}
 				>
-					<Eyebrow index="04" label={t.eyebrow} delay={2} size={vertical ? 26 : 20} />
+					<Eyebrow
+						index="04"
+						label={t.eyebrow}
+						delay={2}
+						size={vertical ? 26 : 20}
+					/>
 					<KineticText
 						text={t.title}
 						delay={6}
@@ -355,7 +535,12 @@ export const Fix: React.FC = () => {
 						align={vertical ? "left" : "center"}
 					/>
 				</div>
-				<svg width={width} height={height} style={{ position: "absolute", inset: 0 }}>
+				<svg
+					aria-hidden="true"
+					width={width}
+					height={height}
+					style={{ position: "absolute", inset: 0 }}
+				>
 					<Beam {...b1} start={T.beam1} frame={frame} vertical={vertical} />
 					<Beam {...b2} start={T.beam2} frame={frame} vertical={vertical} />
 				</svg>

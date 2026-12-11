@@ -2,7 +2,12 @@ import { dark } from "../theme";
 
 // Status and priority glyphs, redrawn from apps/web/src/components/issue-meta.tsx.
 
-export type Status = "triage" | "backlog" | "in_review" | "done" | "in_progress";
+export type Status =
+	| "triage"
+	| "backlog"
+	| "in_review"
+	| "done"
+	| "in_progress";
 
 const STATUS_COLOR: Record<Status, string> = {
 	triage: dark.stateTriage,
@@ -12,14 +17,21 @@ const STATUS_COLOR: Record<Status, string> = {
 	done: dark.stateDone,
 };
 
-export const StatusIcon: React.FC<{ status: Status; size?: number; surface?: string }> = ({
-	status,
-	size = 14,
-	surface = dark.surface,
-}) => {
+export const StatusIcon: React.FC<{
+	status: Status;
+	size?: number;
+	surface?: string;
+}> = ({ status, size = 14, surface = dark.surface }) => {
 	const c = STATUS_COLOR[status];
 	return (
-		<svg width={size} height={size} viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0 }}>
+		<svg
+			aria-hidden="true"
+			width={size}
+			height={size}
+			viewBox="0 0 14 14"
+			fill="none"
+			style={{ flexShrink: 0 }}
+		>
 			{status === "triage" && (
 				<>
 					<circle cx="7" cy="7" r="6" stroke={c} strokeWidth="1.5" />
@@ -27,7 +39,14 @@ export const StatusIcon: React.FC<{ status: Status; size?: number; surface?: str
 				</>
 			)}
 			{status === "backlog" && (
-				<circle cx="7" cy="7" r="6" stroke={c} strokeWidth="1.5" strokeDasharray="2.2 1.8" />
+				<circle
+					cx="7"
+					cy="7"
+					r="6"
+					stroke={c}
+					strokeWidth="1.5"
+					strokeDasharray="2.2 1.8"
+				/>
 			)}
 			{status === "in_progress" && (
 				<>
@@ -57,22 +76,39 @@ export const StatusIcon: React.FC<{ status: Status; size?: number; surface?: str
 	);
 };
 
-export const PriorityIcon: React.FC<{ priority: number; size?: number; surface?: string }> = ({
-	priority,
-	size = 14,
-	surface = dark.surface,
-}) => {
+export const PriorityIcon: React.FC<{
+	priority: number;
+	size?: number;
+	surface?: string;
+}> = ({ priority, size = 14, surface = dark.surface }) => {
 	if (priority === 1)
 		return (
-			<svg width={size} height={size} viewBox="0 0 14 14" style={{ flexShrink: 0 }}>
+			<svg
+				aria-hidden="true"
+				width={size}
+				height={size}
+				viewBox="0 0 14 14"
+				style={{ flexShrink: 0 }}
+			>
 				<rect width="14" height="14" rx="3" fill={dark.negative} />
-				<path d="M7 3.5v4.2" stroke={surface} strokeWidth="1.6" strokeLinecap="round" />
+				<path
+					d="M7 3.5v4.2"
+					stroke={surface}
+					strokeWidth="1.6"
+					strokeLinecap="round"
+				/>
 				<circle cx="7" cy="10.2" r="0.95" fill={surface} />
 			</svg>
 		);
 	if (!priority)
 		return (
-			<svg width={size} height={size} viewBox="0 0 14 14" style={{ flexShrink: 0 }}>
+			<svg
+				aria-hidden="true"
+				width={size}
+				height={size}
+				viewBox="0 0 14 14"
+				style={{ flexShrink: 0 }}
+			>
 				<path
 					d="M2 7h2.2M5.9 7h2.2M9.8 7H12"
 					stroke={dark.muted}
@@ -84,7 +120,13 @@ export const PriorityIcon: React.FC<{ priority: number; size?: number; surface?:
 		);
 	const filled = 5 - priority;
 	return (
-		<svg width={size} height={size} viewBox="0 0 14 14" style={{ flexShrink: 0 }}>
+		<svg
+			aria-hidden="true"
+			width={size}
+			height={size}
+			viewBox="0 0 14 14"
+			style={{ flexShrink: 0 }}
+		>
 			{[0, 1, 2].map((bar) => (
 				<rect
 					key={bar}
@@ -111,7 +153,10 @@ const hueOf = (key: string) => {
 	return hash % 360;
 };
 
-export const Face: React.FC<{ name: string; size?: number }> = ({ name, size = 20 }) => (
+export const Face: React.FC<{ name: string; size?: number }> = ({
+	name,
+	size = 20,
+}) => (
 	<span
 		style={{
 			width: size,
@@ -131,11 +176,11 @@ export const Face: React.FC<{ name: string; size?: number }> = ({ name, size = 2
 	</span>
 );
 
-export const Kbd: React.FC<{ children: React.ReactNode; size?: number; style?: React.CSSProperties }> = ({
-	children,
-	size = 11,
-	style,
-}) => (
+export const Kbd: React.FC<{
+	children: React.ReactNode;
+	size?: number;
+	style?: React.CSSProperties;
+}> = ({ children, size = 11, style }) => (
 	<span
 		style={{
 			display: "inline-flex",

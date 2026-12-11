@@ -1,5 +1,13 @@
 import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
-import { clamp, ease, progress, SPRING, springAt, typed, useVertical } from "../anim";
+import {
+	clamp,
+	ease,
+	progress,
+	SPRING,
+	springAt,
+	typed,
+	useVertical,
+} from "../anim";
 import { Cursor } from "../components/Cursor";
 import { Eyebrow, KineticText, Subline } from "../components/Kinetic";
 import { Scene, Split, Tilt } from "../components/Scene";
@@ -62,12 +70,19 @@ const TOOLBAR = { w: 530, h: 50 };
 const TOOLBAR_X = (W - TOOLBAR.w) / 2;
 const TOOLBAR_Y = H - 16 - TOOLBAR.h;
 
-const Field: React.FC<{ label: React.ReactNode; children: React.ReactNode; top: number }> = ({
-	label,
-	children,
-	top,
-}) => (
-	<div style={{ position: "absolute", left: 18, width: BODY_W, top: top - PANEL_TOP }}>
+const Field: React.FC<{
+	label: React.ReactNode;
+	children: React.ReactNode;
+	top: number;
+}> = ({ label, children, top }) => (
+	<div
+		style={{
+			position: "absolute",
+			left: 18,
+			width: BODY_W,
+			top: top - PANEL_TOP,
+		}}
+	>
 		<div style={{ fontSize: 13, fontWeight: 600, height: 19 }}>{label}</div>
 		<div style={{ marginTop: 6 }}>{children}</div>
 	</div>
@@ -79,13 +94,19 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 	const open = springAt(frame, fps, T.openClick + 2, SPRING.snappy);
 	const focused = frame >= T.fieldClick;
 	const text = typed(copy.report, frame, T.typeStart, 0.95);
-	const caret = focused && frame < T.captureClick && Math.floor(frame / 8) % 2 === 0;
+	const caret =
+		focused && frame < T.captureClick && Math.floor(frame / 8) % 2 === 0;
 	const hasShot = frame >= T.editorOut + 4;
 	const shotIn = springAt(frame, fps, T.editorOut + 4, SPRING.snappy);
 	const sending = frame >= T.sendClick + 2 && frame < T.success;
 	const success = springAt(frame, fps, T.success, SPRING.snappy);
 	const check = springAt(frame, fps, T.success + 6, SPRING.bouncy);
-	const formOut = interpolate(frame, [T.success - 2, T.success + 8], [0, 1], clamp);
+	const formOut = interpolate(
+		frame,
+		[T.success - 2, T.success + 8],
+		[0, 1],
+		clamp,
+	);
 	const height = interpolate(success, [0, 1], [PANEL.h, 226]);
 	return (
 		<div
@@ -98,7 +119,8 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 				background: light.bg,
 				border: `1px solid ${light.border}`,
 				borderRadius: 16,
-				boxShadow: "0 16px 48px -12px rgba(15,15,25,.28), 0 4px 12px -4px rgba(15,15,25,.12)",
+				boxShadow:
+					"0 16px 48px -12px rgba(15,15,25,.28), 0 4px 12px -4px rgba(15,15,25,.12)",
 				overflow: "hidden",
 				transformOrigin: "bottom right",
 				transform: `scale(${0.6 + 0.4 * open}) translateY(${(1 - open) * 30}px)`,
@@ -120,8 +142,20 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 					justifyContent: "space-between",
 				}}
 			>
-				<span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-.01em" }}>{w.panelTitle}</span>
-				<span style={{ width: 32, height: 32, display: "grid", placeItems: "center", color: light.muted }}>
+				<span
+					style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-.01em" }}
+				>
+					{w.panelTitle}
+				</span>
+				<span
+					style={{
+						width: 32,
+						height: 32,
+						display: "grid",
+						placeItems: "center",
+						color: light.muted,
+					}}
+				>
 					<WIcon name="close" size={20} />
 				</span>
 			</div>
@@ -158,10 +192,16 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 								fontWeight: 550,
 								color: b.on ? light.text : light.muted,
 								background: b.on ? light.bg : "transparent",
-								boxShadow: b.on ? `0 1px 3px rgba(0,0,0,.12), 0 0 0 1px ${light.border}` : undefined,
+								boxShadow: b.on
+									? `0 1px 3px rgba(0,0,0,.12), 0 0 0 1px ${light.border}`
+									: undefined,
 							}}
 						>
-							<WIcon name={b.icon} size={17} color={b.on ? ACCENT : light.muted} />
+							<WIcon
+								name={b.icon}
+								size={17}
+								color={b.on ? ACCENT : light.muted}
+							/>
 							{b.label}
 						</div>
 					))}
@@ -194,7 +234,14 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 					</div>
 				</Field>
 				{/* screenshot */}
-				<div style={{ position: "absolute", left: 18, width: BODY_W, top: Y.capture - PANEL_TOP }}>
+				<div
+					style={{
+						position: "absolute",
+						left: 18,
+						width: BODY_W,
+						top: Y.capture - PANEL_TOP,
+					}}
+				>
 					{hasShot ? (
 						<div
 							style={{
@@ -248,7 +295,11 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 							<div style={{ display: "flex", gap: 6 }}>
 								{[
 									{ icon: "edit" as const, label: w.edit, color: light.text },
-									{ icon: "trash" as const, label: w.remove, color: light.danger },
+									{
+										icon: "trash" as const,
+										label: w.remove,
+										color: light.danger,
+									},
 								].map((b) => (
 									<span
 										key={b.label}
@@ -281,7 +332,8 @@ const Panel: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
 									justifyContent: "center",
 									gap: 8,
 									border: `1.5px dashed ${frame > T.captureClick - 14 ? ACCENT : light.border}`,
-									background: frame > T.captureClick - 14 ? `${ACCENT}10` : "transparent",
+									background:
+										frame > T.captureClick - 14 ? `${ACCENT}10` : "transparent",
 									borderRadius: 10,
 									fontWeight: 550,
 								}}
@@ -387,7 +439,13 @@ const Editor: React.FC<{ frame: number }> = ({ frame }) => {
 	const tools = ["rect", "ellipse", "arrow", "pen", "blur"] as const;
 	return (
 		<div style={{ position: "absolute", inset: 0, opacity: vis }}>
-			<div style={{ position: "absolute", inset: 0, background: "rgba(9,9,11,.82)" }} />
+			<div
+				style={{
+					position: "absolute",
+					inset: 0,
+					background: "rgba(9,9,11,.82)",
+				}}
+			/>
 			<div
 				style={{
 					position: "absolute",
@@ -437,7 +495,8 @@ const Editor: React.FC<{ frame: number }> = ({ frame }) => {
 					borderRadius: 14,
 					background: "#18181b",
 					color: "#d4d4d8",
-					boxShadow: "0 12px 32px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08)",
+					boxShadow:
+						"0 12px 32px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08)",
 					display: "flex",
 					alignItems: "center",
 					padding: 6,
@@ -463,15 +522,27 @@ const Editor: React.FC<{ frame: number }> = ({ frame }) => {
 						</span>
 					))}
 				</div>
-				<span style={{ width: 1, height: 24, background: "rgba(255,255,255,.14)" }} />
+				<span
+					style={{ width: 1, height: 24, background: "rgba(255,255,255,.14)" }}
+				/>
 				<div style={{ display: "flex", gap: 2 }}>
 					{(["undo", "clear"] as const).map((t) => (
-						<span key={t} style={{ width: 38, height: 38, display: "grid", placeItems: "center" }}>
+						<span
+							key={t}
+							style={{
+								width: 38,
+								height: 38,
+								display: "grid",
+								placeItems: "center",
+							}}
+						>
 							<WIcon name={t} size={20} />
 						</span>
 					))}
 				</div>
-				<span style={{ width: 1, height: 24, background: "rgba(255,255,255,.14)" }} />
+				<span
+					style={{ width: 1, height: 24, background: "rgba(255,255,255,.14)" }}
+				/>
 				<span
 					style={{
 						height: 38,
@@ -525,7 +596,12 @@ const Stage: React.FC = () => {
 	const zoom = cameraZoom(frame);
 	const open = frame >= T.openClick;
 	const launcherPop = springAt(frame, fps, 10, SPRING.bouncy);
-	const flash = interpolate(frame, [T.captureClick + 4, T.captureClick + 7, T.captureClick + 18], [0, 0.9, 0], clamp);
+	const flash = interpolate(
+		frame,
+		[T.captureClick + 4, T.captureClick + 7, T.captureClick + 18],
+		[0, 0.9, 0],
+		clamp,
+	);
 	const panelVisible = frame < T.editorIn + 6 || frame > T.editorOut;
 	const launcherCx = W - 20 - 26;
 	const launcherCy = H - 20 - 26;
@@ -572,47 +648,60 @@ const Stage: React.FC = () => {
 					overflow: "hidden",
 				}}
 			>
-			<div
-				style={{
-					position: "absolute",
-					left: 0,
-					top: -CHROME,
-					width: W,
-					height: H,
-					transform: `scale(${zoom})`,
-					transformOrigin: `${CAM.x}px ${CAM.y}px`,
-				}}
-			>
-				{open && panelVisible && <Panel frame={frame} fps={fps} />}
-				{/* launcher */}
-				{panelVisible && (
+				<div
+					style={{
+						position: "absolute",
+						left: 0,
+						top: -CHROME,
+						width: W,
+						height: H,
+						transform: `scale(${zoom})`,
+						transformOrigin: `${CAM.x}px ${CAM.y}px`,
+					}}
+				>
+					{open && panelVisible && <Panel frame={frame} fps={fps} />}
+					{/* launcher */}
+					{panelVisible && (
+						<div
+							style={{
+								position: "absolute",
+								left: launcherCx - 26,
+								top: launcherCy - 26,
+								width: 52,
+								height: 52,
+								borderRadius: "50%",
+								background: ACCENT,
+								color: "#fff",
+								display: "grid",
+								placeItems: "center",
+								transform: `scale(${launcherPop * (frame >= T.openClick - 2 && frame < T.openClick + 4 ? 0.94 : 1)})`,
+								boxShadow: `0 8px 24px -6px ${ACCENT}aa, 0 2px 6px rgba(0,0,0,.15)`,
+							}}
+						>
+							<WIcon name={open ? "close" : "chat"} size={24} />
+						</div>
+					)}
+					<Editor frame={frame} />
 					<div
 						style={{
 							position: "absolute",
-							left: launcherCx - 26,
-							top: launcherCy - 26,
-							width: 52,
-							height: 52,
-							borderRadius: "50%",
-							background: ACCENT,
-							color: "#fff",
-							display: "grid",
-							placeItems: "center",
-							transform: `scale(${launcherPop * (frame >= T.openClick - 2 && frame < T.openClick + 4 ? 0.94 : 1)})`,
-							boxShadow: `0 8px 24px -6px ${ACCENT}aa, 0 2px 6px rgba(0,0,0,.15)`,
+							inset: 0,
+							background: "#fff",
+							opacity: flash,
 						}}
-					>
-						<WIcon name={open ? "close" : "chat"} size={24} />
-					</div>
-				)}
-				<Editor frame={frame} />
-				<div style={{ position: "absolute", inset: 0, background: "#fff", opacity: flash }} />
-				<Cursor
-					points={points}
-					clicks={[T.openClick, T.fieldClick, T.captureClick, T.doneClick, T.sendClick]}
-					show={[T.cursorIn, 360]}
-				/>
-			</div>
+					/>
+					<Cursor
+						points={points}
+						clicks={[
+							T.openClick,
+							T.fieldClick,
+							T.captureClick,
+							T.doneClick,
+							T.sendClick,
+						]}
+						show={[T.cursorIn, 360]}
+					/>
+				</div>
 			</div>
 		</div>
 	);
@@ -640,8 +729,19 @@ export const Widget: React.FC = () => {
 					],
 				}}
 				caption={
-					<div style={{ display: "flex", flexDirection: "column", gap: vertical ? 28 : 26 }}>
-						<Eyebrow index="01" label={w.eyebrow} delay={4} size={vertical ? 26 : 20} />
+					<div
+						style={{
+							display: "flex",
+							flexDirection: "column",
+							gap: vertical ? 28 : 26,
+						}}
+					>
+						<Eyebrow
+							index="01"
+							label={w.eyebrow}
+							delay={4}
+							size={vertical ? 26 : 20}
+						/>
 						<KineticText
 							text={w.title}
 							delay={8}
@@ -665,4 +765,3 @@ export const Widget: React.FC = () => {
 		</Scene>
 	);
 };
-

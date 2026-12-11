@@ -7,7 +7,12 @@ import {
 	TerminalIcon,
 	UserIcon,
 } from "lucide-react";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+	AbsoluteFill,
+	interpolate,
+	useCurrentFrame,
+	useVideoConfig,
+} from "remotion";
 import { clamp, ease, progress, SPRING, springAt, useVertical } from "../anim";
 import { Face } from "../components/Glyphs";
 import { Eyebrow, KineticText, Subline } from "../components/Kinetic";
@@ -18,13 +23,19 @@ import { dark, fonts, light } from "../theme";
 
 type Box = { x: number; y: number; w: number; h: number };
 
-const Mono: React.FC<{ children: React.ReactNode; color?: string; size?: number }> = ({
-	children,
-	color = dark.text,
-	size = 16,
-}) => <span style={{ fontFamily: fonts.mono, fontSize: size, color }}>{children}</span>;
+const Mono: React.FC<{
+	children: React.ReactNode;
+	color?: string;
+	size?: number;
+}> = ({ children, color = dark.text, size = 16 }) => (
+	<span style={{ fontFamily: fonts.mono, fontSize: size, color }}>
+		{children}
+	</span>
+);
 
-const steps = (copy: Copy): Array<{ t: string; k: string; m: React.ReactNode; bad?: boolean }> => [
+const steps = (
+	copy: Copy,
+): Array<{ t: string; k: string; m: React.ReactNode; bad?: boolean }> => [
 	{ t: "14:02:07", k: "navigate", m: copy.url.cartPath },
 	{ t: "14:02:15", k: "click", m: copy.clickPay },
 	{ t: "14:02:16", k: "failed", m: "POST /api/checkout 500", bad: true },
@@ -62,8 +73,12 @@ const cards = (
 						}}
 					>
 						<span style={{ color: dark.muted }}>{s.t}</span>
-						<span style={{ color: s.bad ? dark.negative : dark.muted }}>{s.k}</span>
-						<span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{s.m}</span>
+						<span style={{ color: s.bad ? dark.negative : dark.muted }}>
+							{s.k}
+						</span>
+						<span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+							{s.m}
+						</span>
 					</div>
 				))}
 			</div>
@@ -137,7 +152,11 @@ const cards = (
 		icon: TagIcon,
 		body: (
 			<div style={{ display: "flex", alignItems: "baseline", gap: 14 }}>
-				<span style={{ fontSize: 34, fontWeight: 600, letterSpacing: "-0.02em" }}>1.4.2</span>
+				<span
+					style={{ fontSize: 34, fontWeight: 600, letterSpacing: "-0.02em" }}
+				>
+					1.4.2
+				</span>
 				<Mono color={dark.muted} size={14}>
 					data-release
 				</Mono>
@@ -146,15 +165,41 @@ const cards = (
 	},
 ];
 
-function Rows({ rows, mono }: { rows: Array<[string, string]>; mono?: boolean }) {
+function Rows({
+	rows,
+	mono,
+}: {
+	rows: Array<[string, string]>;
+	mono?: boolean;
+}) {
 	return (
 		<div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
 			{rows.map(([k, v]) => (
-				<div key={k} style={{ display: "flex", justifyContent: "space-between", fontSize: 16 }}>
-					<span style={{ color: dark.muted, fontFamily: mono ? fonts.mono : undefined, fontSize: mono ? 14.5 : 16 }}>
+				<div
+					key={k}
+					style={{
+						display: "flex",
+						justifyContent: "space-between",
+						fontSize: 16,
+					}}
+				>
+					<span
+						style={{
+							color: dark.muted,
+							fontFamily: mono ? fonts.mono : undefined,
+							fontSize: mono ? 14.5 : 16,
+						}}
+					>
 						{k}
 					</span>
-					<span style={{ fontFamily: mono ? fonts.mono : undefined, fontSize: mono ? 14.5 : 16 }}>{v}</span>
+					<span
+						style={{
+							fontFamily: mono ? fonts.mono : undefined,
+							fontSize: mono ? 14.5 : 16,
+						}}
+					>
+						{v}
+					</span>
 				</div>
 			))}
 		</div>
@@ -186,7 +231,11 @@ const LAYOUT = {
 	},
 };
 
-const ReportCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, frame, fps }) => {
+const ReportCard: React.FC<{ box: Box; frame: number; fps: number }> = ({
+	box,
+	frame,
+	fps,
+}) => {
 	const copy = useCopy();
 	const s = springAt(frame, fps, 8, SPRING.snappy);
 	const scale = box.w / 540;
@@ -232,10 +281,19 @@ const ReportCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, f
 					{copy.context.badge}
 				</span>
 			</div>
-			<div style={{ fontSize: 18.5, fontWeight: 600, lineHeight: 1.35, letterSpacing: "-0.01em" }}>
+			<div
+				style={{
+					fontSize: 18.5,
+					fontWeight: 600,
+					lineHeight: 1.35,
+					letterSpacing: "-0.01em",
+				}}
+			>
 				{copy.report}
 			</div>
-			<div style={{ display: "flex", gap: 14, alignItems: "flex-end", flex: 1 }}>
+			<div
+				style={{ display: "flex", gap: 14, alignItems: "flex-end", flex: 1 }}
+			>
 				<div
 					style={{
 						width: 290,
@@ -270,7 +328,15 @@ const ReportCard: React.FC<{ box: Box; frame: number; fps: number }> = ({ box, f
 						/>
 					</div>
 				</div>
-				<div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13.5, color: dark.muted }}>
+				<div
+					style={{
+						display: "flex",
+						flexDirection: "column",
+						gap: 8,
+						fontSize: 13.5,
+						color: dark.muted,
+					}}
+				>
 					<span style={{ display: "flex", gap: 7, alignItems: "center" }}>
 						<ImageIcon size={15} /> {copy.context.shot}
 					</span>
@@ -350,7 +416,12 @@ const Connectors: React.FC<{
 }> = ({ center, cards, frame, delays, vertical, width, height }) => {
 	const ids = Object.keys(cards);
 	return (
-		<svg width={width} height={height} style={{ position: "absolute", inset: 0 }}>
+		<svg
+			aria-hidden="true"
+			width={width}
+			height={height}
+			style={{ position: "absolute", inset: 0 }}
+		>
 			<defs>
 				<linearGradient id="beam" x1="0" x2="1">
 					<stop offset="0" stopColor="#4fb3c8" stopOpacity="0.15" />
@@ -441,7 +512,12 @@ export const Context: React.FC = () => {
 						gap: vertical ? 28 : 18,
 					}}
 				>
-					<Eyebrow index="02" label={t.eyebrow} delay={2} size={vertical ? 26 : 20} />
+					<Eyebrow
+						index="02"
+						label={t.eyebrow}
+						delay={2}
+						size={vertical ? 26 : 20}
+					/>
 					<KineticText
 						text={t.title}
 						delay={6}
@@ -457,7 +533,9 @@ export const Context: React.FC = () => {
 						maxWidth={vertical ? 900 : undefined}
 					/>
 				</div>
-				<AbsoluteFill style={{ transform: `scale(${push})`, transformOrigin: "50% 60%" }}>
+				<AbsoluteFill
+					style={{ transform: `scale(${push})`, transformOrigin: "50% 60%" }}
+				>
 					<Connectors
 						center={L.center}
 						cards={L.cards}

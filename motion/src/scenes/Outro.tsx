@@ -1,4 +1,9 @@
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+	AbsoluteFill,
+	interpolate,
+	useCurrentFrame,
+	useVideoConfig,
+} from "remotion";
 import { clamp, SPRING, springAt, useVertical } from "../anim";
 import { BrandMark } from "../components/Brand";
 import { KineticText } from "../components/Kinetic";
@@ -23,7 +28,8 @@ export const Outro: React.FC = () => {
 						width: 1100,
 						height: 1100,
 						borderRadius: "50%",
-						background: "radial-gradient(circle, rgba(79,179,200,0.22), transparent 60%)",
+						background:
+							"radial-gradient(circle, rgba(79,179,200,0.22), transparent 60%)",
 						opacity: glow,
 						filter: "blur(40px)",
 					}}
@@ -47,7 +53,14 @@ export const Outro: React.FC = () => {
 						}}
 					>
 						<BrandMark size={vertical ? 96 : 84} holeColor={dark.ground} />
-						<span style={{ fontSize: vertical ? 96 : 88, fontWeight: 600, letterSpacing: "-0.045em", color: dark.text }}>
+						<span
+							style={{
+								fontSize: vertical ? 96 : 88,
+								fontWeight: 600,
+								letterSpacing: "-0.045em",
+								color: dark.text,
+							}}
+						>
 							Tattle
 						</span>
 					</div>

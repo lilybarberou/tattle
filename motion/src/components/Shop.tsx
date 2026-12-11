@@ -2,10 +2,10 @@ import { useCopy } from "../i18n";
 import { light } from "../theme";
 
 /** A fictional shop's cart page, the app the reporter is using. 1180×716. */
-export const ShopPage: React.FC<{ spinnerAngle?: number; showToast?: number }> = ({
-	spinnerAngle = 0,
-	showToast = 1,
-}) => {
+export const ShopPage: React.FC<{
+	spinnerAngle?: number;
+	showToast?: number;
+}> = ({ spinnerAngle = 0, showToast = 1 }) => {
 	const t = useCopy().shop;
 	const ink = "#18181b";
 	const muted = "#71717a";
@@ -33,7 +33,9 @@ export const ShopPage: React.FC<{ spinnerAngle?: number; showToast?: number }> =
 					gap: 28,
 				}}
 			>
-				<span style={{ fontWeight: 700, fontSize: 20, letterSpacing: "-0.02em" }}>
+				<span
+					style={{ fontWeight: 700, fontSize: 20, letterSpacing: "-0.02em" }}
+				>
 					lune<span style={{ color: "#c9a46a" }}>.</span>
 				</span>
 				{t.nav.map((n) => (
@@ -44,9 +46,20 @@ export const ShopPage: React.FC<{ spinnerAngle?: number; showToast?: number }> =
 			</div>
 			<div style={{ display: "flex", gap: 36, padding: "36px 40px" }}>
 				<div style={{ flex: 1 }}>
-					<div style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.02em" }}>{t.cart}</div>
+					<div
+						style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.02em" }}
+					>
+						{t.cart}
+					</div>
 					<div style={{ color: muted, marginTop: 4 }}>{t.count}</div>
-					<div style={{ marginTop: 26, display: "flex", flexDirection: "column", gap: 14 }}>
+					<div
+						style={{
+							marginTop: 26,
+							display: "flex",
+							flexDirection: "column",
+							gap: 14,
+						}}
+					>
 						{items.map((it) => (
 							<div
 								key={it.name}
@@ -75,7 +88,8 @@ export const ShopPage: React.FC<{ spinnerAngle?: number; showToast?: number }> =
 											width: 34,
 											height: 34,
 											borderRadius: "50%",
-											background: "radial-gradient(circle at 35% 35%, #fff6e0, #d9b67a)",
+											background:
+												"radial-gradient(circle at 35% 35%, #fff6e0, #d9b67a)",
 											boxShadow: "0 0 24px rgba(217,182,122,0.7)",
 										}}
 									/>
@@ -181,12 +195,12 @@ export const ShopPage: React.FC<{ spinnerAngle?: number; showToast?: number }> =
 	);
 };
 
-const Row: React.FC<{ label: string; value: string; bold?: boolean; muted: string }> = ({
-	label,
-	value,
-	bold,
-	muted,
-}) => (
+const Row: React.FC<{
+	label: string;
+	value: string;
+	bold?: boolean;
+	muted: string;
+}> = ({ label, value, bold, muted }) => (
 	<div
 		style={{
 			display: "flex",
@@ -232,7 +246,10 @@ export const Browser: React.FC<{
 			}}
 		>
 			{["#ff5f57", "#febc2e", "#28c840"].map((c) => (
-				<span key={c} style={{ width: 12, height: 12, borderRadius: 6, background: c }} />
+				<span
+					key={c}
+					style={{ width: 12, height: 12, borderRadius: 6, background: c }}
+				/>
 			))}
 			<div
 				style={{
@@ -252,7 +269,16 @@ export const Browser: React.FC<{
 				{url}
 			</div>
 		</div>
-		<div style={{ position: "absolute", top: 44, left: 0, right: 0, bottom: 0, overflow: "hidden" }}>
+		<div
+			style={{
+				position: "absolute",
+				top: 44,
+				left: 0,
+				right: 0,
+				bottom: 0,
+				overflow: "hidden",
+			}}
+		>
 			{children}
 		</div>
 	</div>

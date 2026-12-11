@@ -70,16 +70,29 @@ const newItem = (copy: Copy): Item => ({
 	shot: true,
 });
 const others = (copy: Copy): Item[] => [
-	{ n: 41, who: "Thomas Roux", when: "2 h", title: copy.triage.csv, type: "bug", signals: "1 failed" },
-	{ n: 39, who: "Inès Benali", when: "Yesterday", title: copy.triage.duplicate, type: "feature" },
+	{
+		n: 41,
+		who: "Thomas Roux",
+		when: "2 h",
+		title: copy.triage.csv,
+		type: "bug",
+		signals: "1 failed",
+	},
+	{
+		n: 39,
+		who: "Inès Benali",
+		when: "Yesterday",
+		title: copy.triage.duplicate,
+		type: "feature",
+	},
 ];
 
-const NavItem: React.FC<{ icon: typeof InboxIcon; label: string; active?: boolean; count?: number }> = ({
-	icon: Icon,
-	label,
-	active,
-	count,
-}) => (
+const NavItem: React.FC<{
+	icon: typeof InboxIcon;
+	label: string;
+	active?: boolean;
+	count?: number;
+}> = ({ icon: Icon, label, active, count }) => (
 	<div
 		style={{
 			height: 32,
@@ -126,8 +139,22 @@ const Sidebar: React.FC<{ count: number }> = ({ count }) => (
 			gap: 20,
 		}}
 	>
-		<div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 4px 0" }}>
-			<span style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
+		<div
+			style={{
+				display: "flex",
+				alignItems: "center",
+				justifyContent: "space-between",
+				padding: "4px 4px 0",
+			}}
+		>
+			<span
+				style={{
+					display: "flex",
+					alignItems: "center",
+					gap: 8,
+					fontWeight: 600,
+				}}
+			>
 				<BrandMark size={20} holeColor={dark.ground} />
 				Tattle
 			</span>
@@ -162,7 +189,9 @@ const Sidebar: React.FC<{ count: number }> = ({ count }) => (
 			</span>
 			<span style={{ flex: 1, lineHeight: 1.2 }}>
 				<span style={{ display: "block", fontWeight: 500 }}>Lune</span>
-				<span style={{ display: "block", fontSize: 12, color: dark.muted }}>Lune Studio</span>
+				<span style={{ display: "block", fontSize: 12, color: dark.muted }}>
+					Lune Studio
+				</span>
 			</span>
 			<ChevronsUpDownIcon size={16} color={dark.muted} />
 		</div>
@@ -173,22 +202,45 @@ const Sidebar: React.FC<{ count: number }> = ({ count }) => (
 			<NavItem icon={ChartColumnIcon} label="Overview" />
 			<NavItem icon={SettingsIcon} label="Project settings" />
 		</div>
-		<div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
+		<div
+			style={{
+				marginTop: "auto",
+				display: "flex",
+				flexDirection: "column",
+				gap: 2,
+			}}
+		>
 			<NavItem icon={UsersIcon} label="Members" />
 			<NavItem icon={BotIcon} label="Agents & API" />
 			<NavItem icon={ShieldIcon} label="Privacy" />
-			<div style={{ height: 40, display: "flex", alignItems: "center", gap: 10, padding: "0 8px" }}>
+			<div
+				style={{
+					height: 40,
+					display: "flex",
+					alignItems: "center",
+					gap: 10,
+					padding: "0 8px",
+				}}
+			>
 				<Face name="Camille Laurent" size={22} />
 				<span style={{ lineHeight: 1.2 }}>
-					<span style={{ display: "block", fontWeight: 500 }}>Camille Laurent</span>
-					<span style={{ display: "block", fontSize: 12, color: dark.muted }}>camille@lune.example</span>
+					<span style={{ display: "block", fontWeight: 500 }}>
+						Camille Laurent
+					</span>
+					<span style={{ display: "block", fontSize: 12, color: dark.muted }}>
+						camille@lune.example
+					</span>
 				</span>
 			</div>
 		</div>
 	</div>
 );
 
-const Row: React.FC<{ item: Item; selected?: boolean; glow?: number }> = ({ item, selected, glow = 0 }) => (
+const Row: React.FC<{ item: Item; selected?: boolean; glow?: number }> = ({
+	item,
+	selected,
+	glow = 0,
+}) => (
 	<div
 		style={{
 			position: "relative",
@@ -199,8 +251,13 @@ const Row: React.FC<{ item: Item; selected?: boolean; glow?: number }> = ({ item
 			rowGap: 2,
 			padding: "9px 12px",
 			borderRadius: 6,
-			background: selected ? dark.active : glow > 0 ? `rgba(79,179,200,${0.12 * glow})` : "transparent",
-			boxShadow: glow > 0 ? `inset 0 0 0 1px rgba(79,179,200,${0.4 * glow})` : undefined,
+			background: selected
+				? dark.active
+				: glow > 0
+					? `rgba(79,179,200,${0.12 * glow})`
+					: "transparent",
+			boxShadow:
+				glow > 0 ? `inset 0 0 0 1px rgba(79,179,200,${0.4 * glow})` : undefined,
 			alignContent: "start",
 		}}
 	>
@@ -220,7 +277,9 @@ const Row: React.FC<{ item: Item; selected?: boolean; glow?: number }> = ({ item
 		<span style={{ gridRow: "span 2", marginTop: 2 }}>
 			<Face name={item.who} size={20} />
 		</span>
-		<span style={{ fontWeight: 600, overflow: "hidden", whiteSpace: "nowrap" }}>{item.who}</span>
+		<span style={{ fontWeight: 600, overflow: "hidden", whiteSpace: "nowrap" }}>
+			{item.who}
+		</span>
 		<span style={{ fontSize: 12, color: dark.muted }}>{item.when}</span>
 		<span
 			style={{
@@ -232,12 +291,25 @@ const Row: React.FC<{ item: Item; selected?: boolean; glow?: number }> = ({ item
 		>
 			{item.title}
 		</span>
-		<span style={{ display: "flex", alignItems: "center", gap: 6, color: dark.muted }}>
+		<span
+			style={{
+				display: "flex",
+				alignItems: "center",
+				gap: 6,
+				color: dark.muted,
+			}}
+		>
 			{item.shot && <ImageIcon size={14} />}
-			{item.type === "bug" ? <BugIcon size={14} /> : <LightbulbIcon size={14} />}
+			{item.type === "bug" ? (
+				<BugIcon size={14} />
+			) : (
+				<LightbulbIcon size={14} />
+			)}
 		</span>
 		{item.signals && (
-			<span style={{ gridColumn: 2, fontSize: 12, color: dark.negative }}>{item.signals}</span>
+			<span style={{ gridColumn: 2, fontSize: 12, color: dark.negative }}>
+				{item.signals}
+			</span>
 		)}
 	</div>
 );
@@ -256,9 +328,17 @@ const Button: React.FC<{
 			padding: "0 12px",
 			borderRadius: 6,
 			fontWeight: 500,
-			background: variant === "primary" ? dark.primary : variant === "outline" ? dark.surface : "transparent",
+			background:
+				variant === "primary"
+					? dark.primary
+					: variant === "outline"
+						? dark.surface
+						: "transparent",
 			color: variant === "primary" ? dark.primaryInk : dark.text,
-			border: variant === "outline" ? `1px solid ${dark.border}` : "1px solid transparent",
+			border:
+				variant === "outline"
+					? `1px solid ${dark.border}`
+					: "1px solid transparent",
 			transform: pressed ? "scale(0.95)" : undefined,
 			boxShadow: pressed ? "0 0 0 4px rgba(242,242,243,0.18)" : undefined,
 		}}
@@ -267,7 +347,11 @@ const Button: React.FC<{
 	</span>
 );
 
-const Picker: React.FC<{ icon: React.ReactNode; label: string; hover?: boolean }> = ({ icon, label, hover }) => (
+const Picker: React.FC<{
+	icon: React.ReactNode;
+	label: string;
+	hover?: boolean;
+}> = ({ icon, label, hover }) => (
 	<div
 		style={{
 			height: 32,
@@ -347,7 +431,15 @@ const Detail: React.FC<{
 	});
 	const base = item.n === 42 ? T.select + 2 : T.keyA + 10;
 	return (
-		<div style={{ position: "absolute", left: DETAIL_X, top: TOP, right: 8, bottom: 8 }}>
+		<div
+			style={{
+				position: "absolute",
+				left: DETAIL_X,
+				top: TOP,
+				right: 8,
+				bottom: 8,
+			}}
+		>
 			<div
 				style={{
 					height: 56,
@@ -359,11 +451,22 @@ const Detail: React.FC<{
 					...stag(base),
 				}}
 			>
-				<span style={{ fontFamily: fonts.mono, fontSize: 12, color: dark.muted }}>#{item.n}</span>
+				<span
+					style={{ fontFamily: fonts.mono, fontSize: 12, color: dark.muted }}
+				>
+					#{item.n}
+				</span>
 				<span style={{ fontSize: 12, color: dark.muted }}>
 					{index} of {total}
 				</span>
-				<span style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }}>
+				<span
+					style={{
+						marginLeft: "auto",
+						display: "flex",
+						gap: 8,
+						alignItems: "center",
+					}}
+				>
 					<Button variant="primary" pressed={pressed}>
 						<CheckIcon size={16} /> Accept
 						<Kbd
@@ -387,12 +490,33 @@ const Detail: React.FC<{
 					</Button>
 				</span>
 			</div>
-			<div style={{ position: "absolute", left: 24, top: 80, width: ASIDE_X - DETAIL_X - 48 }}>
-				<div style={{ fontSize: 20, lineHeight: "28px", fontWeight: 600, ...stag(base + 3) }}>{item.title}</div>
-				<div style={{ fontSize: 15, lineHeight: "24px", marginTop: 8, ...stag(base + 6) }}>
-					{item.n === 42
-						? copy.detail
-						: copy.triage.csvDetail}
+			<div
+				style={{
+					position: "absolute",
+					left: 24,
+					top: 80,
+					width: ASIDE_X - DETAIL_X - 48,
+				}}
+			>
+				<div
+					style={{
+						fontSize: 20,
+						lineHeight: "28px",
+						fontWeight: 600,
+						...stag(base + 3),
+					}}
+				>
+					{item.title}
+				</div>
+				<div
+					style={{
+						fontSize: 15,
+						lineHeight: "24px",
+						marginTop: 8,
+						...stag(base + 6),
+					}}
+				>
+					{item.n === 42 ? copy.detail : copy.triage.csvDetail}
 				</div>
 				{item.shot && (
 					<div
@@ -432,7 +556,14 @@ const Detail: React.FC<{
 				)}
 				{item.shot && (
 					<div style={{ marginTop: 20, ...stag(base + 12) }}>
-						<div style={{ display: "flex", gap: 22, borderBottom: `1px solid ${dark.border}`, fontSize: 13.5 }}>
+						<div
+							style={{
+								display: "flex",
+								gap: 22,
+								borderBottom: `1px solid ${dark.border}`,
+								fontSize: 13.5,
+							}}
+						>
 							{[
 								["Steps", "4"],
 								["Console", "1"],
@@ -444,7 +575,10 @@ const Detail: React.FC<{
 									key={l}
 									style={{
 										padding: "0 0 8px",
-										borderBottom: i === 0 ? `2px solid ${dark.accent}` : "2px solid transparent",
+										borderBottom:
+											i === 0
+												? `2px solid ${dark.accent}`
+												: "2px solid transparent",
 										color: i === 0 ? dark.text : dark.muted,
 										fontWeight: i === 0 ? 500 : 400,
 									}}
@@ -457,7 +591,12 @@ const Detail: React.FC<{
 							["14:02:07", "navigate", copy.url.cartPath, false],
 							["14:02:15", "click", copy.clickPay, false],
 							["14:02:16", "failed", "POST /api/checkout 500", true],
-							["14:02:16", "error", "TypeError: Cannot read properties of undefined", true],
+							[
+								"14:02:16",
+								"error",
+								"TypeError: Cannot read properties of undefined",
+								true,
+							],
 						].map(([t, k, m, bad]) => (
 							<div
 								key={`${t}${k}`}
@@ -473,7 +612,9 @@ const Detail: React.FC<{
 								}}
 							>
 								<span style={{ color: dark.muted }}>{t}</span>
-								<span style={{ color: bad ? dark.negative : dark.muted }}>{k}</span>
+								<span style={{ color: bad ? dark.negative : dark.muted }}>
+									{k}
+								</span>
 								<span>{m}</span>
 							</div>
 						))}
@@ -492,7 +633,9 @@ const Detail: React.FC<{
 					...stag(base + 8),
 				}}
 			>
-				<div style={{ fontSize: 12, color: dark.muted, marginBottom: 4 }}>Set before accepting</div>
+				<div style={{ fontSize: 12, color: dark.muted, marginBottom: 4 }}>
+					Set before accepting
+				</div>
 				<Picker
 					icon={<PriorityIcon priority={priority} />}
 					label={["No priority", "Urgent", "High", "Medium", "Low"][priority]}
@@ -504,14 +647,27 @@ const Detail: React.FC<{
 							<Face name={assignee} size={16} />
 						) : (
 							<span
-								style={{ width: 16, height: 16, borderRadius: 8, border: `1.5px dashed ${dark.muted}` }}
+								style={{
+									width: 16,
+									height: 16,
+									borderRadius: 8,
+									border: `1.5px dashed ${dark.muted}`,
+								}}
 							/>
 						)
 					}
 					label={assignee ?? "Unassigned"}
 					hover={frame > T.assignClick - 8 && frame < T.assignClick + 2}
 				/>
-				<div style={{ marginTop: 24, display: "flex", flexDirection: "column", gap: 10, fontSize: 13.5 }}>
+				<div
+					style={{
+						marginTop: 24,
+						display: "flex",
+						flexDirection: "column",
+						gap: 10,
+						fontSize: 13.5,
+					}}
+				>
 					{(item.n === 42
 						? [
 								["Page", copy.url.cart],
@@ -527,7 +683,10 @@ const Detail: React.FC<{
 								["Sent", "2 hours ago"],
 							]
 					).map(([k, v]) => (
-						<div key={k} style={{ display: "flex", justifyContent: "space-between" }}>
+						<div
+							key={k}
+							style={{ display: "flex", justifyContent: "space-between" }}
+						>
 							<span style={{ color: dark.muted }}>{k}</span>
 							<span>{v}</span>
 						</div>
@@ -564,7 +723,10 @@ const Toast: React.FC<{ t: number }> = ({ t }) => (
 );
 
 /** An agent working the queue through the MCP server's tools. */
-const AgentCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => {
+const AgentCard: React.FC<{ frame: number; fps: number }> = ({
+	frame,
+	fps,
+}) => {
 	const s = springAt(frame, fps, T.agent, SPRING.snappy);
 	const lines = [
 		["list_issues", '{ status: ["triage"] }'],
@@ -582,14 +744,22 @@ const AgentCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => 
 				borderRadius: 14,
 				background: "rgba(17,41,47,0.92)",
 				border: "1px solid rgba(79,179,200,0.35)",
-				boxShadow: "0 30px 80px -20px rgba(0,0,0,0.9), 0 0 50px -10px rgba(79,179,200,0.35)",
+				boxShadow:
+					"0 30px 80px -20px rgba(0,0,0,0.9), 0 0 50px -10px rgba(79,179,200,0.35)",
 				backdropFilter: "blur(10px)",
 				opacity: s,
 				transform: `translateY(${(1 - s) * 40}px) scale(${0.94 + 0.06 * s})`,
 				zIndex: 40,
 			}}
 		>
-			<div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+			<div
+				style={{
+					display: "flex",
+					alignItems: "center",
+					gap: 10,
+					marginBottom: 12,
+				}}
+			>
 				<span
 					style={{
 						width: 26,
@@ -645,8 +815,18 @@ const AgentCard: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) => 
 };
 
 const KeyCap: React.FC<{ frame: number }> = ({ frame }) => {
-	const vis = interpolate(frame, [T.keyA - 14, T.keyA - 6, T.keyA + 20, T.keyA + 30], [0, 1, 1, 0], clamp);
-	const press = interpolate(frame, [T.keyA - 2, T.keyA, T.keyA + 5], [0, 1, 0], clamp);
+	const vis = interpolate(
+		frame,
+		[T.keyA - 14, T.keyA - 6, T.keyA + 20, T.keyA + 30],
+		[0, 1, 1, 0],
+		clamp,
+	);
+	const press = interpolate(
+		frame,
+		[T.keyA - 2, T.keyA, T.keyA + 5],
+		[0, 1, 0],
+		clamp,
+	);
 	if (vis <= 0) return null;
 	return (
 		<div
@@ -705,13 +885,23 @@ const Stage: React.FC = () => {
 	const exit = springAt(frame, fps, T.keyA + 2, SPRING.soft);
 	const selected = frame >= T.select;
 	const count = frame < T.newRow ? 2 : accepted && exit > 0.5 ? 2 : 3;
-	const glow = interpolate(frame, [T.newRow, T.newRow + 10, T.select + 20], [0, 1, 0], clamp);
+	const glow = interpolate(
+		frame,
+		[T.newRow, T.newRow + 10, T.select + 20],
+		[0, 1, 0],
+		clamp,
+	);
 	const priority = frame >= T.prioPick ? 1 : 0;
 	const assignee = frame >= T.assignPick ? "Camille Laurent" : null;
 	const prioOpen = frame >= T.prioClick && frame < T.prioPick + 4;
 	const assignOpen = frame >= T.assignClick && frame < T.assignPick + 4;
 	const detailOut = progress(frame, T.keyA + 2, 8);
-	const toast = interpolate(frame, [T.keyA + 4, T.keyA + 14, 268, 278], [0, 1, 1, 0], clamp);
+	const toast = interpolate(
+		frame,
+		[T.keyA + 4, T.keyA + 14, 268, 278],
+		[0, 1, 1, 0],
+		clamp,
+	);
 	const queueTitleY = TOP + 20;
 	// The new row pushes the others down, then leaves once accepted.
 	const newRowH = ROW_H * insert * (1 - exit);
@@ -730,7 +920,8 @@ const Stage: React.FC = () => {
 		{ f: T.assignPick - 2, x: ASIDE_X + 90, y: assignRowY + 36 + 4 + 32 + 16 },
 		{ f: T.keyA - 10, x: ASIDE_X + 160, y: assignRowY + 160 },
 	];
-	const hoverIdx = (open: number, pick: number) => (frame >= pick - 8 ? 1 : frame >= open + 4 ? 0 : -1);
+	const hoverIdx = (open: number, pick: number) =>
+		frame >= pick - 8 ? 1 : frame >= open + 4 ? 0 : -1;
 	return (
 		<div
 			style={{
@@ -741,7 +932,8 @@ const Stage: React.FC = () => {
 				borderRadius: 18,
 				overflow: "hidden",
 				border: "1px solid rgba(255,255,255,0.08)",
-				boxShadow: "0 60px 140px -30px rgba(0,0,0,0.95), 0 0 100px -30px rgba(79,179,200,0.3)",
+				boxShadow:
+					"0 60px 140px -30px rgba(0,0,0,0.95), 0 0 100px -30px rgba(79,179,200,0.3)",
 				color: dark.text,
 				fontSize: 14,
 				lineHeight: "20px",
@@ -803,10 +995,29 @@ const Stage: React.FC = () => {
 				}}
 			/>
 			{/* queue */}
-			<div style={{ position: "absolute", left: SHEET.x + 20, top: queueTitleY }}>
+			<div
+				style={{ position: "absolute", left: SHEET.x + 20, top: queueTitleY }}
+			>
 				<div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-					<span style={{ fontSize: 22, lineHeight: "28px", fontWeight: 600, letterSpacing: "-0.01em" }}>Triage</span>
-					<span style={{ fontSize: 16, color: dark.muted, fontVariantNumeric: "tabular-nums" }}>{count}</span>
+					<span
+						style={{
+							fontSize: 22,
+							lineHeight: "28px",
+							fontWeight: 600,
+							letterSpacing: "-0.01em",
+						}}
+					>
+						Triage
+					</span>
+					<span
+						style={{
+							fontSize: 16,
+							color: dark.muted,
+							fontVariantNumeric: "tabular-nums",
+						}}
+					>
+						{count}
+					</span>
 				</div>
 				<div style={{ color: dark.muted, marginTop: 4 }}>
 					{count === 3
@@ -814,8 +1025,21 @@ const Stage: React.FC = () => {
 						: "1 of 2 came with console errors or failed requests."}
 				</div>
 			</div>
-			<div style={{ position: "absolute", left: SHEET.x + 8, top: LIST_Y, width: QUEUE_W - 16 }}>
-				<div style={{ height: newRowH, overflow: "hidden", opacity: insert * (1 - exit) }}>
+			<div
+				style={{
+					position: "absolute",
+					left: SHEET.x + 8,
+					top: LIST_Y,
+					width: QUEUE_W - 16,
+				}}
+			>
+				<div
+					style={{
+						height: newRowH,
+						overflow: "hidden",
+						opacity: insert * (1 - exit),
+					}}
+				>
 					<div style={{ transform: `translateX(${exit * -40}px)` }}>
 						<Row item={NEW} selected={selected && !accepted} glow={glow} />
 					</div>
@@ -857,7 +1081,9 @@ const Stage: React.FC = () => {
 			</div>
 			{/* detail */}
 			{selected && (
-				<div style={{ opacity: 1 - detailOut, filter: `blur(${detailOut * 6}px)` }}>
+				<div
+					style={{ opacity: 1 - detailOut, filter: `blur(${detailOut * 6}px)` }}
+				>
 					{detailOut < 1 && (
 						<Detail
 							frame={frame}
@@ -902,7 +1128,10 @@ const Stage: React.FC = () => {
 				<Popover
 					x={ASIDE_X - 8}
 					y={prioRowY + 36}
-					t={progress(frame, T.prioClick, 6) * (1 - progress(frame, T.prioPick + 1, 3))}
+					t={
+						progress(frame, T.prioClick, 6) *
+						(1 - progress(frame, T.prioPick + 1, 3))
+					}
 					hover={hoverIdx(T.prioClick, T.prioPick)}
 					items={[0, 1, 2, 3, 4].map((p) => ({
 						icon: <PriorityIcon priority={p} />,
@@ -914,18 +1143,29 @@ const Stage: React.FC = () => {
 				<Popover
 					x={ASIDE_X - 8}
 					y={assignRowY + 36}
-					t={progress(frame, T.assignClick, 6) * (1 - progress(frame, T.assignPick + 1, 3))}
+					t={
+						progress(frame, T.assignClick, 6) *
+						(1 - progress(frame, T.assignPick + 1, 3))
+					}
 					hover={hoverIdx(T.assignClick, T.assignPick)}
 					items={[
 						{
 							icon: (
 								<span
-									style={{ width: 16, height: 16, borderRadius: 8, border: `1.5px dashed ${dark.muted}` }}
+									style={{
+										width: 16,
+										height: 16,
+										borderRadius: 8,
+										border: `1.5px dashed ${dark.muted}`,
+									}}
 								/>
 							),
 							label: "Unassigned",
 						},
-						{ icon: <Face name="Camille Laurent" size={16} />, label: "Camille Laurent" },
+						{
+							icon: <Face name="Camille Laurent" size={16} />,
+							label: "Camille Laurent",
+						},
 						{ icon: <Face name="Hugo Petit" size={16} />, label: "Hugo Petit" },
 						{
 							icon: (
@@ -953,7 +1193,13 @@ const Stage: React.FC = () => {
 			<AgentCard frame={frame} fps={fps} />
 			<Cursor
 				points={points}
-				clicks={[T.select, T.prioClick, T.prioPick, T.assignClick, T.assignPick]}
+				clicks={[
+					T.select,
+					T.prioClick,
+					T.prioPick,
+					T.assignClick,
+					T.assignPick,
+				]}
 				show={[T.select - 16, T.keyA + 6]}
 			/>
 		</div>
@@ -991,7 +1237,12 @@ export const Triage: React.FC = () => {
 							gap: vertical ? 28 : 16,
 						}}
 					>
-						<Eyebrow index="03" label={t.eyebrow} delay={2} size={vertical ? 26 : 20} />
+						<Eyebrow
+							index="03"
+							label={t.eyebrow}
+							delay={2}
+							size={vertical ? 26 : 20}
+						/>
 						<KineticText
 							text={t.title}
 							delay={6}
@@ -999,8 +1250,16 @@ export const Triage: React.FC = () => {
 							align={vertical ? "left" : "center"}
 							maxWidth={vertical ? 940 : 1600}
 						/>
-						<div style={{ position: "relative", alignSelf: "stretch", height: vertical ? 100 : 40 }}>
-							<div style={{ position: "absolute", inset: 0, opacity: 1 - swap }}>
+						<div
+							style={{
+								position: "relative",
+								alignSelf: "stretch",
+								height: vertical ? 100 : 40,
+							}}
+						>
+							<div
+								style={{ position: "absolute", inset: 0, opacity: 1 - swap }}
+							>
 								<Subline
 									text={t.sub}
 									delay={20}

@@ -10,10 +10,19 @@ export function cursorAt(points: CursorPoint[], frame: number) {
 		const a = points[i];
 		const b = points[i + 1];
 		if (frame <= b.f) {
-			const t = interpolate(frame, [a.f, b.f], [0, 1], { ...clamp, easing: easeInOut });
+			const t = interpolate(frame, [a.f, b.f], [0, 1], {
+				...clamp,
+				easing: easeInOut,
+			});
 			// a slight arc, like a hand
-			const arc = Math.sin(t * Math.PI) * Math.min(40, Math.hypot(b.x - a.x, b.y - a.y) * 0.08);
-			return { f: frame, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - arc };
+			const arc =
+				Math.sin(t * Math.PI) *
+				Math.min(40, Math.hypot(b.x - a.x, b.y - a.y) * 0.08);
+			return {
+				f: frame,
+				x: a.x + (b.x - a.x) * t,
+				y: a.y + (b.y - a.y) * t - arc,
+			};
 		}
 	}
 	return points[points.length - 1];
@@ -29,13 +38,19 @@ export const Cursor: React.FC<{
 	const frame = useCurrentFrame();
 	const p = cursorAt(points, frame);
 	const visible = show
-		? interpolate(frame, [show[0], show[0] + 8, show[1] - 8, show[1]], [0, 1, 1, 0], clamp)
+		? interpolate(
+				frame,
+				[show[0], show[0] + 8, show[1] - 8, show[1]],
+				[0, 1, 1, 0],
+				clamp,
+			)
 		: 1;
 	let press = 0;
 	let ripple: { t: number } | null = null;
 	for (const c of clicks) {
 		const d = frame - c;
-		if (d >= -3 && d <= 6) press = Math.max(press, 1 - Math.abs(d) / (d < 0 ? 3 : 6));
+		if (d >= -3 && d <= 6)
+			press = Math.max(press, 1 - Math.abs(d) / (d < 0 ? 3 : 6));
 		if (d >= 0 && d < 18) ripple = { t: d / 18 };
 	}
 	return (
@@ -65,6 +80,7 @@ export const Cursor: React.FC<{
 				/>
 			)}
 			<svg
+				aria-hidden="true"
 				width={30 * scale}
 				height={30 * scale}
 				viewBox="0 0 24 24"
@@ -74,7 +90,8 @@ export const Cursor: React.FC<{
 					top: -2 * scale,
 					transform: `scale(${1 - press * 0.16})`,
 					transformOrigin: "4px 2px",
-					filter: "drop-shadow(0 6px 10px rgba(0,0,0,0.45)) drop-shadow(0 1px 2px rgba(0,0,0,0.5))",
+					filter:
+						"drop-shadow(0 6px 10px rgba(0,0,0,0.45)) drop-shadow(0 1px 2px rgba(0,0,0,0.5))",
 				}}
 			>
 				<path
