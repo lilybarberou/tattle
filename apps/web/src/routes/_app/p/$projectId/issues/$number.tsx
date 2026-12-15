@@ -919,12 +919,14 @@ function IssuePage() {
 							aria-hidden
 							className="size-4 flex-none text-muted-foreground"
 						/>
-						<p className="min-w-0 flex-1 basis-60 text-pretty">
-							<span className="font-medium">
-								{p.archivedOn} <MonthDay iso={issue.archivedAt} />.
-							</span>{" "}
-							{p.archivedHint}
-						</p>
+						<div className="min-w-0 flex-1 basis-60">
+							<p className="font-medium">
+								{p.archivedOn} <MonthDay iso={issue.archivedAt} />
+							</p>
+							<p className="text-pretty text-muted-foreground">
+								{p.archivedHint}
+							</p>
+						</div>
 						<Button
 							size="sm"
 							variant="outline"
