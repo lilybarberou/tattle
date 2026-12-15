@@ -17,6 +17,7 @@ export const issues: typeof en = {
 			progress: "En cours",
 			done: "Terminés",
 			closed: "Écartés et fusionnés",
+			archived: "Archivés",
 		},
 		searchLabel: "Rechercher dans les titres",
 		searchPlaceholder: "Rechercher dans les titres",
@@ -108,6 +109,13 @@ export const issues: typeof en = {
 		linkedPullRequest: "a lié une pull request",
 		renamed: "l'a renommé",
 		editedDescription: "a modifié la description",
+		archived: "l'a archivé",
+		unarchived: "l'a sorti des archives",
+		unarchivedByReport: "l'a sorti des archives : nouveau signalement reçu",
+		unarchivedByMessage:
+			"l'a sorti des archives : l'auteur d'un signalement a écrit",
+		unarchivedByDuplicate:
+			"l'a sorti des archives : un doublon y a été fusionné",
 		separator: ", ",
 	},
 	page: {
@@ -192,6 +200,14 @@ export const issues: typeof en = {
 		lookingForDuplicates: "Recherche de doublons…",
 		findDuplicates: "Chercher des doublons",
 		mergeInto: "Fusionner dans un autre ticket…",
+		archive: "Archiver le ticket",
+		unarchive: "Désarchiver",
+		archived: (number) => `#${number} archivé`,
+		unarchived: (number) => `#${number} est sorti des archives`,
+		archivedLabel: "Ticket archivé",
+		archivedOn: "Archivé le",
+		archivedHint:
+			"Il n'apparaît plus dans les listes ni les compteurs. Rien n'a été supprimé, et il revient de lui-même si quelqu'un écrit ou le signale de nouveau.",
 		deleteConfirm: (number, reports) =>
 			`Supprimer #${number} avec ${p(reports, { one: "son signalement", other: "ses # signalements" })}, ses captures d'écran et ses commentaires ? C'est irréversible.`,
 		deleted: (number) => `#${number} supprimé`,

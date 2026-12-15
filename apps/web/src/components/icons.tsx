@@ -17,6 +17,7 @@
 
 export type { Icon, IconProps, IconWeight } from "@phosphor-icons/react";
 export {
+	ArchiveIcon,
 	/** Try again, rotate a secret. */
 	ArrowClockwiseIcon as RefreshCwIcon,
 	ArrowLeftIcon,
