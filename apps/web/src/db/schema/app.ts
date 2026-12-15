@@ -7,6 +7,7 @@ import {
 	jsonb,
 	pgEnum,
 	pgTable,
+	primaryKey,
 	real,
 	text,
 	timestamp,
@@ -14,7 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { AI_PROVIDERS } from "../../shared/ai";
 import type { WidgetAppearance } from "../../shared/widget-appearance";
-import { organization, user } from "./auth";
+import { oauthClient, organization, user } from "./auth";
 
 const id = () =>
 	text("id")
@@ -82,7 +83,9 @@ export const project = pgTable(
 	(t) => [uniqueIndex("project_org_slug_idx").on(t.organizationId, t.slug)],
 );
 
-// Bearer tokens for agents and scripts (REST API and MCP). Only the hash is stored.
+// Bearer tokens for agents and scripts (MCP). Only the hash is stored. What a
+// token may do: read it with tokenGrant and write it with tokenGrantColumns
+// (server/grants.ts), which keep the four columns below in step.
 export const apiToken = pgTable(
 	"api_token",
 	{
@@ -93,7 +96,12 @@ export const apiToken = pgTable(
 		name: text("name").notNull(),
 		prefix: text("prefix").notNull(),
 		tokenHash: text("token_hash").notNull().unique(),
+		// For the version before permissions, and tokens it created.
 		canWrite: boolean("can_write").notNull().default(true),
+		// Null: created before permissions, can_write says.
+		permissions: text("permissions").array(),
+		// Null: every project. A list: those only, so an empty one is none.
+		projectIds: text("project_ids").array(),
 		createdById: text("created_by_id").references(() => user.id, {
 			onDelete: "set null",
 		}),
@@ -102,6 +110,29 @@ export const apiToken = pgTable(
 		createdAt: createdAt(),
 	},
 	(t) => [index("api_token_org_idx").on(t.organizationId)],
+);
+
+// What a person lets a connected app (OAuth) do. Better Auth owns the consent;
+// this is our own choice next to it, and a consent without it gives nothing.
+export const oauthGrant = pgTable(
+	"oauth_grant",
+	{
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		clientId: text("client_id")
+			.notNull()
+			.references(() => oauthClient.clientId, { onDelete: "cascade" }),
+		permissions: text("permissions").array().notNull(),
+		// Null: every project the person can reach. A list: those only.
+		projectIds: text("project_ids").array(),
+		createdAt: createdAt(),
+		updatedAt: timestamp("updated_at")
+			.defaultNow()
+			.$onUpdate(() => new Date())
+			.notNull(),
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.clientId] })],
 );
 
 export type Json =

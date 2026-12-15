@@ -14,7 +14,9 @@ import {
 	generateToken,
 	type Principal,
 } from "#/server/Access";
+import { tokenGrantColumns } from "#/server/grants";
 import type { IngestPayload } from "#/server/Ingest";
+import { type AccessGrant, DEFAULT_GRANT } from "#/shared/permissions";
 
 let sequence = 0;
 const unique = (prefix: string) =>
@@ -128,7 +130,14 @@ export const createWorkspace = async (
 
 export const createApiToken = async (
 	organizationId: string,
-	options: { canWrite?: boolean; revoked?: boolean; name?: string } = {},
+	options: {
+		/** Without `grant`: a token from before permissions, which had only this. */
+		canWrite?: boolean;
+		/** What was chosen for it, stored as the dashboard does. */
+		grant?: Partial<AccessGrant>;
+		revoked?: boolean;
+		name?: string;
+	} = {},
 ) => {
 	const { token, prefix, hash } = generateToken();
 	const row = first(
@@ -140,6 +149,9 @@ export const createApiToken = async (
 				prefix,
 				tokenHash: hash,
 				canWrite: options.canWrite ?? true,
+				...(options.grant
+					? tokenGrantColumns({ ...DEFAULT_GRANT, ...options.grant }, hash)
+					: {}),
 				revokedAt: options.revoked ? new Date() : null,
 			})
 			.returning(),

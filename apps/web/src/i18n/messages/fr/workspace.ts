@@ -39,14 +39,12 @@ export const workspace: typeof en = {
 	agents: {
 		title: "Agents et API",
 		description: (organization) =>
-			`Les jetons valent pour tous les projets de ${organization}. Un agent agit sous le nom de son jeton.`,
+			`Connectez des agents à ${organization} et choisissez ce que chacun peut faire. Un agent agit sous le nom de son jeton.`,
 		agentsTitle: "Agents",
 		agentsDescription:
 			"Chaque jeton est un agent à qui vous pouvez assigner des tickets. Lui en assigner un lui envoie un webhook issue.updated.",
 		noAgent:
 			"Aucun agent pour l'instant. Créez un jeton ci-dessous pour en connecter un.",
-		readsAndChanges: "Lit et modifie les tickets",
-		readOnly: "Lecture seule",
 		active: "actif",
 		neverUsed: "jamais utilisé",
 		revoked: (name) => `${name} ne peut plus se connecter`,
@@ -54,12 +52,11 @@ export const workspace: typeof en = {
 		revoke: "Révoquer",
 		revokeTitle: (name) => `Révoquer le jeton de ${name} ?`,
 		revokeDescription: (name) =>
-			`${name} ne pourra plus se connecter : son jeton cesse aussitôt de fonctionner, pour tous les projets. Cette action est irréversible.`,
+			`${name} ne pourra plus se connecter : son jeton cesse aussitôt de fonctionner. Cette action est irréversible.`,
 		revokeConfirm: "Révoquer le jeton",
 		createFailed: "Impossible de créer le jeton",
 		newAgent: "Nouvel agent",
 		namePlaceholder: "Robot de triage",
-		canWrite: "Peut modifier les tickets (sinon, lecture seule)",
 		createToken: "Créer le jeton",
 		copyNow: "Copiez ce jeton maintenant. Il ne s'affiche qu'une fois.",
 		oauthTitle: "Connecter votre propre client MCP",
@@ -99,7 +96,64 @@ export const workspace: typeof en = {
 			mark_duplicate: "Fusionner dans l'original, signalements compris",
 			add_comment: "Expliquer une décision sur le ticket",
 			create_issue: "Ouvrir un ticket qu'il a trouvé lui-même",
+			reply_to_reporter: "Répondre à l'auteur d'un signalement",
+			archive_issue:
+				"Ranger un ticket, ou le faire revenir avec unarchive_issue",
+			delete_issue: "Supprimer définitivement un ticket et ses signalements",
 		},
+	},
+	access: {
+		permissionsTitle: "Ce qu'il peut faire",
+		labels: {
+			read: "Lire",
+			triage: "Trier",
+			comment: "Commenter",
+			reply: "Répondre aux auteurs",
+			archive: "Archiver",
+			delete: "Supprimer",
+		},
+		help: {
+			read: "Voir les tickets, les signalements, les captures et les conversations. Toujours actif.",
+			triage:
+				"Créer et modifier des tickets, fusionner les doublons, déplacer un signalement vers un autre ticket.",
+			comment:
+				"Écrire des commentaires internes. Les auteurs des signalements ne les voient jamais.",
+			reply:
+				"Envoyer des messages que vos utilisateurs lisent dans l'app et par e-mail.",
+			archive: "Ranger des tickets et les faire revenir. Rien n'est supprimé.",
+			delete:
+				"Supprimer des tickets avec leurs signalements, captures et conversations. C'est irréversible.",
+		},
+		permanent: "Définitif",
+		deleteNotYours:
+			"Seuls les propriétaires et les admins peuvent supprimer des tickets, donc l'autoriser.",
+		projectsTitle: "Sur quels projets",
+		allProjectsChoice: "Tous les projets, y compris les futurs",
+		someProjectsChoice: "Seulement les projets que je choisis",
+		noneChosen: "Aucun projet choisi : il ne verra rien.",
+		noProjectYet: "Il n'y a encore aucun projet à choisir.",
+		verbs: {
+			read: "lit",
+			triage: "trie",
+			comment: "commente",
+			reply: "répond aux auteurs",
+			archive: "archive",
+			delete: "supprime définitivement",
+		},
+		sentence: (verbs) => `${verbs.charAt(0).toUpperCase()}${verbs.slice(1)}`,
+		readOnly: "Lecture seule",
+		nothing: "Rien d'autorisé",
+		allProjects: "tous les projets",
+		noProject: "aucun projet",
+		projectCount: (count) => p(count, { one: "# projet", other: "# projets" }),
+		edit: "Modifier",
+		editLabel: (name) => `Modifier ce que ${name} peut faire`,
+		editTitle: (name) => `Ce que ${name} peut faire`,
+		editDescription:
+			"Les changements s'appliquent dès sa prochaine requête. Rien à reconnecter.",
+		save: "Enregistrer",
+		saved: (name) => `${name} : permissions enregistrées`,
+		notSaved: "Permissions non enregistrées",
 	},
 	ai: {
 		openaiCompatible: "Compatible OpenAI",

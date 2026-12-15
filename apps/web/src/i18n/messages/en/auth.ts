@@ -109,11 +109,11 @@ export const auth = {
 		anMcpClient: "An MCP client",
 		title: (name: string) => `Allow ${name}?`,
 		actsAs: "It will act as",
-		actsAsAfter:
-			"through MCP: read issues and reports, triage, comment and update them in your projects.",
+		actsAsAfter: "through MCP, within what you allow below.",
 		allowing: "Allowing…",
 		allow: "Allow",
 		deny: "Deny",
-		disconnect: "You can disconnect it at any time from Agents & API.",
+		disconnect:
+			"You can change this or disconnect it at any time from Agents & API.",
 	},
 };

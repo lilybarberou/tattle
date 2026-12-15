@@ -1,7 +1,7 @@
 /**
  * API tokens, the way agents and scripts connect (MCP over HTTP with a
- * Bearer token): created in "Agents & API", shown once, read-only or not,
- * limited to their organization, and dead once revoked.
+ * Bearer token): created in "Agents & API", shown once, with chosen
+ * permissions, limited to their organization, and dead once revoked.
  */
 import type { Page } from "@playwright/test";
 import { expect, sendReport, test } from "./support/fixtures.ts";
@@ -12,18 +12,26 @@ async function createToken(page: Page, name: string, canWrite: boolean) {
 	await page.goto("/agents");
 	const agents = page.getByRole("region", { name: "Agents" });
 	await agents.getByLabel("New agent").fill(name);
-	const write = agents.getByRole("checkbox", {
-		name: "Can change issues (otherwise read only)",
-	});
-	if ((await write.isChecked()) !== canWrite) await write.click();
-	await expect(write).toBeChecked({ checked: canWrite });
+	await expect(agents.getByRole("checkbox", { name: "Read" })).toBeDisabled();
+	await expect(
+		agents.getByRole("checkbox", { name: /^Delete/ }),
+	).not.toBeChecked();
+	for (const name of ["Triage", "Comment", "Reply to reporters", "Archive"]) {
+		const permission = agents.getByRole("checkbox", { name });
+		if ((await permission.isChecked()) !== canWrite) await permission.click();
+		await expect(permission).toBeChecked({ checked: canWrite });
+	}
 	await agents.getByRole("button", { name: "Create token" }).click();
 	await expect(agents.getByText("Copy this token now.")).toBeVisible();
 	const token = (await agents.getByText(/^tat_[\w-]+$/).textContent())?.trim();
 	if (!token) throw new Error("No token shown");
 	await expect(
 		agents.getByRole("listitem").filter({ hasText: name }),
-	).toContainText(canWrite ? "Reads and changes issues" : "Read only");
+	).toContainText(
+		canWrite
+			? "Reads, triages, comments, replies to reporters, archives · all projects"
+			: "Read only · all projects",
+	);
 	return token;
 }
 
@@ -111,6 +119,26 @@ test("a read-only token reads but every write is refused; a write token acts und
 			"Reproduced: the rate table is cached per region.",
 		);
 		await expect(activity).toContainText("Triage bot");
+	});
+
+	await test.step("an edit changes what the same token may do", async () => {
+		await dashboard.goto("/agents");
+		await dashboard
+			.getByRole("button", { name: "Edit what Triage bot may do" })
+			.click();
+		const dialog = dashboard.getByRole("dialog", {
+			name: "What Triage bot may do",
+		});
+		await dialog.getByRole("checkbox", { name: "Comment" }).click();
+		await dialog.getByRole("button", { name: "Save" }).click();
+		await expect(dialog).toBeHidden();
+		const refused = await callTool(request, writer, "add_comment", {
+			project: project.id,
+			number: report.issueNumber,
+			body: "Not allowed any more",
+		});
+		expect(refused.isError).toBe(true);
+		expect(refused.text).toContain('"comment" permission');
 	});
 
 	await test.step("the token list shows when each was last used", async () => {

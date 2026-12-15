@@ -10,6 +10,7 @@ import {
 	complete,
 	decryptSecret,
 } from "#/server/ai";
+import { PERMISSIONS } from "#/shared/permissions";
 import { createOrganization, createPrincipal } from "./helpers/factories";
 import { run, runFailure, setupTestDatabase } from "./helpers/runtime";
 
@@ -256,7 +257,7 @@ describe("AiSettings", () => {
 				tokenId: "token-1",
 				name: "Bot",
 				organizationIds: [org.id],
-				canWrite: true,
+				grant: { permissions: [...PERMISSIONS], projectIds: null },
 			};
 			expect(
 				await runFailure(AiSettings.use((s) => s.view(outsider, org.id))),

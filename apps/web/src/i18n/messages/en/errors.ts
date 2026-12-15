@@ -12,12 +12,21 @@ export const errors = {
 	invalidApiToken: "Invalid API token",
 	appDisconnected: "This app was disconnected",
 	tokenReadOnly: "This API token is read-only",
+	permissionMissing: (p: { permission: string }) =>
+		`Not allowed: this connection does not have the "${p.permission}" permission. It can be changed in Agents & API`,
 	notAMember: "Not a member of this organization",
 	onlyAdmins: "Only owners and admins can do this",
 	onlyAdminsInvite: "Only owners and admins can invite people",
 	onlyAdminsRevokeToken:
 		"Only owners and admins can revoke someone else's token",
+	onlyAdminsDeleteIssue:
+		"Only owners and admins of the organization can delete an issue",
 	onlyAdminsAiSettings: "Only owners and admins can change the AI settings",
+	onlyAdminsEditToken: "Only owners and admins can change someone else's token",
+	onlyAdminsGrantDelete:
+		"Only owners and admins can allow deleting: it takes their own right",
+	chooseAccessFirst: "Choose what this app may do first",
+	unknownApp: "Unknown app",
 	onlyMembersCreateTokens: "Only members can create tokens",
 	onlyPeopleHaveNotificationSettings: "Only people have notification settings",
 	signInFirst: "Sign in first",

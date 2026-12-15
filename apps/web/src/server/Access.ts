@@ -6,10 +6,16 @@ import {
 	member,
 	oauthClient,
 	oauthConsent,
+	oauthGrant,
 	project,
 	user,
 } from "#/db/schema";
 import { auth } from "#/lib/auth";
+import {
+	type AccessGrant,
+	allowsProject,
+	type Permission,
+} from "#/shared/permissions";
 import { Database } from "./Database";
 import {
 	DbError,
@@ -19,6 +25,7 @@ import {
 	NotFound,
 	Unauthorized,
 } from "./errors";
+import { oauthAppGrant, tokenGrant, tokenHashes } from "./grants";
 
 export const TOKEN_PREFIX = "tat_";
 
@@ -28,13 +35,18 @@ export type Principal =
 			readonly userId: string;
 			readonly name: string;
 			readonly organizationIds: ReadonlyArray<string>;
+			/**
+			 * Set when an app acts for the person (OAuth): what they let it do.
+			 * Absent for the person themselves, in the dashboard.
+			 */
+			readonly grant?: AccessGrant;
 	  }
 	| {
 			readonly kind: "token";
 			readonly tokenId: string;
 			readonly name: string;
 			readonly organizationIds: ReadonlyArray<string>;
-			readonly canWrite: boolean;
+			readonly grant: AccessGrant;
 	  };
 
 /** Who performed an action, as recorded on issues, comments and activity. */
@@ -66,8 +78,8 @@ export class Access extends Context.Service<
 	{
 		/**
 		 * The signed-in person of the session cookie only. The dashboard's
-		 * server functions use it: an API token works with /api/mcp, where
-		 * read-only tokens are enforced, and never as a dashboard session.
+		 * server functions use it: an API token works with /api/mcp, where its
+		 * permissions are enforced, and never as a dashboard session.
 		 */
 		readonly fromSession: (
 			headers: Headers,
@@ -81,18 +93,29 @@ export class Access extends Context.Service<
 		) => Effect.Effect<Principal, Unauthorized | DbError>;
 		/**
 		 * The person behind an OAuth access token, as long as they still allow
-		 * that app: disconnecting it in Agents & API takes effect at once.
+		 * that app, with what they let it do: disconnecting it or changing its
+		 * permissions in Agents & API takes effect at once.
 		 */
 		readonly fromOAuth: (
 			userId: string,
 			clientId: string,
 		) => Effect.Effect<Principal, Unauthorized | DbError>;
+		/**
+		 * The project, if the principal can reach it. One outside the choice
+		 * made for a token or an app is not found, like a stranger's.
+		 */
 		readonly requireProject: (
 			principal: Principal,
 			projectId: string,
 		) => Effect.Effect<ProjectRow, NotFound | DbError>;
-		readonly requireWrite: (
+		/**
+		 * Refuses a token or an app without this permission, and anyone who is
+		 * neither: people's own rights go through requireOrganization and
+		 * requireAdmin, which a permission never replaces.
+		 */
+		readonly requirePermission: (
 			principal: Principal,
+			permission: Permission,
 		) => Effect.Effect<void, Forbidden>;
 		readonly requireOrganization: (
 			principal: Principal,
@@ -121,7 +144,7 @@ export class Access extends Context.Service<
 						.from(apiToken)
 						.where(
 							and(
-								eq(apiToken.tokenHash, hashToken(token)),
+								inArray(apiToken.tokenHash, tokenHashes(hashToken(token))),
 								isNull(apiToken.revokedAt),
 							),
 						),
@@ -140,7 +163,7 @@ export class Access extends Context.Service<
 					tokenId: row.id,
 					name: row.name,
 					organizationIds: [row.organizationId],
-					canWrite: row.canWrite,
+					grant: tokenGrant(row),
 				} satisfies Principal;
 			});
 
@@ -174,11 +197,18 @@ export class Access extends Context.Service<
 			) {
 				const [consent] = yield* database.query((db) =>
 					db
-						.select({ id: oauthConsent.id })
+						.select({ id: oauthConsent.id, grant: oauthGrant })
 						.from(oauthConsent)
 						.innerJoin(
 							oauthClient,
 							eq(oauthClient.clientId, oauthConsent.clientId),
+						)
+						.leftJoin(
+							oauthGrant,
+							and(
+								eq(oauthGrant.userId, oauthConsent.userId),
+								eq(oauthGrant.clientId, oauthConsent.clientId),
+							),
 						)
 						.where(
 							and(
@@ -191,7 +221,11 @@ export class Access extends Context.Service<
 				if (!consent) {
 					return yield* new Unauthorized(localized("appDisconnected"));
 				}
-				return yield* fromUserId(userId);
+				const person = yield* fromUserId(userId);
+				return {
+					...person,
+					grant: oauthAppGrant(consent.grant),
+				} satisfies Principal;
 			});
 
 			const fromSession = Effect.fn("Access.fromSession")(function* (
@@ -221,7 +255,10 @@ export class Access extends Context.Service<
 				principal: Principal,
 				projectId: string,
 			) {
-				if (principal.organizationIds.length === 0) {
+				if (
+					principal.organizationIds.length === 0 ||
+					!allowsProject(principal.grant, projectId)
+				) {
 					return yield* new NotFound(localized("projectNotFound"));
 				}
 				const [row] = yield* database.query((db) =>
@@ -239,10 +276,21 @@ export class Access extends Context.Service<
 				return row;
 			});
 
-			const requireWrite = (principal: Principal) =>
-				principal.kind === "token" && !principal.canWrite
-					? Effect.fail(new Forbidden(localized("tokenReadOnly")))
-					: Effect.void;
+			const requirePermission = (
+				principal: Principal,
+				permission: Permission,
+			) => {
+				const granted = principal.grant?.permissions ?? [];
+				if (granted.includes(permission)) return Effect.void;
+				const readOnly = granted.length === 1 && granted[0] === "read";
+				return Effect.fail(
+					new Forbidden(
+						principal.kind === "token" && readOnly
+							? localized("tokenReadOnly")
+							: localized("permissionMissing", { permission }),
+					),
+				);
+			};
 
 			const requireOrganization = (
 				principal: Principal,
@@ -280,7 +328,7 @@ export class Access extends Context.Service<
 				fromUserId,
 				fromOAuth,
 				requireProject,
-				requireWrite,
+				requirePermission,
 				requireOrganization,
 				requireAdmin,
 			});

@@ -92,6 +92,13 @@
       "when": 1797342236454,
       "tag": "0012_issue_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797342687373,
+      "tag": "0013_access_permissions",
+      "breakpoints": true
     }
   ]
 }
