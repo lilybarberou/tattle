@@ -340,6 +340,26 @@ for those, run
 
 To reclaim disk space from old images afterwards: `docker image prune`.
 
+### Going back to the version before permissions
+
+Versions without per-token permissions start on the newer database, but know only "read-only" and
+"can write". Nothing needs doing for API tokens: there, a token that was given everything (Triage,
+Comment, Reply and Archive, on all projects) still writes, any other is read-only, and one limited to
+some projects is refused until you upgrade again.
+
+Apps connected through the browser (OAuth) are different: an older version lets them do all their
+person can. Disconnect the restricted ones **before** going back; their people will connect them again:
+
+```sql
+DELETE FROM oauth_consent c USING oauth_grant g
+WHERE g.user_id = c.user_id AND g.client_id = c.client_id
+  AND NOT (g.project_ids IS NULL
+    AND g.permissions @> ARRAY['triage', 'comment', 'reply', 'archive']);
+```
+
+After upgrading again, an app first connected in between is allowed nothing until its person presses
+**Edit** in Agents & API.
+
 ## 11. Troubleshooting
 
 Start with the logs: `docker compose logs --tail=100 app`.

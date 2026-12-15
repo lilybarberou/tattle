@@ -146,13 +146,13 @@ See [packages/react-native/README.md](packages/react-native/README.md).
 
 Two ways, both on `https://your-server/api/mcp`:
 
-- **Your own MCP client** (Claude Code, Cursor…): OAuth. The client opens your browser, you sign in and allow it; it then acts as you. Disconnect it any time from **Agents & API**.
+- **Your own MCP client** (Claude Code, Cursor…): OAuth. The client opens your browser, you sign in, choose what it may do and allow it; it then acts as you, within that choice. Change it or disconnect it any time from **Agents & API**.
 
   ```bash
   claude mcp add --transport http tattle https://your-server/api/mcp
   ```
 
-- **A bot or script** (no browser): create a token in **Agents & API**. The token acts under its own name, can be read-only, and is what you assign issues to. Tokens work with `/api/mcp` only: the dashboard itself never accepts them.
+- **A bot or script** (no browser): create a token in **Agents & API**. The token acts under its own name, does only what you check, and is what you assign issues to (it needs **Triage** on the project). Tokens work with `/api/mcp` only: the dashboard itself never accepts them.
 
   ```bash
   claude mcp add --transport http tattle https://your-server/api/mcp \
@@ -161,19 +161,38 @@ Two ways, both on `https://your-server/api/mcp`:
 
 OAuth discovery follows the MCP spec: `/.well-known/oauth-protected-resource/api/mcp` and `/.well-known/oauth-authorization-server/api/auth`; clients register themselves (dynamic client registration or client ID metadata documents).
 
+### Permissions
+
+Each token and each connected app has its own permissions, checked on the server at every call. A client only sees the tools it was given. **Edit**, in Agents & API, changes them from the next request on, with the same token or connection.
+
+| Permission | Tools | New token or app |
+|---|---|---|
+| Read | `list_projects`, `list_issues`, `search_issues`, `get_issue`, `get_report` | always on |
+| Triage | `create_issue`, `update_issue`, `mark_duplicate`, `move_report` | on |
+| Comment | `add_comment` | on |
+| Reply to reporters | `reply_to_reporter` | off |
+| Archive | `archive_issue`, `unarchive_issue` | on |
+| Delete | `delete_issue` | off |
+
+And where: **all projects**, future ones included, or **only the ones you choose**. Any other project answers "not found". If every chosen project is deleted, the token or app is left with none, never with all.
+
+A permission never gives more than the person has: only owners and admins can allow **Delete**, and an app deletes only where its person is an owner or admin. Tokens and apps from before permissions keep what they could do, without **Delete**. An app that reconnects keeps its permissions; one you disconnected starts again from the defaults.
+
+### Tools
+
 | Tool | What it does |
 |---|---|
-| `list_projects` | Projects you can access, with their organization (when two have the same slug, use the id) |
+| `list_projects` | Projects you were given access to, with their organization (when two have the same slug, use the id) |
 | `list_issues` | Filter by status (`["triage"]` for the inbox), type, keyword, release. Archived issues are left out unless `include_archived` is true |
 | `search_issues` | Similar issues by keywords, to spot duplicates, optionally from one release. Same `include_archived` flag |
 | `get_issue` | Issue, comments, activity (including regressions), the releases it was seen in, report summaries with their conversation, the open duplicate suggestion, and when it was archived |
 | `get_report` | Full report: logs, device, account, a timeline of what the user did with errors and failed requests in between, the conversation, and the screenshot as an image |
-| `create_issue`, `update_issue`, `add_comment` | Write access (tokens can be read-only) |
-| `reply_to_reporter` | A message the reporter reads in the widget and by email (write access) |
+| `create_issue`, `update_issue`, `add_comment` | Opens an issue, changes it (status, priority, labels, assignee, pull request), adds an internal comment |
+| `reply_to_reporter` | A message the reporter reads in the widget and by email |
 | `mark_duplicate` | Marks an issue as a duplicate; its reports move to the original (a done bug getting a newer report is reopened as a regression) |
 | `move_report` | Attaches one report to another issue (same regression rule) |
-| `archive_issue`, `unarchive_issue` | Puts an issue away or brings it back (write access). See [Archiving](#archiving) |
-| `delete_issue` | Deletes an issue for good, with its reports, screenshots and conversations: for test or junk issues only. `confirm` must be the issue's reference (`"#12"`). Write tokens, or owners and admins when signed in |
+| `archive_issue`, `unarchive_issue` | Puts an issue away or brings it back. See [Archiving](#archiving) |
+| `delete_issue` | Deletes an issue for good, with its reports, screenshots and conversations: for test or junk issues only. `confirm` must be the issue's reference (`"#12"`). An app acting for a person needs them to be an owner or admin |
 
 Linking a fix: set the issue's pull request with `update_issue` (`pr_url`), or write `Fixes Tattle #12` in the pull request's title or description: a GitHub closing keyword (`fix`, `fixes`, `fixed`, `close`, `closes`, `closed`, `resolve`, `resolves`, `resolved`, any case, optional colon) right before the reference, e.g. `closes tattle#12`. A bare `Tattle #12` or `does not fix Tattle #12` links nothing, and a plain `#12` is left alone: on GitHub it means GitHub's own issue 12.
 
