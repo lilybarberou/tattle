@@ -352,6 +352,17 @@ describe("Daily triage digest", () => {
 	const digests = async () =>
 		(await sent()).filter((m) => m.subject.startsWith("Triage"));
 
+	it("leaves out what was archived while in Triage", async () => {
+		process.env.TRIAGE_DIGEST_HOUR = "0";
+		const { p, owner } = await team();
+		await submit(p.publicKey, "Test report, ignore");
+		await run(
+			Issues.use((issues) => issues.setArchived(p.id, 1, true, owner.actor)),
+		);
+		expect(await digest()).toBe(0);
+		expect(await digests()).toEqual([]);
+	});
+
 	it("goes to owners and admins by default, once a day, only with something new", async () => {
 		process.env.TRIAGE_DIGEST_HOUR = "0";
 		const { p, owner, admin, member } = await team();

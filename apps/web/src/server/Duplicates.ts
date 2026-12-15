@@ -91,6 +91,8 @@ export const openSuggestion = (
 						eq(duplicateSuggestion.issueId, issueId),
 						isNull(duplicateSuggestion.dismissedAt),
 						ne(suggested.status, "duplicate"),
+						// Archived since: no longer suggested, and back if unarchived.
+						isNull(suggested.archivedAt),
 						ne(issue.status, "duplicate"),
 					),
 				)
@@ -239,6 +241,7 @@ export class Duplicates extends Context.Service<
 								ne(issue.id, target.id),
 								// Done issues stay: a report about them is a regression.
 								notInArray(issue.status, ["duplicate", "canceled"]),
+								isNull(issue.archivedAt),
 								dismissed.length > 0
 									? notInArray(
 											issue.id,
