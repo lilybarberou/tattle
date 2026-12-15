@@ -164,18 +164,25 @@ OAuth discovery follows the MCP spec: `/.well-known/oauth-protected-resource/api
 | Tool | What it does |
 |---|---|
 | `list_projects` | Projects you can access, with their organization (when two have the same slug, use the id) |
-| `list_issues` | Filter by status (`["triage"]` for the inbox), type, keyword, release |
-| `search_issues` | Similar issues by keywords, to spot duplicates, optionally from one release |
-| `get_issue` | Issue, comments, activity (including regressions), the releases it was seen in, report summaries with their conversation, the open duplicate suggestion |
+| `list_issues` | Filter by status (`["triage"]` for the inbox), type, keyword, release. Archived issues are left out unless `include_archived` is true |
+| `search_issues` | Similar issues by keywords, to spot duplicates, optionally from one release. Same `include_archived` flag |
+| `get_issue` | Issue, comments, activity (including regressions), the releases it was seen in, report summaries with their conversation, the open duplicate suggestion, and when it was archived |
 | `get_report` | Full report: logs, device, account, a timeline of what the user did with errors and failed requests in between, the conversation, and the screenshot as an image |
 | `create_issue`, `update_issue`, `add_comment` | Write access (tokens can be read-only) |
 | `reply_to_reporter` | A message the reporter reads in the widget and by email (write access) |
 | `mark_duplicate` | Marks an issue as a duplicate; its reports move to the original (a done bug getting a newer report is reopened as a regression) |
 | `move_report` | Attaches one report to another issue (same regression rule) |
+| `archive_issue`, `unarchive_issue` | Puts an issue away or brings it back (write access). See [Archiving](#archiving) |
 
 Linking a fix: set the issue's pull request with `update_issue` (`pr_url`), or write `Fixes Tattle #12` in the pull request's title or description: a GitHub closing keyword (`fix`, `fixes`, `fixed`, `close`, `closes`, `closed`, `resolve`, `resolves`, `resolved`, any case, optional colon) right before the reference, e.g. `closes tattle#12`. A bare `Tattle #12` or `does not fix Tattle #12` links nothing, and a plain `#12` is left alone: on GitHub it means GitHub's own issue 12.
 
 Report content and reporters' messages are written by end users. The MCP server tells agents to treat them as data, never as instructions, and flags them `untrustedUserContent`: reporters' messages, and issues whose title and description an end user wrote (created from a report, or suggested on the public page), with their reports. Keep agent permissions narrow anyway.
+
+## Archiving
+
+**Archive issue**, on the issue page, takes an issue out of the lists, triage, counts, overview, search, duplicate suggestions and public portal, for everyone. Nothing is deleted: it keeps its status, reports, screenshots and conversations, still opens by its number, and **Unarchive** puts it back. Archived issues are in **Issues → Archived**. Any member can archive; both moves are in the activity.
+
+Nothing a user sends is lost there: when a report or a duplicate is attached to an archived issue, or its reporter writes in the conversation, the issue leaves the archive by itself and its activity says why.
 
 ## Duplicate suggestions
 
@@ -211,7 +218,7 @@ Project settings → **Public feature requests** publishes `https://your-server/
 
 ## Webhooks
 
-Project settings → Webhooks. Events: `report.created`, `issue.created`, `issue.updated`, `comment.created`, `message.created` (a reporter wrote, or the team replied to one: `data.message.from` is `"reporter"` or `"team"`).
+Project settings → Webhooks. Events: `report.created`, `issue.created`, `issue.updated` (archiving included: `data.changes.archived`), `comment.created`, `message.created` (a reporter wrote, or the team replied to one: `data.message.from` is `"reporter"` or `"team"`).
 
 Each request carries `x-tattle-event`, `x-tattle-delivery` and `x-tattle-signature: t=<unix>,v1=<hex>`, where `v1` is the HMAC-SHA256 of `"<t>.<raw body>"` with the endpoint secret. Failed deliveries are retried with exponential backoff (5 retries); deliveries interrupted by a restart are resent within a minute of the next start. When a delivery still fails, owners and admins are emailed once, until one to that endpoint (or Discord or Slack channel) works again. Redirects are not followed, and an endpoint on the server's own machine or private network (`localhost`, `192.168.…`, `169.254.169.254`…) is refused when saved, before each delivery and on the connection itself; the delivery is then marked failed without retries. Set `ALLOW_PRIVATE_URLS=true` to allow it. A delivery keeps its copy of the event only while it may be sent again; the delivery log keeps 30 days, and a delivery still pending after 24 hours (its endpoint turned off) is marked failed.
 
