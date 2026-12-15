@@ -51,7 +51,9 @@ export const AppLayer = Layer.mergeAll(
 			Layer.mergeAll(Infra, WebhooksLive, IssuesLive, DuplicatesLive),
 		),
 	),
-	Conversations.layer.pipe(Layer.provide(Layer.mergeAll(Infra, WebhooksLive))),
+	Conversations.layer.pipe(
+		Layer.provide(Layer.mergeAll(Infra, WebhooksLive, IssuesLive)),
+	),
 );
 
 type Services = Layer.Success<typeof AppLayer>;

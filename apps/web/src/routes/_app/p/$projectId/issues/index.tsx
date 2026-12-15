@@ -59,12 +59,14 @@ import {
 	parseAssigneeFilter as parseAssignee,
 } from "#/shared/issues";
 
-// Labels: m.issues.list.view.
+// Labels: m.issues.list.view. Archived holds every status: an archived issue
+// keeps its own, and is in no other view.
 const VIEWS = {
 	open: { statuses: ["in_progress", "in_review", "todo", "backlog"] },
 	progress: { statuses: ["in_progress", "in_review"] },
 	done: { statuses: ["done"] },
 	closed: { statuses: ["canceled", "duplicate"] },
+	archived: { statuses: [...ISSUE_STATUSES] },
 } satisfies Record<string, { statuses: IssueStatus[] }>;
 type View = keyof typeof VIEWS;
 
@@ -72,7 +74,7 @@ type View = keyof typeof VIEWS;
 const PRIORITY_ORDER = [1, 2, 3, 4, 0];
 
 const searchSchema = z.object({
-	view: lenient(z.enum(["open", "progress", "done", "closed"])),
+	view: lenient(z.enum(["open", "progress", "done", "closed", "archived"])),
 	type: lenient(z.enum(["bug", "feature"])),
 	q: lenient(z.string()),
 	release: lenient(z.string()),
@@ -98,6 +100,7 @@ export const Route = createFileRoute("/_app/p/$projectId/issues/")({
 						deps.status && statuses.includes(deps.status)
 							? [deps.status]
 							: statuses,
+					archived: deps.view === "archived",
 					type: deps.type,
 					query: deps.q || undefined,
 					release: deps.release || undefined,

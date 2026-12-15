@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { activity, issue, report } from "#/db/schema";
 import { ISSUE_STATUSES, type IssueStatus } from "#/shared/issues";
@@ -118,7 +118,12 @@ export class Overview extends Context.Service<
 										),
 									})
 									.from(issue)
-									.where(eq(issue.projectId, projectId))
+									.where(
+										and(
+											eq(issue.projectId, projectId),
+											isNull(issue.archivedAt),
+										),
+									)
 									.groupBy(issue.status),
 							),
 							database.query((db) =>
@@ -136,6 +141,7 @@ export class Overview extends Context.Service<
 										and(
 											eq(issue.projectId, projectId),
 											inArray(issue.status, [...OPEN_STATUSES]),
+											isNull(issue.archivedAt),
 											gt(issue.reportCount, 0),
 										),
 									)
@@ -158,6 +164,7 @@ export class Overview extends Context.Service<
 											eq(issue.projectId, projectId),
 											eq(issue.type, "feature"),
 											inArray(issue.status, [...OPEN_STATUSES]),
+											isNull(issue.archivedAt),
 											gt(issue.voteCount, 0),
 										),
 									)
@@ -166,6 +173,8 @@ export class Overview extends Context.Service<
 							),
 							// An issue is resolved when it last moved to Done (the activity
 							// log); issues created as Done have no such move and don't count.
+							// Archived issues count: putting finished work away must not
+							// change how long it took.
 							// updated_at is at least the time of that move, so it prunes old
 							// issues before the per-issue activity lookup.
 							database.query(async (db) => {

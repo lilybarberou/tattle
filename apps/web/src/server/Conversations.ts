@@ -16,10 +16,12 @@ import { env } from "./env";
 import { type DbError, InvalidInput, localized, NotFound } from "./errors";
 import { originAllowed } from "./Ingest";
 import {
+	Issues,
 	issueDto,
 	type MessageDto,
 	messageDto,
 	titleFromMessage,
+	unarchiveIn,
 } from "./Issues";
 import { mailEnabled, sendMail } from "./mailer";
 import {
@@ -203,6 +205,7 @@ export class Conversations extends Context.Service<
 		Effect.gen(function* () {
 			const database = yield* Database;
 			const webhooks = yield* Webhooks;
+			const issues = yield* Issues;
 
 			/**
 			 * The reports this caller may see. While the project verifies
@@ -388,18 +391,36 @@ export class Conversations extends Context.Service<
 					body: string;
 				},
 			) {
-				const [created] = yield* database.query((db) =>
-					db
-						.insert(reportMessage)
-						.values({ reportId: row.report.id, ...values })
-						.returning(),
+				const { issueId } = row.report;
+				const { created, unarchived } = yield* database.transaction(
+					async (tx) => {
+						const [message] = await tx
+							.insert(reportMessage)
+							.values({ reportId: row.report.id, ...values })
+							.returning();
+						return {
+							created: message,
+							// What a reporter writes is never left in the archive.
+							// The team's own replies leave the issue where it is.
+							unarchived:
+								values.authorType === "reporter" && issueId !== null
+									? await unarchiveIn(tx, issueId)
+									: false,
+						};
+					},
 				);
 				if (!created)
 					return yield* new InvalidInput(localized("messageNotSaved"));
-				yield* touchIssue(row.report.issueId);
+				yield* touchIssue(issueId);
+				if (unarchived && issueId)
+					yield* issues.unarchivedBy(issueId, "reporter_message");
 				const dto = messageDto(created);
 				yield* webhooks.emit(row.report.projectId, "message.created", {
-					issue: row.issue ? issueDto(row.issue) : null,
+					issue: row.issue
+						? issueDto(
+								unarchived ? { ...row.issue, archivedAt: null } : row.issue,
+							)
+						: null,
 					report: {
 						id: row.report.id,
 						message: row.report.message,

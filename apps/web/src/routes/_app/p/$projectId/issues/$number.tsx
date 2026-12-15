@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import * as z from "zod/mini";
 import { DuplicateSuggestion } from "#/components/duplicate-suggestion";
 import {
+	ArchiveIcon,
 	ChevronDownIcon,
 	ChevronRightIcon,
 	EyeIcon,
@@ -65,6 +66,7 @@ import {
 	listAwaitingRepliesFn,
 	markDuplicateFn,
 	replyToReporterFn,
+	setIssueArchivedFn,
 	updateIssueFn,
 } from "#/server/fns";
 import type { IssueDetail, ReportDto } from "#/server/Issues";
@@ -133,6 +135,13 @@ const describeActivity = (
 			return a.dismissedDuplicate(String(data?.suggested));
 		case "regressed":
 			return data?.release ? a.regressedIn(String(data.release)) : a.regressed;
+		case "archived":
+			return a.archived;
+		case "unarchived":
+			if (data?.reason === "report") return a.unarchivedByReport;
+			if (data?.reason === "reporter_message") return a.unarchivedByMessage;
+			if (data?.reason === "duplicate") return a.unarchivedByDuplicate;
+			return a.unarchived;
 		case "updated": {
 			const changes = (data?.changes ?? {}) as Record<string, { to: unknown }>;
 			return Object.entries(changes)
@@ -698,6 +707,7 @@ function IssuePage() {
 		cancel: keepIssue,
 	} = useInlineConfirm();
 	const [checking, setChecking] = useState(false);
+	const [archiving, setArchiving] = useState(false);
 	const navigate = useNavigate();
 	const [prUrl, setPrUrl] = useState(issue.prUrl ?? "");
 
@@ -778,6 +788,24 @@ function IssuePage() {
 			await router.invalidate();
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : p.mergeFailed);
+		}
+	};
+
+	const setArchived = async (archived: boolean) => {
+		if (archiving) return;
+		setArchiving(true);
+		try {
+			await setIssueArchivedFn({
+				data: { projectId, number: issue.number, archived },
+			});
+			toast.success(
+				archived ? p.archived(issue.number) : p.unarchived(issue.number),
+			);
+			await router.invalidate();
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : p.updateFailed);
+		} finally {
+			setArchiving(false);
 		}
 	};
 
@@ -881,6 +909,35 @@ function IssuePage() {
 						</span>
 					)}
 				</nav>
+
+				{issue.archivedAt && (
+					<section
+						aria-label={p.archivedLabel}
+						className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-md bg-raised px-3 py-2"
+					>
+						<ArchiveIcon
+							aria-hidden
+							className="size-4 flex-none text-muted-foreground"
+						/>
+						<div className="min-w-0 flex-1 basis-60">
+							<p className="font-medium">
+								{p.archivedOn} <MonthDay iso={issue.archivedAt} />
+							</p>
+							<p className="text-pretty text-muted-foreground">
+								{p.archivedHint}
+							</p>
+						</div>
+						<Button
+							size="sm"
+							variant="outline"
+							className="flex-none max-lg:h-11"
+							disabled={archiving}
+							onClick={() => void setArchived(false)}
+						>
+							{p.unarchive}
+						</Button>
+					</section>
+				)}
 
 				{story && (
 					<RegressionBanner
@@ -1256,29 +1313,40 @@ function IssuePage() {
 						))}
 					</dl>
 
-					{issue.status !== "duplicate" && (
-						<div className="mt-4 flex flex-col items-start border-t pt-4">
-							<Button
-								variant="ghost"
-								className="-ml-2 text-muted-foreground"
-								onClick={findDuplicates}
-								disabled={checking}
-							>
-								<SearchIcon className="size-4" />
-								{checking ? p.lookingForDuplicates : p.findDuplicates}
-							</Button>
-							<Button
-								variant="ghost"
-								className={cn("-ml-2 text-muted-foreground")}
-								onClick={() => setMerging(true)}
-							>
-								<StatusIcon status="duplicate" />
-								{p.mergeInto}
-							</Button>
-						</div>
-					)}
+					<div className="mt-4 flex flex-col items-start border-t pt-4">
+						{issue.status !== "duplicate" && (
+							<>
+								<Button
+									variant="ghost"
+									className="-ml-2 text-muted-foreground"
+									onClick={findDuplicates}
+									disabled={checking}
+								>
+									<SearchIcon className="size-4" />
+									{checking ? p.lookingForDuplicates : p.findDuplicates}
+								</Button>
+								<Button
+									variant="ghost"
+									className={cn("-ml-2 text-muted-foreground")}
+									onClick={() => setMerging(true)}
+								>
+									<StatusIcon status="duplicate" />
+									{p.mergeInto}
+								</Button>
+							</>
+						)}
+						<Button
+							variant="ghost"
+							className="-ml-2 text-muted-foreground"
+							disabled={archiving}
+							onClick={() => void setArchived(!issue.archivedAt)}
+						>
+							<ArchiveIcon className="size-4" />
+							{issue.archivedAt ? p.unarchive : p.archive}
+						</Button>
+					</div>
 					{canManage && (
-						<div className="mt-1">
+						<div>
 							{deleting ? (
 								<div className="space-y-2 rounded-lg border border-negative/30 p-3">
 									<p>{p.deleteConfirm(issue.number, issue.reportCount)}</p>

@@ -99,6 +99,7 @@ describe("handleMcpRequest", () => {
 		const tools = (await readMessage(response)).result?.tools ?? [];
 		expect(tools.map((t) => t.name).sort()).toEqual([
 			"add_comment",
+			"archive_issue",
 			"create_issue",
 			"get_issue",
 			"get_report",
@@ -108,6 +109,7 @@ describe("handleMcpRequest", () => {
 			"move_report",
 			"reply_to_reporter",
 			"search_issues",
+			"unarchive_issue",
 			"update_issue",
 		]);
 		expect(
@@ -440,6 +442,8 @@ describe("handleMcpRequest", () => {
 			],
 			["mark_duplicate", { project: p.id, number: 2, duplicate_of: 1 }],
 			["move_report", { project: p.id, report_id: first.id, to_number: 2 }],
+			["archive_issue", { project: p.id, number: 1 }],
+			["unarchive_issue", { project: p.id, number: 1 }],
 		];
 		for (const [name, args] of writes) {
 			const message = await call(token, name, args);
@@ -474,6 +478,8 @@ describe("handleMcpRequest", () => {
 			["reply_to_reporter", { report_id: sent.id, body: "Hello" }],
 			["mark_duplicate", { number: 1, duplicate_of: 1 }],
 			["move_report", { report_id: sent.id, to_number: 1 }],
+			["archive_issue", { number: 1 }],
+			["unarchive_issue", { number: 1 }],
 		];
 		for (const ref of [theirs.id, theirs.slug]) {
 			for (const [name, args] of tools) {
@@ -558,6 +564,47 @@ describe("handleMcpRequest", () => {
 			).toBe(true);
 		}
 		expect(await db.select().from(issue)).toEqual([]);
+	});
+
+	it("archives and unarchives an issue, left out of lists and search unless asked for", async () => {
+		const { org, project: p } = await createWorkspace();
+		await run(
+			Ingest.use((ingest) => ingest.submit(reportPayload(p.publicKey), null)),
+		);
+		const { token } = await createApiToken(org.id, { name: "Tidy bot" });
+		const json = async (name: string, args: object) => {
+			const message = await call(token, name, { project: p.slug, ...args });
+			expect(message.result?.isError, name).toBeFalsy();
+			return JSON.parse(message.result?.content?.[0]?.text ?? "null");
+		};
+		expect(await json("archive_issue", { number: 1 })).toMatchObject({
+			number: 1,
+			status: "triage",
+			archivedAt: expect.any(String),
+		});
+		expect(await json("list_issues", {})).toEqual([]);
+		expect(await json("search_issues", { query: "checkout" })).toEqual([]);
+		for (const [name, args] of [
+			["list_issues", {}],
+			["search_issues", { query: "checkout" }],
+		] as const)
+			expect(
+				await json(name, { ...args, include_archived: true }),
+				name,
+			).toMatchObject([{ number: 1, archivedAt: expect.any(String) }]);
+
+		const detail = await json("get_issue", { number: 1 });
+		expect(detail.issue?.archivedAt ?? detail.archivedAt).toEqual(
+			expect.any(String),
+		);
+		expect(await json("unarchive_issue", { number: 1 })).toMatchObject({
+			archivedAt: null,
+		});
+		expect(await json("list_issues", {})).toHaveLength(1);
+		const log = await db.select().from(activity);
+		expect(
+			log.filter((a) => a.action.endsWith("archived")).map((a) => a.actorName),
+		).toEqual(["Tidy bot", "Tidy bot"]);
 	});
 
 	it("lets unassign win over assign_to_me", async () => {

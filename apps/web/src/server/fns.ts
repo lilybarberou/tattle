@@ -294,9 +294,9 @@ export const getWorkspaceFn = createServerFn({ method: "GET" }).handler(() =>
 							organizationId: project.organizationId,
 							// Qualified by hand: drizzle writes bare column names in a
 							// one-table select, so "project_id" = "id" read both from issue.
-							triageCount: sql<number>`(select count(*) from ${issue} where ${issue}.project_id = ${project}.id and ${issue}.status = 'triage')::int`,
+							triageCount: sql<number>`(select count(*) from ${issue} where ${issue}.project_id = ${project}.id and ${issue}.status = 'triage' and ${issue}.archived_at is null)::int`,
 							// Conversations waiting for the team: the To answer queue.
-							awaitingCount: sql<number>`(select count(*) from ${reportMessage} as m inner join ${report} as r on r.id = m.report_id inner join ${issue} as i on i.id = r.issue_id where r.project_id = ${project}.id and ${reporterWroteLast("m")})::int`,
+							awaitingCount: sql<number>`(select count(*) from ${reportMessage} as m inner join ${report} as r on r.id = m.report_id inner join ${issue} as i on i.id = r.issue_id where r.project_id = ${project}.id and i.archived_at is null and ${reporterWroteLast("m")})::int`,
 							labelColors: project.labelColors,
 						})
 						.from(project)
@@ -574,6 +574,8 @@ export const listIssuesFn = createServerFn({ method: "GET" })
 				.object({ type: z.enum(["user", "agent"]), id: z.string().max(200) })
 				.nullable()
 				.optional(),
+			/** The Archived view: archived issues only. */
+			archived: z.boolean().optional(),
 		}),
 	)
 	.handler(({ data }) =>
@@ -585,6 +587,7 @@ export const listIssuesFn = createServerFn({ method: "GET" })
 					...data,
 					limit: data.limit ?? 200,
 					withSignals: true,
+					archived: data.archived ? "only" : "exclude",
 				});
 			}),
 		),
@@ -664,6 +667,30 @@ export const updateIssueFn = createServerFn({ method: "POST" })
 						assignee,
 						prUrl: data.prUrl,
 					},
+					actorOf(p),
+				);
+			}),
+		),
+	);
+
+/** Any member may: nothing is deleted, and unarchiving puts it back. */
+export const setIssueArchivedFn = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			projectId: z.string(),
+			number: z.number().int(),
+			archived: z.boolean(),
+		}),
+	)
+	.handler(({ data }) =>
+		run(
+			Effect.gen(function* () {
+				const { principal: p } = yield* withProject(data.projectId);
+				const issues = yield* Issues;
+				return yield* issues.setArchived(
+					data.projectId,
+					data.number,
+					data.archived,
 					actorOf(p),
 				);
 			}),

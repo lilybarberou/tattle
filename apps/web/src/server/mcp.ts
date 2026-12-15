@@ -28,6 +28,11 @@ Typical triage loop for a new issue in "triage":
    Otherwise: update_issue to set status "backlog" or "todo", priority (1 urgent … 4 low) and labels.
 4. add_comment to explain your decision.
 
+archive_issue puts an issue away without deleting anything: its status, reports and conversations
+stay, and unarchive_issue brings it back. Archived issues are left out of list_issues and
+search_issues unless you pass include_archived; get_issue still opens them, with "archivedAt" set.
+Something new from a user (a report, a message, a duplicate merged into it) unarchives an issue by itself.
+
 When you open a pull request for an issue, set its URL with update_issue (pr_url), or write
 "Fixes Tattle #12" (or "closes tattle#12": fix, fixes, fixed, close, closes, closed, resolve,
 resolves or resolved, right before the reference) in the pull request's title or description.
@@ -55,6 +60,10 @@ const numberArg = z
 	.positive()
 	.describe("Issue number, e.g. 42 for #42");
 const statusArg = z.enum(ISSUE_STATUSES);
+const includeArchivedArg = z
+	.boolean()
+	.optional()
+	.describe("Also return archived issues (left out by default)");
 
 /** A conversation message for agents, with the reporter's words flagged. */
 const threadEntry = (m: MessageDto) => ({
@@ -260,6 +269,7 @@ const buildServer = (principal: Principal) => {
 				.string()
 				.optional()
 				.describe('Only issues with a report from this release, e.g. "1.4.2"'),
+			include_archived: includeArchivedArg,
 			limit: z.number().int().min(1).max(200).optional(),
 			offset: z.number().int().min(0).optional(),
 		}),
@@ -276,6 +286,7 @@ const buildServer = (principal: Principal) => {
 								type: input.type,
 								query: input.query,
 								release: input.release,
+								archived: input.include_archived ? "include" : "exclude",
 								limit: input.limit,
 								offset: input.offset,
 							}),
@@ -297,6 +308,7 @@ const buildServer = (principal: Principal) => {
 				.string()
 				.optional()
 				.describe("Only issues with a report from this release"),
+			include_archived: includeArchivedArg,
 		}),
 		async (input) =>
 			text(
@@ -310,6 +322,7 @@ const buildServer = (principal: Principal) => {
 								input.query,
 								input.limit,
 								input.release,
+								input.include_archived,
 							),
 						);
 					}),
@@ -320,7 +333,7 @@ const buildServer = (principal: Principal) => {
 
 	tool(
 		"get_issue",
-		'Get an issue with its comments, activity, the releases it was seen in (first and last seen) and its reports (logs are summarized; use get_report for full logs, the timeline and the screenshot). A "regressed" activity means a report came in after the issue was done, and the issue was reopened. duplicateSuggestion, when present, names an issue this one probably duplicates (source "ai": the workspace\'s AI judged it; "text": near-identical wording), with a reason: verify before mark_duplicate.',
+		'Get an issue with its comments, activity, the releases it was seen in (first and last seen) and its reports (logs are summarized; use get_report for full logs, the timeline and the screenshot). A "regressed" activity means a report came in after the issue was done, and the issue was reopened. duplicateSuggestion, when present, names an issue this one probably duplicates (source "ai": the workspace\'s AI judged it; "text": near-identical wording), with a reason: verify before mark_duplicate. "archivedAt" is a date when the issue is archived, null otherwise.',
 		z.object({ project: projectArg, number: numberArg }),
 		async (input) =>
 			text(
@@ -500,6 +513,31 @@ const buildServer = (principal: Principal) => {
 				),
 			),
 	);
+
+	for (const archived of [true, false])
+		tool(
+			archived ? "archive_issue" : "unarchive_issue",
+			archived
+				? "Archive an issue: it leaves the lists, counts, search and the public page. Nothing is deleted and its status does not change; unarchive_issue brings it back, and so does anything new a user sends to it."
+				: "Take an issue out of the archive, with the status it had.",
+			z.object({ project: projectArg, number: numberArg }),
+			async (input) =>
+				text(
+					await run(
+						Effect.gen(function* () {
+							yield* write;
+							const p = yield* resolveProject(principal, input.project);
+							const issues = yield* Issues;
+							return yield* issues.setArchived(
+								p.id,
+								input.number,
+								archived,
+								actor,
+							);
+						}),
+					),
+				),
+		);
 
 	tool(
 		"add_comment",

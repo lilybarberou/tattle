@@ -2,7 +2,8 @@ import { Context, Effect, Layer } from "effect";
 import { type Db, db } from "#/db";
 import { DbError } from "./errors";
 
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+/** What a transaction's callback gets. */
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 export class Database extends Context.Service<
 	Database,

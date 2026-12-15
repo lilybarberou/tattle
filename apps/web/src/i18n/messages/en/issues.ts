@@ -19,6 +19,7 @@ export const issues = {
 			progress: "In progress",
 			done: "Done",
 			closed: "Declined & merged",
+			archived: "Archived",
 		},
 		searchLabel: "Search titles",
 		searchPlaceholder: "Search titles",
@@ -111,6 +112,12 @@ export const issues = {
 		linkedPullRequest: "linked a pull request",
 		renamed: "renamed it",
 		editedDescription: "edited the description",
+		archived: "archived it",
+		unarchived: "took it out of the archive",
+		unarchivedByReport: "took it out of the archive: it got a new report",
+		unarchivedByMessage: "took it out of the archive: a reporter wrote",
+		unarchivedByDuplicate:
+			"took it out of the archive: a duplicate was merged into it",
 		/** Joins several changes made at once. */
 		separator: ", ",
 	},
@@ -198,6 +205,15 @@ export const issues = {
 		lookingForDuplicates: "Looking for duplicates…",
 		findDuplicates: "Find duplicates",
 		mergeInto: "Merge into another issue…",
+		archive: "Archive issue",
+		unarchive: "Unarchive",
+		archived: (number: number) => `#${number} archived`,
+		unarchived: (number: number) => `#${number} is out of the archive`,
+		archivedLabel: "Archived issue",
+		/** Followed by the date. */
+		archivedOn: "Archived on",
+		archivedHint:
+			"It is out of the lists and counts. Nothing was deleted, and it comes back by itself if a user writes or reports it again.",
 		deleteConfirm: (number: number, reports: number) =>
 			`Delete #${number} with its ${p(reports, { one: "# report", other: "# reports" })}, screenshots and comments? This cannot be undone.`,
 		deleted: (number: number) => `#${number} deleted`,

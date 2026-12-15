@@ -39,7 +39,7 @@ import {
 } from "#/shared/issues";
 import type { Actor } from "./Access";
 import { errorKind, inBackground } from "./background";
-import { Database } from "./Database";
+import { Database, type Tx } from "./Database";
 import { openSuggestion } from "./Duplicates";
 import { env } from "./env";
 import { type DbError, InvalidInput, localized, NotFound } from "./errors";
@@ -74,6 +74,8 @@ export const issueDto = (row: IssueRow) => ({
 	prUrl: row.prUrl,
 	reportCount: row.reportCount,
 	voteCount: row.voteCount,
+	/** When it was archived (left out of lists, counts and search); null otherwise. */
+	archivedAt: row.archivedAt?.toISOString() ?? null,
 	createdAt: row.createdAt.toISOString(),
 	updatedAt: row.updatedAt.toISOString(),
 });
@@ -165,7 +167,14 @@ export type IssueFilter = {
 	assignee?: { type: "user" | "agent"; id: string } | null;
 	/** Add suggestedDuplicate and regression to each item. */
 	withSignals?: boolean;
+	/** Archived issues: left out (default), listed with the others, or alone. */
+	archived?: ArchivedFilter;
 };
+
+export type ArchivedFilter = "exclude" | "include" | "only";
+
+/** Why an archived issue came back by itself, as its timeline says it. */
+export type UnarchiveReason = "report" | "reporter_message" | "duplicate";
 
 export const titleFromMessage = (message: string) => {
 	const firstLine = message.trim().split("\n")[0] ?? "";
@@ -183,6 +192,23 @@ export const reporterWroteLast = (message = "report_message") =>
 	sql.raw(
 		`${message}.author_type = 'reporter' and not exists (select 1 from report_message as later where later.report_id = ${message}.report_id and later.created_at > ${message}.created_at)`,
 	);
+
+/** The condition for an issue to show up where people and agents browse. */
+export const notArchived = () => isNull(issue.archivedAt);
+
+/**
+ * Takes an issue out of the archive, inside the transaction that adds what a
+ * user sent to it, so the two can never be separated. True when it was
+ * archived: the caller then calls `Issues.unarchivedBy` once committed.
+ */
+export const unarchiveIn = async (tx: Tx, issueId: string) => {
+	const rows = await tx
+		.update(issue)
+		.set({ archivedAt: null })
+		.where(and(eq(issue.id, issueId), isNotNull(issue.archivedAt)))
+		.returning({ id: issue.id });
+	return rows.length > 0;
+};
 
 /** Statuses an issue can't regress from: it is closed, or it is the fix. */
 const SETTLED: ReadonlyArray<IssueStatus> = ["done", "canceled", "duplicate"];
@@ -233,6 +259,8 @@ export class Issues extends Context.Service<
 			query: string,
 			limit?: number,
 			release?: string,
+			/** Archived issues are left out unless this is true. */
+			includeArchived?: boolean,
 		) => Effect.Effect<IssueDto[], DbError>;
 		/** Releases the project's reports came from, most recently seen first. */
 		readonly releases: (projectId: string) => Effect.Effect<string[], DbError>;
@@ -266,6 +294,21 @@ export class Issues extends Context.Service<
 			patch: IssuePatch,
 			actor: Actor,
 		) => Effect.Effect<IssueDto, NotFound | InvalidInput | DbError>;
+		/**
+		 * Archives an issue or takes it out of the archive. Its status, reports,
+		 * screenshots and conversations stay. No change, no activity.
+		 */
+		readonly setArchived: (
+			projectId: string,
+			number: number,
+			archived: boolean,
+			actor: Actor,
+		) => Effect.Effect<IssueDto, NotFound | DbError>;
+		/** Records that something a user sent took the issue out of the archive. */
+		readonly unarchivedBy: (
+			issueId: string,
+			reason: UnarchiveReason,
+		) => Effect.Effect<void, DbError>;
 		readonly addComment: (
 			projectId: string,
 			number: number,
@@ -483,6 +526,7 @@ export class Issues extends Context.Service<
 								inArray(duplicateSuggestion.issueId, ids),
 								isNull(duplicateSuggestion.dismissedAt),
 								ne(suggestedIssue.status, "duplicate"),
+								isNull(suggestedIssue.archivedAt),
 							),
 						)
 						.orderBy(
@@ -534,7 +578,13 @@ export class Issues extends Context.Service<
 						.from(reportMessage)
 						.innerJoin(report, eq(report.id, reportMessage.reportId))
 						.innerJoin(issue, eq(issue.id, report.issueId))
-						.where(and(eq(report.projectId, projectId), reporterWroteLast()))
+						.where(
+							and(
+								eq(report.projectId, projectId),
+								notArchived(),
+								reporterWroteLast(),
+							),
+						)
 						.orderBy(asc(reportMessage.createdAt))
 						.limit(200),
 				);
@@ -563,6 +613,9 @@ export class Issues extends Context.Service<
 
 			const list = Effect.fn("Issues.list")(function* (filter: IssueFilter) {
 				const conditions: SQL[] = [eq(issue.projectId, filter.projectId)];
+				if (filter.archived === "only")
+					conditions.push(isNotNull(issue.archivedAt));
+				else if (filter.archived !== "include") conditions.push(notArchived());
 				if (filter.statuses?.length)
 					conditions.push(inArray(issue.status, [...filter.statuses]));
 				if (filter.type) conditions.push(eq(issue.type, filter.type));
@@ -703,7 +756,7 @@ export class Issues extends Context.Service<
 					db
 						.select({ status: issue.status, count: sql<number>`count(*)::int` })
 						.from(issue)
-						.where(eq(issue.projectId, projectId))
+						.where(and(eq(issue.projectId, projectId), notArchived()))
 						.groupBy(issue.status),
 				);
 				const result = Object.fromEntries(
@@ -720,6 +773,7 @@ export class Issues extends Context.Service<
 				query: string,
 				limit = 10,
 				release?: string,
+				includeArchived = false,
 			) {
 				const words = query
 					.toLowerCase()
@@ -743,6 +797,7 @@ export class Issues extends Context.Service<
 						.where(
 							and(
 								eq(issue.projectId, projectId),
+								includeArchived ? undefined : notArchived(),
 								release ? seenInRelease(release) : undefined,
 							),
 						)
@@ -1137,6 +1192,60 @@ export class Issues extends Context.Service<
 				return dto;
 			});
 
+			const setArchived = Effect.fn("Issues.setArchived")(function* (
+				projectId: string,
+				number: number,
+				archived: boolean,
+				actor: Actor,
+			) {
+				const current = yield* findIssue(projectId, number);
+				// The condition is in the update: two people archiving at once
+				// leave one entry in the timeline.
+				const [updated] = yield* database.query((db) =>
+					db
+						.update(issue)
+						.set({ archivedAt: archived ? new Date() : null })
+						.where(
+							and(
+								eq(issue.id, current.id),
+								archived ? notArchived() : isNotNull(issue.archivedAt),
+							),
+						)
+						.returning(),
+				);
+				if (!updated) return issueDto(yield* findIssue(projectId, number));
+				yield* logActivity(
+					current.id,
+					actor,
+					archived ? "archived" : "unarchived",
+				);
+				const dto = issueDto(updated);
+				yield* webhooks.emit(projectId, "issue.updated", {
+					issue: dto,
+					changes: { archived: { from: !archived, to: archived } },
+					actor,
+				});
+				return dto;
+			});
+
+			const unarchivedBy = Effect.fn("Issues.unarchivedBy")(function* (
+				issueId: string,
+				reason: UnarchiveReason,
+			) {
+				const system: Actor = { type: "system", id: null, name: "Tattle" };
+				yield* logActivity(issueId, system, "unarchived", { reason });
+				const [row] = yield* database.query((db) =>
+					db.select().from(issue).where(eq(issue.id, issueId)),
+				);
+				if (!row) return;
+				yield* webhooks.emit(row.projectId, "issue.updated", {
+					issue: issueDto(row),
+					changes: { archived: { from: true, to: false } },
+					reason,
+					actor: system,
+				});
+			});
+
 			const addComment = Effect.fn("Issues.addComment")(function* (
 				projectId: string,
 				number: number,
@@ -1216,10 +1325,12 @@ export class Issues extends Context.Service<
 						.update(issue)
 						.set({ status: "duplicate", duplicateOfId: original.id })
 						.where(eq(issue.id, duplicate.id));
-					return { moved };
+					// People are behind the duplicate: the original must be seen.
+					const unarchived = await unarchiveIn(tx, original.id);
+					return { moved, unarchived };
 				});
 				if (!merged) return yield* notOriginal;
-				const { moved } = merged;
+				const { moved, unarchived } = merged;
 				// Recount first so the returned issue shows its new (empty) count.
 				yield* recountReports([duplicate.id, original.id]);
 				const [updated] = yield* database.query((db) =>
@@ -1231,6 +1342,7 @@ export class Issues extends Context.Service<
 				yield* logActivity(original.id, actor, "merged_duplicate", {
 					from: duplicate.number,
 				});
+				if (unarchived) yield* unarchivedBy(original.id, "duplicate");
 				yield* reopenIfRegressed(
 					projectId,
 					original,
@@ -1266,17 +1378,19 @@ export class Issues extends Context.Service<
 						),
 				);
 				if (!row) return yield* new NotFound(localized("reportNotFound"));
-				yield* database.query((db) =>
-					db
+				const unarchived = yield* database.transaction(async (tx) => {
+					await tx
 						.update(report)
 						.set({ issueId: target.id })
-						.where(eq(report.id, reportId)),
-				);
+						.where(eq(report.id, reportId));
+					return unarchiveIn(tx, target.id);
+				});
 				yield* recountReports([
 					target.id,
 					...(row.issueId ? [row.issueId] : []),
 				]);
 				yield* logActivity(target.id, actor, "report_attached", { reportId });
+				if (unarchived) yield* unarchivedBy(target.id, "report");
 				yield* reopenIfRegressed(projectId, target, [reportId], actor);
 				const [after] = yield* database.query((db) =>
 					db.select().from(issue).where(eq(issue.id, target.id)),
@@ -1295,6 +1409,8 @@ export class Issues extends Context.Service<
 				create,
 				createFromReport,
 				update,
+				setArchived,
+				unarchivedBy,
 				addComment,
 				markDuplicate,
 				moveReport,

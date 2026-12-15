@@ -666,6 +666,7 @@ export class Notifications extends Context.Service<
 									recipients.map((r) => r.person.userId),
 								),
 								eq(issue.status, "triage"),
+								isNull(issue.archivedAt),
 								gt(issue.createdAt, earliest),
 								lte(issue.createdAt, now),
 							),

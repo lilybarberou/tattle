@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { issue, issueVote, project } from "#/db/schema";
 import type { Locale } from "#/i18n";
@@ -102,6 +102,7 @@ export class Portal extends Context.Service<
 								eq(issue.number, number),
 								eq(issue.type, "feature"),
 								inArray(issue.status, [...PUBLIC_STATUSES]),
+								isNull(issue.archivedAt),
 							),
 						),
 				);
@@ -141,6 +142,7 @@ export class Portal extends Context.Service<
 								eq(issue.projectId, p.id),
 								eq(issue.type, "feature"),
 								inArray(issue.status, [...PUBLIC_STATUSES]),
+								isNull(issue.archivedAt),
 							),
 						)
 						.orderBy(
