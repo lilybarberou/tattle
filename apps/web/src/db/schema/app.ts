@@ -178,6 +178,9 @@ export const issue = pgTable(
 		reportCount: integer("report_count").notNull().default(0),
 		// Votes from the public portal; demand = reports + votes.
 		voteCount: integer("vote_count").notNull().default(0),
+		// Archived: out of every list, count and suggestion, nothing deleted.
+		// Apart from the status, which it keeps. Null: not archived.
+		archivedAt: timestamp("archived_at"),
 		createdAt: createdAt(),
 		updatedAt: timestamp("updated_at")
 			.defaultNow()
