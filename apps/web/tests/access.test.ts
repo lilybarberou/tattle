@@ -30,7 +30,10 @@ describe("API tokens", () => {
 			tokenId: row.id,
 			name: "Triage bot",
 			organizationIds: [org.id],
-			canWrite: true,
+			grant: {
+				permissions: ["read", "triage", "comment", "reply", "archive"],
+				projectIds: null,
+			},
 		});
 		expect(actorOf(principal)).toEqual({
 			type: "agent",
@@ -68,7 +71,7 @@ describe("API tokens", () => {
 		);
 	});
 
-	it("can be read-only: requireWrite refuses them", async () => {
+	it("can be read-only: requirePermission refuses them", async () => {
 		const org = await createOrganization();
 		const readOnly = await run(
 			fromToken((await createApiToken(org.id, { canWrite: false })).token),
@@ -76,11 +79,11 @@ describe("API tokens", () => {
 		const writer = await run(fromToken((await createApiToken(org.id)).token));
 
 		const error = await runFailure(
-			Access.use((access) => access.requireWrite(readOnly)),
+			Access.use((access) => access.requirePermission(readOnly, "triage")),
 		);
 		expect(error._tag).toBe("Forbidden");
 		await expect(
-			run(Access.use((access) => access.requireWrite(writer))),
+			run(Access.use((access) => access.requirePermission(writer, "triage"))),
 		).resolves.toBeUndefined();
 	});
 });

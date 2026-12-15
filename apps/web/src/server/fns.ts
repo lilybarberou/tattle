@@ -12,6 +12,7 @@ import {
 	oauthAccessToken,
 	oauthClient,
 	oauthConsent,
+	oauthGrant,
 	oauthRefreshToken,
 	organization,
 	project,
@@ -51,6 +52,13 @@ import {
 	readLabelColors,
 } from "#/shared/labels";
 import { NOTIFICATION_TYPES } from "#/shared/notifications";
+import {
+	type AccessGrant,
+	allowsProject,
+	DEFAULT_GRANT,
+	normalizePermissions,
+	PERMISSIONS,
+} from "#/shared/permissions";
 import { isPortalSlug } from "#/shared/portal-slug";
 import {
 	compactAppearance,
@@ -81,6 +89,7 @@ import {
 	violatedConstraint,
 } from "./errors";
 import { GitHub } from "./GitHub";
+import { oauthAppGrant, tokenGrant, tokenGrantColumns } from "./grants";
 import { Issues, reporterWroteLast } from "./Issues";
 import { requestLocale, visitorLocale } from "./locale";
 import { mailEnabled, sendMail } from "./mailer";
@@ -122,10 +131,83 @@ const assigneeSchema = z
 	.object({ type: z.enum(["user", "agent"]), id: z.string() })
 	.nullable();
 
+const grantSchema = z.object({
+	permissions: z.array(z.enum(PERMISSIONS)).max(PERMISSIONS.length),
+	/** Null: every project, future ones included. A list: those only. */
+	projectIds: z.array(z.string().max(200)).max(1000).nullable(),
+});
+
+/**
+ * A choice from the dashboard, checked: every project named must be in these
+ * organizations, so an id from elsewhere is refused, never stored.
+ */
+const checkedGrant = (
+	grant: z.infer<typeof grantSchema>,
+	organizationIds: ReadonlyArray<string>,
+) =>
+	Effect.gen(function* () {
+		const projectIds = grant.projectIds && [...new Set(grant.projectIds)];
+		if (projectIds && projectIds.length > 0) {
+			const reachable = yield* projectIdsOf(organizationIds);
+			if (!projectIds.every((id) => reachable.has(id)))
+				return yield* new InvalidInput(localized("projectNotFound"));
+		}
+		return {
+			permissions: normalizePermissions(grant.permissions),
+			projectIds,
+		};
+	});
+
+const projectIdsOf = (organizationIds: ReadonlyArray<string>) =>
+	Effect.gen(function* () {
+		if (organizationIds.length === 0) return new Set<string>();
+		const database = yield* Database;
+		const rows = yield* database.query((db) =>
+			db
+				.select({ id: project.id })
+				.from(project)
+				.where(inArray(project.organizationId, [...organizationIds])),
+		);
+		return new Set(rows.map((r) => r.id));
+	});
+
+/** A stored choice for the dashboard, without the projects deleted since. */
+const shownGrant = (grant: AccessGrant, reachable: ReadonlySet<string>) => ({
+	permissions: [...grant.permissions],
+	projectIds: grant.projectIds?.filter((id) => reachable.has(id)) ?? null,
+});
+
+/** The agents that can be assigned this project's issues: they can act on them. */
+const assignableAgents = (organizationId: string, projectId: string) =>
+	Effect.gen(function* () {
+		const database = yield* Database;
+		const rows = yield* database.query((db) =>
+			db
+				.select()
+				.from(apiToken)
+				.where(
+					and(
+						eq(apiToken.organizationId, organizationId),
+						isNull(apiToken.revokedAt),
+					),
+				)
+				.orderBy(apiToken.name),
+		);
+		return rows
+			.filter((row) => {
+				const grant = tokenGrant(row);
+				return (
+					grant.permissions.includes("triage") &&
+					allowsProject(grant, projectId)
+				);
+			})
+			.map((row) => ({ id: row.id, name: row.name }));
+	});
+
 // Looks the assignee up in the project's organization, so a name always comes
 // from the database and never from the client.
 const resolveAssignee = (
-	organizationId: string,
+	{ id: projectId, organizationId }: { id: string; organizationId: string },
 	assignee: z.infer<typeof assigneeSchema> | undefined,
 ) =>
 	Effect.gen(function* () {
@@ -148,18 +230,8 @@ const resolveAssignee = (
 			if (!row) return yield* new InvalidInput(localized("unknownMember"));
 			return { type: "user" as const, id: row.id, name: row.name };
 		}
-		const [row] = yield* database.query((db) =>
-			db
-				.select({ id: apiToken.id, name: apiToken.name })
-				.from(apiToken)
-				.where(
-					and(
-						eq(apiToken.organizationId, organizationId),
-						eq(apiToken.id, assignee.id),
-						isNull(apiToken.revokedAt),
-					),
-				),
-		);
+		const agents = yield* assignableAgents(organizationId, projectId);
+		const row = agents.find((agent) => agent.id === assignee.id);
 		if (!row) return yield* new InvalidInput(localized("unknownAgent"));
 		return { type: "agent" as const, id: row.id, name: row.name };
 	});
@@ -651,10 +723,7 @@ export const updateIssueFn = createServerFn({ method: "POST" })
 					data.projectId,
 				);
 				const issues = yield* Issues;
-				const assignee = yield* resolveAssignee(
-					row.organizationId,
-					data.assignee,
-				);
+				const assignee = yield* resolveAssignee(row, data.assignee);
 				return yield* issues.update(
 					data.projectId,
 					data.number,
@@ -790,10 +859,7 @@ export const createIssueFn = createServerFn({ method: "POST" })
 				const actor = actorOf(p);
 				// Checked first: an unknown assignee must not leave an issue
 				// behind that a retry would create again.
-				const assignee = yield* resolveAssignee(
-					row.organizationId,
-					data.assignee,
-				);
+				const assignee = yield* resolveAssignee(row, data.assignee);
 				const created = yield* issues.create(data.projectId, data, actor);
 				if (!assignee) return created;
 				return yield* issues.update(
@@ -852,19 +918,7 @@ export const listAssigneesFn = createServerFn({ method: "GET" })
 							.where(eq(member.organizationId, row.organizationId))
 							.orderBy(user.name),
 					),
-					database.query((db) =>
-						db
-							.select({ id: apiToken.id, name: apiToken.name })
-							.from(apiToken)
-							.where(
-								and(
-									eq(apiToken.organizationId, row.organizationId),
-									isNull(apiToken.revokedAt),
-									eq(apiToken.canWrite, true),
-								),
-							)
-							.orderBy(apiToken.name),
-					),
+					assignableAgents(row.organizationId, row.id),
 				]);
 				return {
 					me: p.kind === "user" ? p.userId : null,
@@ -1238,14 +1292,16 @@ export const listTokensFn = createServerFn({ method: "GET" })
 						)
 						.orderBy(desc(apiToken.createdAt)),
 				);
+				const projects = yield* projectIdsOf([data.organizationId]);
 				return rows.map((r) => ({
 					id: r.id,
 					name: r.name,
 					prefix: r.prefix,
-					canWrite: r.canWrite,
+					...shownGrant(tokenGrant(r), projects),
 					lastUsedAt: r.lastUsedAt?.toISOString() ?? null,
 					createdAt: r.createdAt.toISOString(),
-					// Your own tokens, or anyone's for owners and admins.
+					// Your own tokens, or anyone's for owners and admins: to revoke
+					// them and to change what they may do.
 					canRevoke:
 						isAdmin || (p.kind === "user" && r.createdById === p.userId),
 				}));
@@ -1258,7 +1314,7 @@ export const createTokenFn = createServerFn({ method: "POST" })
 		z.object({
 			organizationId: z.string(),
 			name: z.string().min(1).max(60),
-			canWrite: z.boolean(),
+			...grantSchema.shape,
 		}),
 	)
 	.handler(({ data }) =>
@@ -1268,6 +1324,9 @@ export const createTokenFn = createServerFn({ method: "POST" })
 				if (p.kind !== "user")
 					return yield* new InvalidInput(localized("onlyMembersCreateTokens"));
 				yield* (yield* Access).requireOrganization(p, data.organizationId);
+				const grant = yield* checkedGrant(data, [data.organizationId]);
+				if (grant.permissions.includes("delete"))
+					yield* requireAdmin(data.organizationId, "onlyAdminsGrantDelete");
 				const database = yield* Database;
 				const generated = generateToken();
 				yield* database.query((db) =>
@@ -1275,13 +1334,53 @@ export const createTokenFn = createServerFn({ method: "POST" })
 						organizationId: data.organizationId,
 						name: data.name.trim(),
 						prefix: generated.prefix,
-						tokenHash: generated.hash,
-						canWrite: data.canWrite,
+						...tokenGrantColumns(grant, generated.hash),
 						createdById: p.userId,
 					}),
 				);
 				// Shown once; only the hash is stored.
 				return { token: generated.token };
+			}),
+		),
+	);
+
+/** Changes what a token may do, from its next request on. The token stays the same. */
+export const updateTokenFn = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			organizationId: z.string(),
+			tokenId: z.string(),
+			...grantSchema.shape,
+		}),
+	)
+	.handler(({ data }) =>
+		run(
+			Effect.gen(function* () {
+				const p = yield* principal();
+				yield* (yield* Access).requireOrganization(p, data.organizationId);
+				const database = yield* Database;
+				const live = and(
+					eq(apiToken.id, data.tokenId),
+					eq(apiToken.organizationId, data.organizationId),
+					isNull(apiToken.revokedAt),
+				);
+				const [token] = yield* database.query((db) =>
+					db
+						.select({ createdById: apiToken.createdById })
+						.from(apiToken)
+						.where(live),
+				);
+				if (!token) return yield* new NotFound(localized("unknownAgent"));
+				// The same rule as revoking: your own, or anyone's for admins.
+				if (p.kind !== "user" || token.createdById !== p.userId)
+					yield* requireAdmin(data.organizationId, "onlyAdminsEditToken");
+				const grant = yield* checkedGrant(data, [data.organizationId]);
+				if (grant.permissions.includes("delete"))
+					yield* requireAdmin(data.organizationId, "onlyAdminsGrantDelete");
+				yield* database.query((db) =>
+					db.update(apiToken).set(tokenGrantColumns(grant)).where(live),
+				);
+				return { ok: true };
 			}),
 		),
 	);
@@ -1875,6 +1974,126 @@ export const getOAuthClientNameFn = createServerFn({ method: "GET" })
 		),
 	);
 
+/** The projects a person can choose from, and whether they may allow deleting. */
+const reachableBy = (p: Principal) =>
+	Effect.gen(function* () {
+		const database = yield* Database;
+		if (p.kind !== "user" || p.organizationIds.length === 0)
+			return { projects: [], canDelete: false, adminOf: [] };
+		const projects = yield* database.query((db) =>
+			db
+				.select({
+					id: project.id,
+					name: project.name,
+					organizationId: project.organizationId,
+					organization: organization.name,
+				})
+				.from(project)
+				.innerJoin(organization, eq(organization.id, project.organizationId))
+				.where(inArray(project.organizationId, [...p.organizationIds]))
+				.orderBy(organization.name, project.name),
+		);
+		const roles = yield* database.query((db) =>
+			db
+				.select({ id: member.organizationId, role: member.role })
+				.from(member)
+				.where(eq(member.userId, p.userId)),
+		);
+		const adminOf = roles
+			.filter((r) => ["owner", "admin"].includes(r.role))
+			.map((r) => r.id);
+		return { projects, canDelete: adminOf.length > 0, adminOf };
+	});
+
+/** What the consent page and Agents & API offer for a connected app. */
+export const getOAuthChoicesFn = createServerFn({ method: "GET" })
+	.validator(z.object({ clientId: z.string().optional() }))
+	.handler(({ data }) =>
+		run(
+			Effect.gen(function* () {
+				const p = yield* principal();
+				const choices = yield* reachableBy(p);
+				const { clientId } = data;
+				// An app still connected that asks again (for more scopes) shows its
+				// current choice. A new connection starts from the defaults, even
+				// when an unfinished one left a choice behind.
+				const [current] =
+					clientId && p.kind === "user"
+						? yield* (yield* Database).query((db) =>
+								db
+									.select({
+										permissions: oauthGrant.permissions,
+										projectIds: oauthGrant.projectIds,
+									})
+									.from(oauthGrant)
+									.innerJoin(
+										oauthConsent,
+										and(
+											eq(oauthConsent.userId, oauthGrant.userId),
+											eq(oauthConsent.clientId, oauthGrant.clientId),
+										),
+									)
+									.where(
+										and(
+											eq(oauthGrant.userId, p.userId),
+											eq(oauthGrant.clientId, clientId),
+										),
+									),
+							)
+						: [];
+				return {
+					...choices,
+					grant: shownGrant(
+						current ? oauthAppGrant(current) : DEFAULT_GRANT,
+						new Set(choices.projects.map((x) => x.id)),
+					),
+				};
+			}),
+		),
+	);
+
+/**
+ * What an app may do for the signed-in person, and for nobody else: the
+ * person is the session's, never the request's. Alone it lets nothing in, the
+ * consent does; the consent page saves this first.
+ */
+export const saveOAuthGrantFn = createServerFn({ method: "POST" })
+	.validator(z.object({ clientId: z.string(), ...grantSchema.shape }))
+	.handler(({ data }) =>
+		run(
+			Effect.gen(function* () {
+				const p = yield* principal();
+				if (p.kind !== "user")
+					return yield* new InvalidInput(localized("signInFirst"));
+				const database = yield* Database;
+				const [client] = yield* database.query((db) =>
+					db
+						.select({ clientId: oauthClient.clientId })
+						.from(oauthClient)
+						.where(eq(oauthClient.clientId, data.clientId)),
+				);
+				if (!client) return yield* new NotFound(localized("unknownApp"));
+				const grant = yield* checkedGrant(data, p.organizationIds);
+				// Checked again at each call, for the project's own organization.
+				if (
+					grant.permissions.includes("delete") &&
+					!(yield* reachableBy(p)).canDelete
+				)
+					return yield* new Forbidden(localized("onlyAdminsGrantDelete"));
+				yield* database.query((db) =>
+					db
+						.insert(oauthGrant)
+						.values({ userId: p.userId, clientId: data.clientId, ...grant })
+						.onConflictDoUpdate({
+							target: [oauthGrant.userId, oauthGrant.clientId],
+							set: { ...grant, updatedAt: new Date() },
+						}),
+				);
+				return { ok: true };
+			}),
+		),
+	);
+
 export const listOAuthAppsFn = createServerFn({ method: "GET" }).handler(() =>
 	run(
 		Effect.gen(function* () {
@@ -1889,17 +2108,27 @@ export const listOAuthAppsFn = createServerFn({ method: "GET" }).handler(() =>
 						uri: oauthClient.uri,
 						scopes: oauthConsent.scopes,
 						connectedAt: oauthConsent.createdAt,
+						grant: oauthGrant,
 					})
 					.from(oauthConsent)
 					.innerJoin(
 						oauthClient,
 						eq(oauthClient.clientId, oauthConsent.clientId),
 					)
+					.leftJoin(
+						oauthGrant,
+						and(
+							eq(oauthGrant.userId, oauthConsent.userId),
+							eq(oauthGrant.clientId, oauthConsent.clientId),
+						),
+					)
 					.where(eq(oauthConsent.userId, p.userId))
 					.orderBy(desc(oauthConsent.createdAt)),
 			);
-			return rows.map((r) => ({
+			const projects = yield* projectIdsOf(p.organizationIds);
+			return rows.map(({ grant, ...r }) => ({
 				...r,
+				...shownGrant(oauthAppGrant(grant), projects),
 				connectedAt: r.connectedAt.toISOString(),
 			}));
 		}),
@@ -1921,6 +2150,15 @@ export const revokeOAuthAppFn = createServerFn({ method: "POST" })
 						eq(oauthConsent.clientId, data.clientId),
 					);
 					await tx.delete(oauthConsent).where(mine);
+					// Connected again, it starts from the defaults.
+					await tx
+						.delete(oauthGrant)
+						.where(
+							and(
+								eq(oauthGrant.userId, p.userId),
+								eq(oauthGrant.clientId, data.clientId),
+							),
+						);
 					await tx
 						.delete(oauthRefreshToken)
 						.where(

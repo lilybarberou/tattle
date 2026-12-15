@@ -11,6 +11,8 @@ export const errors: typeof en = {
 	invalidApiToken: "Jeton d'API invalide",
 	appDisconnected: "Cette application a été déconnectée",
 	tokenReadOnly: "Ce jeton d'API est en lecture seule",
+	permissionMissing: (p) =>
+		`Non autorisé : cette connexion n'a pas la permission « ${p.permission} ». Elle se modifie dans Agents et API`,
 	notAMember: "Vous n'êtes pas membre de cet espace de travail",
 	onlyAdmins: "Seuls les propriétaires et les admins peuvent faire cela",
 	onlyAdminsInvite:
@@ -21,6 +23,12 @@ export const errors: typeof en = {
 		"Seuls les propriétaires et les admins de l'organisation peuvent supprimer un ticket",
 	onlyAdminsAiSettings:
 		"Seuls les propriétaires et les admins peuvent modifier les réglages d'IA",
+	onlyAdminsEditToken:
+		"Seuls les propriétaires et les admins peuvent modifier le jeton de quelqu'un d'autre",
+	onlyAdminsGrantDelete:
+		"Seuls les propriétaires et les admins peuvent autoriser la suppression : il faut avoir ce droit soi-même",
+	chooseAccessFirst: "Choisissez d'abord ce que cette application peut faire",
+	unknownApp: "Application inconnue",
 	onlyMembersCreateTokens: "Seuls les membres peuvent créer des jetons",
 	onlyPeopleHaveNotificationSettings:
 		"Seules les personnes ont des réglages de notifications",

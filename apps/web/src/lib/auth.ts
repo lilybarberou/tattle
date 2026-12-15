@@ -3,9 +3,14 @@ import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { mcp } from "@better-auth/mcp";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import {
+	APIError,
+	createAuthMiddleware,
+	getSessionFromCtx,
+} from "better-auth/api";
 import { haveIBeenPwned, jwt, organization } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
+import { and, eq } from "drizzle-orm";
 import { db } from "#/db";
 import * as schema from "#/db/schema";
 import { messages, preferredLocale, resolveVisitorLocale } from "#/i18n";
@@ -52,6 +57,10 @@ export const auth = betterAuth({
 		// leave its projects' screenshots in storage (rows cascade, files do
 		// not). Projects are deleted one by one, files included.
 		"/organization/delete",
+		// Connected apps are managed in Agents & API: disconnecting one also
+		// drops its tokens and what it was allowed to do.
+		"/oauth2/update-consent",
+		"/oauth2/delete-consent",
 	],
 	emailAndPassword: {
 		enabled: true,
@@ -86,6 +95,31 @@ export const auth = betterAuth({
 	// printed in the server logs (see setup-code.ts).
 	hooks: {
 		before: createAuthMiddleware(async (ctx) => {
+			// No app is let in before the person's choice of what it may do is
+			// saved (the consent page saves it first, then accepts).
+			if (ctx.path === "/oauth2/consent" && ctx.body?.accept === true) {
+				const session = await getSessionFromCtx(ctx);
+				const clientId = new URLSearchParams(
+					String(ctx.body.oauth_query ?? ""),
+				).get("client_id");
+				const [choice] =
+					session && clientId
+						? await db
+								.select({ clientId: schema.oauthGrant.clientId })
+								.from(schema.oauthGrant)
+								.where(
+									and(
+										eq(schema.oauthGrant.userId, session.user.id),
+										eq(schema.oauthGrant.clientId, clientId),
+									),
+								)
+						: [];
+				if (!choice)
+					throw new APIError("BAD_REQUEST", {
+						message: errorText(requestLocale(ctx.request), "chooseAccessFirst"),
+					});
+				return;
+			}
 			if (ctx.path !== "/sign-up/email") return;
 			const { firstUser } = await signupPolicy();
 			if (firstUser && !checkSetupCode(ctx.body?.setupCode)) {

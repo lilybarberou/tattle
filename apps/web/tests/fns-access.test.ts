@@ -48,7 +48,12 @@ describe("server functions need a dashboard session", () => {
 			() => fns.listTokensFn({ data: { organizationId: org.id } }),
 			() =>
 				fns.createTokenFn({
-					data: { organizationId: org.id, name: "x", canWrite: true },
+					data: {
+						organizationId: org.id,
+						name: "x",
+						permissions: ["read", "triage", "comment", "reply", "archive"],
+						projectIds: null,
+					},
 				}),
 			() => fns.listWebhooksFn({ data: { projectId: p.id } }),
 			() => fns.getNotificationSettingsFn(),
@@ -155,7 +160,12 @@ describe("a member of one organization", () => {
 		expect(
 			await statusOf(
 				fns.createTokenFn({
-					data: { organizationId, name: "Mine now", canWrite: true },
+					data: {
+						organizationId,
+						name: "Mine now",
+						permissions: ["read", "triage", "comment", "reply", "archive"],
+						projectIds: null,
+					},
 				}),
 			),
 		).toBe(403);
@@ -307,11 +317,21 @@ describe("owner and admin only actions", () => {
 		const organizationId = org.id;
 		as(admin);
 		await fns.createTokenFn({
-			data: { organizationId, name: "Admin's agent", canWrite: true },
+			data: {
+				organizationId,
+				name: "Admin's agent",
+				permissions: ["read", "triage", "comment", "reply", "archive"],
+				projectIds: null,
+			},
 		});
 		as(plain);
 		await fns.createTokenFn({
-			data: { organizationId, name: "My agent", canWrite: true },
+			data: {
+				organizationId,
+				name: "My agent",
+				permissions: ["read", "triage", "comment", "reply", "archive"],
+				projectIds: null,
+			},
 		});
 		const listed = await fns.listTokensFn({ data: { organizationId } });
 		const byName = (name: string) =>
@@ -334,7 +354,12 @@ describe("owner and admin only actions", () => {
 		).toEqual(["Admin's agent"]);
 
 		await fns.createTokenFn({
-			data: { organizationId, name: "Another of mine", canWrite: false },
+			data: {
+				organizationId,
+				name: "Another of mine",
+				permissions: ["read"],
+				projectIds: null,
+			},
 		});
 		as(admin);
 		const all = await fns.listTokensFn({ data: { organizationId } });
@@ -457,12 +482,22 @@ describe("secrets are for owners and admins", () => {
 		const me = await signedInMember(org.id, "member");
 		as(me);
 		const { token } = await fns.createTokenFn({
-			data: { organizationId: org.id, name: "  CI bot ", canWrite: false },
+			data: {
+				organizationId: org.id,
+				name: "  CI bot ",
+				permissions: ["read"],
+				projectIds: null,
+			},
 		});
 		expect(token).toMatch(/^tat_/);
 		const listed = await fns.listTokensFn({ data: { organizationId: org.id } });
 		expect(listed).toMatchObject([
-			{ name: "CI bot", canWrite: false, prefix: token.slice(0, 12) },
+			{
+				name: "CI bot",
+				permissions: ["read"],
+				projectIds: null,
+				prefix: token.slice(0, 12),
+			},
 		]);
 		expect(JSON.stringify(listed)).not.toContain(token);
 		const [stored] = await db.select().from(apiToken);

@@ -112,12 +112,11 @@ export const auth: typeof en = {
 		anMcpClient: "Un client MCP",
 		title: (name) => `Autoriser ${name} ?`,
 		actsAs: "Il agira en tant que",
-		actsAsAfter:
-			"via MCP : lire les tickets et les signalements, les trier, les commenter et les mettre à jour dans vos projets.",
+		actsAsAfter: "via MCP, dans la limite de ce que vous autorisez ci-dessous.",
 		allowing: "Autorisation…",
 		allow: "Autoriser",
 		deny: "Refuser",
 		disconnect:
-			"Vous pouvez le déconnecter à tout moment depuis Agents et API.",
+			"Vous pouvez modifier ce choix ou le déconnecter à tout moment depuis Agents et API.",
 	},
 };

@@ -15,6 +15,7 @@ import { Ingest } from "#/server/Ingest";
 import { Issues } from "#/server/Issues";
 import { deleteIssueAs, handleMcpRequest, resolveProject } from "#/server/mcp";
 import { Portal } from "#/server/Portal";
+import { PERMISSIONS } from "#/shared/permissions";
 import {
 	agentActor,
 	createApiToken,
@@ -104,7 +105,9 @@ describe("handleMcpRequest", () => {
 
 	it("lists the tools for an API token", async () => {
 		const { org } = await createWorkspace();
-		const { token } = await createApiToken(org.id);
+		const { token } = await createApiToken(org.id, {
+			grant: { permissions: PERMISSIONS },
+		});
 		const response = await handleMcpRequest(
 			mcpRequest("tools/list", {}, token),
 		);
@@ -489,7 +492,9 @@ describe("handleMcpRequest", () => {
 				ingest.submit(reportPayload(theirs.publicKey), null),
 			),
 		);
-		const { token } = await createApiToken(org.id);
+		const { token } = await createApiToken(org.id, {
+			grant: { permissions: PERMISSIONS },
+		});
 		const tools: Array<[string, object]> = [
 			["list_issues", {}],
 			["search_issues", { query: "checkout" }],
@@ -671,7 +676,9 @@ describe("delete_issue", () => {
 				issues.moveReport(workspace.project.id, third.id, 1, agentActor),
 			),
 		);
-		const { token } = await createApiToken(workspace.org.id);
+		const { token } = await createApiToken(workspace.org.id, {
+			grant: { permissions: ["read", "delete"] },
+		});
 		return { ...workspace, token };
 	};
 	const issueOf = async (projectId: string, number: number) =>
@@ -752,7 +759,9 @@ describe("delete_issue", () => {
 	it("does not reach another organization's issue", async () => {
 		const { project: theirs } = await setup();
 		const { org: mine } = await createWorkspace();
-		const { token } = await createApiToken(mine.id);
+		const { token } = await createApiToken(mine.id, {
+			grant: { permissions: ["read", "delete"] },
+		});
 		const message = await call(token, "delete_issue", {
 			project: theirs.id,
 			number: 1,

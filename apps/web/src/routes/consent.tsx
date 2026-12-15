@@ -1,12 +1,19 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import * as z from "zod/mini";
+import { AccessChoice } from "#/components/access-choice";
 import { AuthShell, authErrorMessage } from "#/components/auth-shell";
 import { BotIcon } from "#/components/icons";
 import { Button } from "#/components/ui/button";
 import { useI18n } from "#/i18n/react";
 import { authClient, followRedirect } from "#/lib/auth-client";
-import { getOAuthClientNameFn, getSessionFn } from "#/server/fns";
+import {
+	getOAuthChoicesFn,
+	getOAuthClientNameFn,
+	getSessionFn,
+	saveOAuthGrantFn,
+} from "#/server/fns";
+import type { AccessGrant } from "#/shared/permissions";
 
 // Where an MCP client (Claude Code, Cursor…) lands to be allowed in. The
 // signed authorization request rides in the query string.
@@ -21,19 +28,30 @@ export const Route = createFileRoute("/consent")({
 		return { user: session.user };
 	},
 	loaderDeps: ({ search }) => ({ clientId: search.client_id }),
-	loader: ({ deps }) =>
-		deps.clientId
-			? getOAuthClientNameFn({ data: { clientId: deps.clientId } })
-			: { name: null, uri: null },
+	loader: async ({ deps }) => {
+		const [client, choices] = await Promise.all([
+			deps.clientId
+				? getOAuthClientNameFn({ data: { clientId: deps.clientId } })
+				: { name: null, uri: null },
+			getOAuthChoicesFn({ data: { clientId: deps.clientId } }),
+		]);
+		return { client, choices };
+	},
 	component: Consent,
 });
 
 function Consent() {
-	const { scope } = Route.useSearch();
-	const client = Route.useLoaderData();
+	const { scope, client_id: clientId } = Route.useSearch();
+	const { client, choices } = Route.useLoaderData();
 	const { user } = Route.useRouteContext();
 	const [pending, setPending] = useState<"allow" | "deny" | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [grant, setGrant] = useState<AccessGrant>(() => ({
+		...choices.grant,
+		permissions: choices.grant.permissions.filter(
+			(p) => p !== "delete" || choices.canDelete,
+		),
+	}));
 	const { m } = useI18n();
 	const t = m.auth.consent;
 	const name = client.name || t.anMcpClient;
@@ -42,6 +60,26 @@ function Consent() {
 	const answer = async (accept: boolean) => {
 		setPending(accept ? "allow" : "deny");
 		setError(null);
+		// The choice first: if it cannot be saved, nothing is allowed. Denying
+		// or leaving the page saves nothing.
+		if (accept)
+			try {
+				await saveOAuthGrantFn({
+					data: {
+						clientId: clientId ?? "",
+						permissions: [...grant.permissions],
+						projectIds: grant.projectIds && [...grant.projectIds],
+					},
+				});
+			} catch (failure) {
+				setPending(null);
+				setError(
+					failure instanceof Error && failure.message
+						? failure.message
+						: m.common.errors.generic,
+				);
+				return;
+			}
 		const result = await authClient.oauth2.consent({ accept });
 		if (result.error) {
 			setPending(null);
@@ -54,6 +92,7 @@ function Consent() {
 	return (
 		<AuthShell
 			languages={false}
+			wide
 			title={t.title(name)}
 			intro={
 				<>
@@ -82,7 +121,17 @@ function Consent() {
 					))}
 				</ul>
 			)}
-			{error && <p className="text-destructive">{error}</p>}
+			<AccessChoice
+				value={grant}
+				onChange={setGrant}
+				projects={choices.projects}
+				canDelete={choices.canDelete}
+			/>
+			{error && (
+				<p role="alert" className="text-destructive">
+					{error}
+				</p>
+			)}
 			<div className="flex gap-2">
 				<Button
 					className="flex-1"

@@ -38,13 +38,11 @@ export const workspace = {
 	agents: {
 		title: "Agents & API",
 		description: (organization: string) =>
-			`Tokens work for every project of ${organization}. An agent acts under its token's name.`,
+			`Connect agents to ${organization} and choose what each one may do. An agent acts under its token's name.`,
 		agentsTitle: "Agents",
 		agentsDescription:
 			"Each token is an agent you can assign issues to. Assigning one sends it an issue.updated webhook.",
 		noAgent: "No agent yet. Create a token below to connect one.",
-		readsAndChanges: "Reads and changes issues",
-		readOnly: "Read only",
 		active: "active",
 		neverUsed: "never used",
 		revoked: (name: string) => `${name} can no longer connect`,
@@ -52,12 +50,11 @@ export const workspace = {
 		revoke: "Revoke",
 		revokeTitle: (name: string) => `Revoke ${name}'s token?`,
 		revokeDescription: (name: string) =>
-			`${name} will no longer be able to connect: its token stops working at once, for every project. This cannot be undone.`,
+			`${name} will no longer be able to connect: its token stops working at once. This cannot be undone.`,
 		revokeConfirm: "Revoke the token",
 		createFailed: "Could not create the token",
 		newAgent: "New agent",
 		namePlaceholder: "Triage bot",
-		canWrite: "Can change issues (otherwise read only)",
 		createToken: "Create token",
 		copyNow: "Copy this token now. It is shown only once.",
 		oauthTitle: "Connect your own MCP client",
@@ -98,7 +95,65 @@ export const workspace = {
 			mark_duplicate: "Merge into the original, reports included",
 			add_comment: "Explain a decision on the issue",
 			create_issue: "Open an issue it found itself",
+			reply_to_reporter: "Answer the person who sent a report",
+			archive_issue: "Put an issue away, or bring it back with unarchive_issue",
+			delete_issue: "Delete an issue and its reports for good",
 		},
+	},
+	/** What a token or a connected app may do, and on which projects. */
+	access: {
+		permissionsTitle: "What it may do",
+		labels: {
+			read: "Read",
+			triage: "Triage",
+			comment: "Comment",
+			reply: "Reply to reporters",
+			archive: "Archive",
+			delete: "Delete",
+		},
+		help: {
+			read: "See issues, reports, screenshots and conversations. Always on.",
+			triage:
+				"Create and update issues, merge duplicates, move reports to another issue.",
+			comment: "Write internal comments. Reporters never see them.",
+			reply: "Send messages your users read in the app and by email.",
+			archive: "Put issues away and bring them back. Nothing is deleted.",
+			delete:
+				"Delete issues with their reports, screenshots and conversations. This cannot be undone.",
+		},
+		permanent: "Permanent",
+		deleteNotYours:
+			"Only owners and admins can delete issues, so only they can allow it.",
+		projectsTitle: "On which projects",
+		allProjectsChoice: "All projects, including future ones",
+		someProjectsChoice: "Only the projects I choose",
+		noneChosen: "No project chosen: it will not see anything.",
+		noProjectYet: "There is no project to choose yet.",
+		// The one-line summary: "Reads, triages, archives · Web app"
+		verbs: {
+			read: "reads",
+			triage: "triages",
+			comment: "comments",
+			reply: "replies to reporters",
+			archive: "archives",
+			delete: "deletes for good",
+		},
+		sentence: (verbs: string) =>
+			`${verbs.charAt(0).toUpperCase()}${verbs.slice(1)}`,
+		readOnly: "Read only",
+		nothing: "Allowed nothing",
+		allProjects: "all projects",
+		noProject: "no project",
+		projectCount: (count: number) =>
+			p(count, { one: "# project", other: "# projects" }),
+		edit: "Edit",
+		editLabel: (name: string) => `Edit what ${name} may do`,
+		editTitle: (name: string) => `What ${name} may do`,
+		editDescription:
+			"Changes apply from its next request. There is nothing to reconnect.",
+		save: "Save",
+		saved: (name: string) => `${name}: permissions saved`,
+		notSaved: "Permissions not saved",
 	},
 	ai: {
 		openaiCompatible: "OpenAI-compatible",

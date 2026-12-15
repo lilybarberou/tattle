@@ -6,6 +6,11 @@ import * as z from "zod";
 import { activity, organization, project } from "#/db/schema";
 import { auth, MCP_RESOURCE } from "#/lib/auth";
 import { MAX_MESSAGE_LENGTH } from "#/shared/issues";
+import {
+	allowsProject,
+	TOOL_PERMISSIONS,
+	type ToolName,
+} from "#/shared/permissions";
 import { buildTrail, trailLine } from "#/shared/trail";
 import { Access, actorOf, type Principal, TOKEN_PREFIX } from "./Access";
 import { Conversations } from "./Conversations";
@@ -28,6 +33,9 @@ Typical triage loop for a new issue in "triage":
    A done bug that gets a report sent after it was done is reopened and flagged as regressed.
    Otherwise: update_issue to set status "backlog" or "todo", priority (1 urgent … 4 low) and labels.
 4. add_comment to explain your decision.
+
+Whoever connected you chose what you may do and on which projects. The tools you see are the ones
+you have; one named here but missing from your list was not allowed. Work without it, and say so.
 
 archive_issue puts an issue away without deleting anything: its status, reports and conversations
 stay, and unarchive_issue brings it back. Archived issues are left out of list_issues and
@@ -157,7 +165,7 @@ export const resolveProject = (principal: Principal, idOrSlug: string) =>
 	Effect.gen(function* () {
 		const database = yield* Database;
 		const access = yield* Access;
-		const rows = yield* database.query((db) =>
+		const found = yield* database.query((db) =>
 			db
 				.select({ id: project.id })
 				.from(project)
@@ -168,6 +176,8 @@ export const resolveProject = (principal: Principal, idOrSlug: string) =>
 					),
 				),
 		);
+		// Outside the choice made for this token or app: as if it did not exist.
+		const rows = found.filter((r) => allowsProject(principal.grant, r.id));
 		// An id is unique; a slug is unique within one organization only. Two
 		// organizations of the same person can both have a "web" project: the
 		// agent must say which, never get one of them at random.
@@ -185,9 +195,10 @@ export const resolveProject = (principal: Principal, idOrSlug: string) =>
 	});
 
 /**
- * Deletes an issue for good, as the dashboard does: a write token, or an
- * owner or admin of the project's organization, and `confirm` set to the
- * issue's reference so a wrong number deletes nothing.
+ * Deletes an issue for good, as the dashboard does. On top of the delete
+ * permission: an app acting for a person needs them to be an owner or admin
+ * of the project's organization, and `confirm` must be the issue's reference
+ * so a wrong number deletes nothing.
  */
 export const deleteIssueAs = (
 	principal: Principal,
@@ -195,7 +206,6 @@ export const deleteIssueAs = (
 ) =>
 	Effect.gen(function* () {
 		const access = yield* Access;
-		yield* access.requireWrite(principal);
 		const p = yield* resolveProject(principal, input.project);
 		if (principal.kind === "user")
 			yield* access.requireAdmin(
@@ -213,19 +223,21 @@ export const deleteIssueAs = (
 		return `Deleted issue ${reference} and its ${reports} ${reports === 1 ? "report" : "reports"}`;
 	});
 
-const buildServer = (principal: Principal) => {
+/** `called`: the tool this request calls, if it calls one. */
+const buildServer = (principal: Principal, called?: string) => {
 	const server = new McpServer(
 		{ name: "tattle", version: env.build.version },
 		{ instructions: INSTRUCTIONS },
 	);
 	const actor = actorOf(principal);
-	const write = Effect.gen(function* () {
-		const access = yield* Access;
-		yield* access.requireWrite(principal);
-	});
 
+	/**
+	 * Every tool goes through here, and so does every permission: checked at
+	 * call time, before the tool does anything. A tool that is not granted is
+	 * not listed either; called anyway, it answers why (`called`).
+	 */
 	const tool = <S extends z.ZodObject>(
-		name: string,
+		name: ToolName,
 		description: string,
 		inputSchema: S,
 		handler: (input: z.infer<S>) => Promise<{
@@ -234,9 +246,10 @@ const buildServer = (principal: Principal) => {
 				| { type: "image"; data: string; mimeType: string }
 			>;
 		}>,
-		readOnly = false,
-		destructive = false,
-	) =>
+	) => {
+		const permission = TOOL_PERMISSIONS[name];
+		if (!principal.grant?.permissions.includes(permission) && name !== called)
+			return;
 		// The SDK's overloads cannot infer through this generic wrapper; the
 		// schema still validates input at runtime before the callback runs.
 		(
@@ -251,18 +264,24 @@ const buildServer = (principal: Principal) => {
 				description,
 				inputSchema,
 				annotations: {
-					readOnlyHint: readOnly,
-					...(destructive ? { destructiveHint: true } : {}),
+					readOnlyHint: permission === "read",
+					...(permission === "delete" ? { destructiveHint: true } : {}),
 				},
 			},
 			async (input) => {
 				try {
+					await run(
+						Access.use((access) =>
+							access.requirePermission(principal, permission),
+						),
+					);
 					return await handler(input);
 				} catch (error) {
 					return errorResult(error);
 				}
 			},
 		);
+	};
 
 	tool(
 		"list_projects",
@@ -273,7 +292,7 @@ const buildServer = (principal: Principal) => {
 				await run(
 					Effect.gen(function* () {
 						const database = yield* Database;
-						return yield* database.query((db) =>
+						const rows = yield* database.query((db) =>
 							db
 								.select({
 									id: project.id,
@@ -292,10 +311,10 @@ const buildServer = (principal: Principal) => {
 									]),
 								),
 						);
+						return rows.filter((row) => allowsProject(principal.grant, row.id));
 					}),
 				),
 			),
-		true,
 	);
 
 	tool(
@@ -335,7 +354,6 @@ const buildServer = (principal: Principal) => {
 					}),
 				),
 			),
-		true,
 	);
 
 	tool(
@@ -369,7 +387,6 @@ const buildServer = (principal: Principal) => {
 					}),
 				),
 			),
-		true,
 	);
 
 	tool(
@@ -420,7 +437,6 @@ const buildServer = (principal: Principal) => {
 					}),
 				),
 			),
-		true,
 	);
 
 	tool(
@@ -471,7 +487,6 @@ const buildServer = (principal: Principal) => {
 			}
 			return { content };
 		},
-		true,
 	);
 
 	tool(
@@ -490,7 +505,6 @@ const buildServer = (principal: Principal) => {
 			text(
 				await run(
 					Effect.gen(function* () {
-						yield* write;
 						const p = yield* resolveProject(principal, input.project);
 						const issues = yield* Issues;
 						return yield* issues.create(p.id, input, actor);
@@ -525,7 +539,6 @@ const buildServer = (principal: Principal) => {
 			text(
 				await run(
 					Effect.gen(function* () {
-						yield* write;
 						const p = yield* resolveProject(principal, input.project);
 						const issues = yield* Issues;
 						return yield* issues.update(
@@ -566,7 +579,6 @@ const buildServer = (principal: Principal) => {
 				text(
 					await run(
 						Effect.gen(function* () {
-							yield* write;
 							const p = yield* resolveProject(principal, input.project);
 							const issues = yield* Issues;
 							return yield* issues.setArchived(
@@ -592,7 +604,6 @@ const buildServer = (principal: Principal) => {
 			text(
 				await run(
 					Effect.gen(function* () {
-						yield* write;
 						const p = yield* resolveProject(principal, input.project);
 						const issues = yield* Issues;
 						return yield* issues.addComment(
@@ -618,7 +629,6 @@ const buildServer = (principal: Principal) => {
 			text(
 				await run(
 					Effect.gen(function* () {
-						yield* write;
 						const p = yield* resolveProject(principal, input.project);
 						const conversations = yield* Conversations;
 						return yield* conversations.reply(
@@ -644,7 +654,6 @@ const buildServer = (principal: Principal) => {
 			text(
 				await run(
 					Effect.gen(function* () {
-						yield* write;
 						const p = yield* resolveProject(principal, input.project);
 						const issues = yield* Issues;
 						return yield* issues.markDuplicate(
@@ -670,7 +679,6 @@ const buildServer = (principal: Principal) => {
 			text(
 				await run(
 					Effect.gen(function* () {
-						yield* write;
 						const p = yield* resolveProject(principal, input.project);
 						const issues = yield* Issues;
 						return yield* issues.moveReport(
@@ -686,7 +694,7 @@ const buildServer = (principal: Principal) => {
 
 	tool(
 		"delete_issue",
-		'Delete an issue for good: the issue, its reports, their screenshots and the conversations with the reporters. It cannot be undone. Meant for test or junk issues; for a real duplicate, use mark_duplicate instead, which keeps the reports. confirm must be the issue\'s reference, e.g. "#12" for issue 12; anything else deletes nothing. Needs a write token, or an owner or admin of the organization.',
+		'Delete an issue for good: the issue, its reports, their screenshots and the conversations with the reporters. It cannot be undone. Meant for test or junk issues; for a real duplicate, use mark_duplicate instead, which keeps the reports. confirm must be the issue\'s reference, e.g. "#12" for issue 12; anything else deletes nothing. When you act for a person, they must be an owner or admin of the organization.',
 		z.object({
 			project: projectArg,
 			number: numberArg,
@@ -703,21 +711,47 @@ const buildServer = (principal: Principal) => {
 				},
 			],
 		}),
-		false,
-		true,
 	);
 
 	return server;
 };
 
 const handler = createMcpHandler(
-	(ctx) => buildServer(ctx.authInfo?.extra?.principal as Principal),
+	(ctx) =>
+		buildServer(
+			ctx.authInfo?.extra?.principal as Principal,
+			ctx.authInfo?.extra?.called as string | undefined,
+		),
 	{ legacy: "stateless" },
 );
 
-const serve = (request: Request, principal: Principal, clientId: string) =>
+/** The tool a `tools/call` request names; undefined for anything else. */
+const calledTool = async (request: Request): Promise<string | undefined> => {
+	const body: unknown = await request
+		.clone()
+		.json()
+		.catch(() => null);
+	const { method, params } = (body ?? {}) as {
+		method?: unknown;
+		params?: { name?: unknown };
+	};
+	return method === "tools/call" && typeof params?.name === "string"
+		? params.name
+		: undefined;
+};
+
+const serve = async (
+	request: Request,
+	principal: Principal,
+	clientId: string,
+) =>
 	handler.fetch(request, {
-		authInfo: { token: "", clientId, scopes: [], extra: { principal } },
+		authInfo: {
+			token: "",
+			clientId,
+			scopes: [],
+			extra: { principal, called: await calledTool(request) },
+		},
 	});
 
 const unauthorized = (status: number, message: string) =>

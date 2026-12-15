@@ -1,6 +1,11 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+	AccessChoice,
+	accessSummary,
+	EditAccessDialog,
+} from "#/components/access-choice";
 import { AiSettingsForm } from "#/components/ai-settings";
 import { CodeBlock } from "#/components/code-block";
 import { ConfirmDialog } from "#/components/confirm-dialog";
@@ -9,31 +14,41 @@ import { PageHeader } from "#/components/page-header";
 import { SettingsSection } from "#/components/settings-section";
 import { RelativeTime } from "#/components/time";
 import { Button } from "#/components/ui/button";
-import { Checkbox } from "#/components/ui/checkbox";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { useI18n } from "#/i18n/react";
 import {
 	createTokenFn,
 	getAiSettingsFn,
+	getOAuthChoicesFn,
 	getWorkspaceFn,
 	listOAuthAppsFn,
 	listTokensFn,
 	revokeOAuthAppFn,
 	revokeTokenFn,
+	saveOAuthGrantFn,
+	updateTokenFn,
 } from "#/server/fns";
+import { type AccessGrant, DEFAULT_GRANT } from "#/shared/permissions";
+
+/** A choice as the server functions take it. */
+const sent = (grant: AccessGrant) => ({
+	permissions: [...grant.permissions],
+	projectIds: grant.projectIds && [...grant.projectIds],
+});
 
 export const Route = createFileRoute("/_app/agents")({
 	loader: async () => {
 		const { organizations, baseUrl } = await getWorkspaceFn();
 		const organization = organizations[0];
 		if (!organization) throw new Error("No organization");
-		const [tokens, apps, ai] = await Promise.all([
+		const [tokens, apps, ai, choices] = await Promise.all([
 			listTokensFn({ data: { organizationId: organization.id } }),
 			listOAuthAppsFn(),
 			getAiSettingsFn({ data: { organizationId: organization.id } }),
+			getOAuthChoicesFn({ data: {} }),
 		]);
-		return { organization, tokens, apps, baseUrl, ai };
+		return { organization, tokens, apps, baseUrl, ai, choices };
 	},
 	component: AgentsPage,
 });
@@ -47,15 +62,25 @@ const TOOLS = [
 	"mark_duplicate",
 	"add_comment",
 	"create_issue",
+	"reply_to_reporter",
+	"archive_issue",
+	"delete_issue",
 ] as const;
 
 function AgentsPage() {
-	const { organization, tokens, apps, baseUrl, ai } = Route.useLoaderData();
+	const { organization, tokens, apps, baseUrl, ai, choices } =
+		Route.useLoaderData();
 	const router = useRouter();
 	const { m } = useI18n();
 	const a = m.workspace.agents;
 	const [created, setCreated] = useState<string | null>(null);
-	const [canWrite, setCanWrite] = useState(true);
+	const [grant, setGrant] = useState<AccessGrant>(DEFAULT_GRANT);
+	// A token belongs to the organization; a connected app acts for the person,
+	// in all of theirs.
+	const projects = choices.projects
+		.filter((p) => p.organizationId === organization.id)
+		.map(({ id, name }) => ({ id, name }));
+	const isAdmin = choices.adminOf.includes(organization.id);
 	const token = created ?? "tat_…";
 
 	return (
@@ -82,11 +107,11 @@ function AgentsPage() {
 									className="flex flex-wrap items-center gap-3 px-4 py-3"
 								>
 									<Face name={t.name} kind="agent" size={28} />
-									<div className="min-w-0 flex-1">
+									<div className="min-w-0 flex-1 basis-48">
 										<p className="font-medium">{t.name}</p>
 										<p className="text-muted-foreground">
 											<span className="font-mono text-xs">{t.prefix}…</span> ·{" "}
-											{t.canWrite ? a.readsAndChanges : a.readOnly} ·{" "}
+											{accessSummary(m, t, projects)} ·{" "}
 											{t.lastUsedAt ? (
 												<>
 													{a.active} <RelativeTime iso={t.lastUsedAt} />
@@ -97,27 +122,59 @@ function AgentsPage() {
 										</p>
 									</div>
 									{t.canRevoke && (
-										<ConfirmDialog
-											trigger={
-												<Button variant="outline" size="sm">
-													{a.revoke}
-												</Button>
-											}
-											title={a.revokeTitle(t.name)}
-											description={a.revokeDescription(t.name)}
-											confirmLabel={a.revokeConfirm}
-											errorFallback={a.notRevoked}
-											onConfirm={async () => {
-												await revokeTokenFn({
-													data: {
-														organizationId: organization.id,
-														tokenId: t.id,
-													},
-												});
-												toast.success(a.revoked(t.name));
-												await router.invalidate();
-											}}
-										/>
+										<div className="flex gap-2 max-sm:pl-10">
+											<EditAccessDialog
+												trigger={
+													<Button
+														variant="outline"
+														size="sm"
+														className="max-lg:h-11"
+														aria-label={m.workspace.access.editLabel(t.name)}
+													>
+														{m.workspace.access.edit}
+													</Button>
+												}
+												name={t.name}
+												grant={t}
+												projects={projects}
+												canDelete={isAdmin}
+												onSave={async (next) => {
+													await updateTokenFn({
+														data: {
+															organizationId: organization.id,
+															tokenId: t.id,
+															...sent(next),
+														},
+													});
+													await router.invalidate();
+												}}
+											/>
+											<ConfirmDialog
+												trigger={
+													<Button
+														variant="outline"
+														size="sm"
+														className="max-lg:h-11"
+													>
+														{a.revoke}
+													</Button>
+												}
+												title={a.revokeTitle(t.name)}
+												description={a.revokeDescription(t.name)}
+												confirmLabel={a.revokeConfirm}
+												errorFallback={a.notRevoked}
+												onConfirm={async () => {
+													await revokeTokenFn({
+														data: {
+															organizationId: organization.id,
+															tokenId: t.id,
+														},
+													});
+													toast.success(a.revoked(t.name));
+													await router.invalidate();
+												}}
+											/>
+										</div>
 									)}
 								</li>
 							))}
@@ -134,11 +191,12 @@ function AgentsPage() {
 									data: {
 										organizationId: organization.id,
 										name: String(new FormData(form).get("name")),
-										canWrite,
+										...sent(grant),
 									},
 								});
 								setCreated(result.token);
 								form.reset();
+								setGrant(DEFAULT_GRANT);
 								await router.invalidate();
 							} catch (error) {
 								toast.error(
@@ -157,17 +215,12 @@ function AgentsPage() {
 								placeholder={a.namePlaceholder}
 							/>
 						</div>
-						<label
-							htmlFor="token-write"
-							className="relative flex items-center gap-2.5"
-						>
-							<Checkbox
-								id="token-write"
-								checked={canWrite}
-								onCheckedChange={(v) => setCanWrite(v === true)}
-							/>
-							{a.canWrite}
-						</label>
+						<AccessChoice
+							value={grant}
+							onChange={setGrant}
+							projects={projects}
+							canDelete={isAdmin}
+						/>
 						<Button type="submit">{a.createToken}</Button>
 					</form>
 
@@ -198,31 +251,64 @@ function AgentsPage() {
 									className="flex flex-wrap items-center gap-3 px-4 py-3"
 								>
 									<Face name={app.name ?? a.app} kind="agent" size={28} />
-									<div className="min-w-0 flex-1">
+									<div className="min-w-0 flex-1 basis-48">
 										<p className="font-medium">{app.name ?? a.unnamedApp}</p>
 										<p className="text-muted-foreground">
 											{a.connected} <RelativeTime iso={app.connectedAt} />
 											{app.uri ? ` · ${app.uri}` : ""}
 										</p>
+										<p className="text-muted-foreground">
+											{accessSummary(m, app, choices.projects)}
+										</p>
 									</div>
-									<ConfirmDialog
-										trigger={
-											<Button variant="outline" size="sm">
-												{a.disconnect}
-											</Button>
-										}
-										title={a.disconnectTitle(app.name ?? null)}
-										description={a.disconnectDescription}
-										confirmLabel={a.disconnectConfirm}
-										errorFallback={a.notDisconnected}
-										onConfirm={async () => {
-											await revokeOAuthAppFn({
-												data: { clientId: app.clientId },
-											});
-											toast.success(a.disconnected(app.name ?? null));
-											await router.invalidate();
-										}}
-									/>
+									<div className="flex gap-2 max-sm:pl-10">
+										<EditAccessDialog
+											trigger={
+												<Button
+													variant="outline"
+													size="sm"
+													className="max-lg:h-11"
+													aria-label={m.workspace.access.editLabel(
+														app.name ?? a.unnamedApp,
+													)}
+												>
+													{m.workspace.access.edit}
+												</Button>
+											}
+											name={app.name ?? a.unnamedApp}
+											grant={app}
+											projects={choices.projects}
+											canDelete={choices.canDelete}
+											onSave={async (next) => {
+												await saveOAuthGrantFn({
+													data: { clientId: app.clientId, ...sent(next) },
+												});
+												await router.invalidate();
+											}}
+										/>
+										<ConfirmDialog
+											trigger={
+												<Button
+													variant="outline"
+													size="sm"
+													className="max-lg:h-11"
+												>
+													{a.disconnect}
+												</Button>
+											}
+											title={a.disconnectTitle(app.name ?? null)}
+											description={a.disconnectDescription}
+											confirmLabel={a.disconnectConfirm}
+											errorFallback={a.notDisconnected}
+											onConfirm={async () => {
+												await revokeOAuthAppFn({
+													data: { clientId: app.clientId },
+												});
+												toast.success(a.disconnected(app.name ?? null));
+												await router.invalidate();
+											}}
+										/>
+									</div>
 								</li>
 							))}
 						</ul>
